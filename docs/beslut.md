@@ -2,6 +2,25 @@
 
 Nyaste överst.
 
+## December 2026 – Året
+
+- **Året är en egen modul** (`year`), inte en del av Dokument och rutiner. Ett företag som bara vill ha
+  ordning på dokumenten slipper den, och den fungerar utan dokumenten.
+- **Nästa gång räknas från dagen då aktiviteten gjordes,** som i qms-appen. En rond som blev tre veckor
+  sen ger då ett helt intervall till nästa, i stället för en för kort tid.
+- **Historiken sparas en rad per gång,** med vem som registrerade det och en anteckning. Det är den som
+  visas vid en revision.
+- **Sju intervall att välja bland** (en månad till tre år), inte ett fritt antal månader: färre fel, och
+  det räcker för det som återkommer i ett litet företag.
+- **Inga aktiviteter läggs in av sig själva** när modulen slås på. Fältet föreslår vanliga namn, men
+  vad som gäller för just det företaget ska komma från branschpaketet (steg 6), inte gissas.
+- **Personalen får lägga in aktiviteter och markera dem som gjorda.** Att ta bort en aktivitet med dess
+  historik är den ansvarigas sak.
+- **Varningstiden är en inställning för hela enheten** och står under *Inställningar*, inte i en modul.
+  Den gäller åtgärderna (*Snart* på översikten), dokumenten och Året, så att *snart* betyder samma sak
+  överallt. Tidigare stod den under dokumentens inställningar och gällde bara dem.
+- **Engelskt namn: *Annual plan*.** På svenska heter modulen *Året*.
+
 ## December 2026 – dokumentregistret, filerna och testmiljön
 
 - **Filerna ligger kvar hos kunden.** Registret säger vilken version som gäller och var filen finns.

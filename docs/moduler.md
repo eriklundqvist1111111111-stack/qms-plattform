@@ -35,7 +35,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Modul | Vad kunden får | Byggs av | Hämtas från | Steg |
 | --- | --- | --- | --- | --- |
 | Dokument och rutiner | Gällande version, granskning, historik (docs/dokument.md) | Dokument, Årshjul | qms-app | 2a, klar |
-| Året och återkommande | Skyddsrond, internrevision, ledningens genomgång med nästa datum | Årshjul, Åtgärd | qms-app, forskola-app | 2 |
+| Året | Skyddsrond, internrevision, ledningens genomgång med nästa datum och historik (docs/aret.md) | Årshjul | qms-app, forskola-app | 2b, klar |
 | Avvikelser och rapporter | QR-rapport, steg till klart, kundreklamation | Rapport, Åtgärd | forskola-app, avvikelse-app | 3 |
 | Kontroller och ronder | Checklistor i mobilen, protokoll | Kontroll, Åtgärd, Årshjul | forskola-app, kok-app | 4 |
 | Risker | Riskbedömning, hög risk kräver åtgärd | Frågelista, Åtgärd | forskola-app, avvikelse-app | 7 |
@@ -83,7 +83,9 @@ Reglerna, som finns i `src/core/modules.ts` och kontrolleras av tester:
 En modul kan haka in i grunden på sju ställen (`src/modules/hooks.ts`). Allt är frivilligt, och inget
 körs när modulen är avstängd.
 
-| Krok | Vad den gör | Exempel i Dokument och rutiner |
+Exemplen är från Dokument och rutiner. Året använder samma krokar utom `onEnable` och `search`.
+
+| Krok | Vad den gör | Exempel |
 | --- | --- | --- |
 | `onEnable` | Lägger in det modulen behöver när den slås på, i samma ändring | Förslag på områden och typer |
 | `todo` | Saker överst på översikten (*Gör det här först*) | Försenade granskningar |

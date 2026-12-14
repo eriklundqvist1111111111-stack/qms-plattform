@@ -91,12 +91,19 @@ Hämtas från qms-appen. Steget byggs i delar, en PR per del.
   granskning. En ny version gör den förra ersatt men tar aldrig bort den.
 - **Översikten** visar försenade granskningar överst och de fem närmaste under *Kommande granskningar*.
   Menyn visar hur många som brådskar, och sökfältet i menyn söker bland dokumenten.
-- **Företagets egna områden och typer,** och varningstiden (30 dagar från början).
+- **Företagets egna områden och typer.**
 - **Modulernas krokar** i grunden: en modul kan lägga saker överst på översikten, visa en egen del där,
   en siffra i menyn, egna meningar i ändringsloggen och egna exempel i demon (docs/moduler.md).
 
-**2b – Året.** Återkommande aktiviteter (skyddsrond, internrevision, ledningens genomgång) med intervall
-och nästa datum, på samma sätt på översikten.
+**2b – Året (klart december 2026).** Hur det fungerar: docs/aret.md.
+
+- **Återkommande aktiviteter** (skyddsrond, internrevision, ledningens genomgång) med intervall, nästa
+  datum, ansvarig och anteckning.
+- **Markera som gjord:** nästa gång räknas från dagen då den gjordes, och historiken sparas.
+- **Översikten** visar försenade aktiviteter överst och de fem närmaste under *Året*. Menyn visar hur
+  många som är försenade.
+- **Varningstiden** (30 dagar från början) flyttade till *Inställningar* och gäller nu åtgärderna,
+  dokumenten och Året.
 
 **2c – Excel.** Läsa in en Excel-fil med befintliga dokument, och ta ut registret till Excel.
 

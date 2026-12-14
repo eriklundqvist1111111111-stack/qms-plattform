@@ -107,7 +107,7 @@ test("ett nytt dokument, en ny version, ändra och ta bort", async ({ page }) =>
   await expect(rows(page)).toHaveCount(6);
 });
 
-test("områden, typer och varningstiden", async ({ page }) => {
+test("områden och typer", async ({ page }) => {
   await openDemo(page);
   await page.goto("/documents");
   await page.getByRole("link", { name: "Områden och typer" }).click();
@@ -125,22 +125,6 @@ test("områden, typer och varningstiden", async ({ page }) => {
   await expect(areas.getByRole("listitem").filter({ hasText: "5 dokument" }).getByRole("button", { name: "Ta bort" })).toHaveCount(0);
   await row.getByRole("button", { name: "Ta bort" }).click();
   await expect(areas.getByRole("textbox", { name: `Byt namn: ${name}` })).toHaveCount(0);
-
-  // Längre varningstid: fler dokument visas som Snart.
-  await page.getByLabel("Varna så här många dagar i förväg").fill("40");
-  await page.getByRole("region", { name: "Varningstid" }).getByRole("button", { name: "Spara" }).click();
-  await expect(page.getByRole("region", { name: "Varningstid" }).getByRole("status")).toHaveText("Sparat.");
-  try {
-    await page.goto("/documents");
-    await expect(page.getByRole("link", { name: /^Snart \(2\)$/ })).toBeVisible();
-  } finally {
-    await page.goto("/documents/settings");
-    await page.getByLabel("Varna så här många dagar i förväg").fill("30");
-    await page.getByRole("region", { name: "Varningstid" }).getByRole("button", { name: "Spara" }).click();
-    await expect(page.getByRole("region", { name: "Varningstid" }).getByRole("status")).toHaveText("Sparat.");
-  }
-  await page.goto("/documents");
-  await expect(page.getByRole("link", { name: /^Snart \(1\)$/ })).toBeVisible();
 });
 
 test("översikten visar granskningarna, och rollerna styr vad som går att göra", async ({ page }) => {

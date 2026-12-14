@@ -58,12 +58,17 @@ eget företag och egen enhet.
 
 `/overview`: **Gör det här först**, högst tre saker.
 
-1. Det modulerna vill ha överst (kroken `todo`, docs/moduler.md), t.ex. försenade granskningar av dokument.
+1. Det modulerna vill ha överst (kroken `todo`, docs/moduler.md), t.ex. försenade granskningar av dokument
+   och försenade aktiviteter i Året, i modulernas ordning.
 2. Försenade åtgärder, märkta *Brådskar*. Flera försenade samlas på en rad.
 3. Resten efter vikt och sedan datum.
 
-Under det **Snart**: det som ska vara klart inom 30 dagar och inte redan står överst. Sist kommer
-modulernas egna delar (kroken `section`), t.ex. *Kommande granskningar*.
+Under det **Snart**: det som ska vara klart inom varningstiden och inte redan står överst. Sist kommer
+modulernas egna delar (kroken `section`), t.ex. *Kommande granskningar* och *Året*.
+
+**Varningstiden** (30 dagar från början, 1–365) säger hur långt i förväg något visas som *Snart*. Den
+ansvariga ändrar den under *Inställningar*. Den sparas på enheten (`Unit.warnDays`, läses med
+`warnDaysFor` i `src/core/unit-store.ts`) och gäller åtgärderna och alla moduler med datum.
 Reglerna är rena funktioner i `src/core/overview.ts`. Datum utan klockslag (granskas senast, signerad)
 räknas med `src/core/dates.ts`, som också säger om något är försenat, snart eller planerat utifrån
 enhetens varningstid (`Unit.warnDays`).
@@ -95,6 +100,6 @@ Menyn har ett sökfält när en påslagen modul har något att söka i.
 
 Demoföretaget *Lindqvist Mekaniska* är påhittat och återställs vid varje bygge (`prisma/seed.ts`). Det
 har en enhet, fyra personer (en per roll), åtta åtgärder och alla moduler påslagna, med modulernas egna
-exempel (`src/modules/demo.ts`), t.ex. sex dokument. Knappen *Prova
+exempel (`src/modules/demo.ts`): sex dokument och fem aktiviteter i Året. Knappen *Prova
 demon* loggar in som Anna Ek (ansvarig). Med `/demo?role=staff`, `safety` eller `reader` öppnas demon
 som en annan roll. I demon går det inte att bjuda in någon.

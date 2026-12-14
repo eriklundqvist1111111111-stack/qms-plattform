@@ -31,7 +31,7 @@ test("en avstängd modul syns inte i menyn och dess sidor finns inte", async ({ 
     await expect(page.getByRole("region", { name: "Kommande granskningar" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Gör det här först" })).not.toContainText("granskning");
     await page.goto("/settings");
-    await expect(page.getByText("0 av 1 moduler är på.")).toBeVisible();
+    await expect(page.getByText("1 av 2 moduler är på.")).toBeVisible();
   } finally {
     // Slå på igen: allt är tillbaka, och dokumenten ligger kvar.
     await page.goto("/settings/modules");
@@ -48,6 +48,35 @@ test("en avstängd modul syns inte i menyn och dess sidor finns inte", async ({ 
   await expect(entries.first()).toContainText("Moduler");
   await expect(entries.first()).toContainText("Dokument och rutiner");
   await expect(entries.first()).toContainText("Anna Ek");
+});
+
+test("Året går att stänga av för sig, och aktiviteterna ligger kvar", async ({ page }) => {
+  await openDemo(page);
+  await page.goto("/settings/modules");
+  await expect(page.getByRole("switch", { name: /Året/ })).toHaveAttribute("aria-checked", "true");
+  await expect(nav(page).getByRole("link", { name: "Året" })).toBeVisible();
+  try {
+    await page.getByRole("switch", { name: "Stäng av Året" }).click();
+    await expect(page.getByRole("switch", { name: "Slå på Året" })).toHaveAttribute("aria-checked", "false");
+    await expect(nav(page).getByRole("link", { name: "Året" })).toHaveCount(0);
+    // Dokumenten är kvar i menyn: modulerna beror inte på varandra.
+    await expect(nav(page).getByRole("link", { name: "Dokument" })).toBeVisible();
+    for (const path of ["/year", "/year/new"]) {
+      const gone = await page.goto(path);
+      expect(gone?.status(), path).toBe(404);
+    }
+    await page.goto("/overview");
+    await expect(page.getByRole("region", { name: "Året" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Kommande granskningar" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Gör det här först" })).not.toContainText("Skyddsrond");
+  } finally {
+    await page.goto("/settings/modules");
+    const off = page.getByRole("switch", { name: "Slå på Året" });
+    if (await off.count()) await off.click();
+    await expect(nav(page).getByRole("link", { name: "Året" })).toBeVisible();
+  }
+  await page.goto("/year");
+  await expect(page.getByRole("main").locator("tbody tr")).toHaveCount(5);
 });
 
 test("bara den ansvariga kan slå på och av moduler", async ({ page }) => {

@@ -10,7 +10,8 @@ import { availableModules, enabledModules } from "@/core/modules";
 import { canReadLog, isAdmin, ROLES } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
-import { ActiveToggle, CompanyForm, InviteForm, ReinviteButton } from "./forms";
+import { warnDaysFor } from "@/core/unit-store";
+import { ActiveToggle, CompanyForm, InviteForm, ReinviteButton, WarnDaysForm } from "./forms";
 import { ThemeForm } from "./theme-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,6 +29,7 @@ export default async function SettingsPage() {
         prisma.user.findMany({ select: { id: true, name: true, role: true, active: true, account: { select: { email: true, passwordHash: true } } }, orderBy: [{ active: "desc" }, { name: "asc" }] }),
       )
     : [];
+  const warnDays = admin ? await warnDaysFor(user.unitId) : 0;
   const available = availableModules(MODULES, user).length;
   const on = enabledModules(MODULES, user).length;
   const roles = ROLES.map((r) => ({ value: r, label: `${m.roles[r]} (${m.roleHelp[r]})` }));
@@ -49,6 +51,13 @@ export default async function SettingsPage() {
         <section aria-labelledby="company" className="card flex flex-col gap-4 p-6">
           <h2 id="company" className="h2">{s.company}</h2>
           <CompanyForm s={s} save={m.common.save} name={user.companyName} unitName={user.unitName} language={user.lang === "en" ? "EN" : "SV"} />
+        </section>
+      )}
+
+      {admin && (
+        <section aria-labelledby="warn" className="card flex flex-col gap-3 p-6">
+          <h2 id="warn" className="h2">{s.warnTitle}</h2>
+          <WarnDaysForm s={s} warnDays={warnDays} />
         </section>
       )}
 

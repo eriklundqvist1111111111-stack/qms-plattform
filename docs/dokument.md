@@ -40,15 +40,15 @@ eller 5 år). **Granskas senast** räknas ut: signerad + giltighetstiden.
 - **Ta bort dokumentet:** bara den ansvariga, och ID-numret skrivs in för att bekräfta. Det som togs
   bort står kvar i ändringsloggen.
 
-## Områden, typer och varningstiden (`/documents/settings`)
+## Områden och typer (`/documents/settings`)
 
 Bara den ansvariga. Företaget har sina egna **områden** (t.ex. Kvalitet, Arbetsmiljö) och **typer**
 (Policy, Rutin, Instruktion, Blankett, Manual). När modulen slås på första gången läggs de förslagen in,
 på företagets språk, så att det går att börja direkt. De går att byta namn på, och det som inte används
 går att ta bort.
 
-**Varningstiden** (30 dagar från början, 1–365) säger hur långt i förväg ett dokument visas som *Snart*.
-Den sparas på enheten (`Unit.warnDays`) och ska användas av fler moduler med datum.
+Hur långt i förväg ett dokument visas som *Snart* styrs av enhetens **varningstid**, som står under
+*Inställningar* och gäller hela appen (docs/grunden.md).
 
 ## På översikten och i menyn
 
@@ -63,7 +63,7 @@ Den sparas på enheten (`Unit.warnDays`) och ska användas av fler moduler med d
 | --- | --- | --- | --- |
 | Se registret och historiken | ja | ja | ja |
 | Lägga in och ändra dokument, registrera och rätta versioner | ja | ja | nej |
-| Ta bort dokument, sköta områden, typer och varningstid | ja | nej | nej |
+| Ta bort dokument, sköta områden och typer | ja | nej | nej |
 
 ## Ändringsloggen
 
@@ -87,5 +87,6 @@ kund**, och en egen ändringshistorik på dokumentets sida.
 
 `src/modules/documents/__tests__/rules.test.ts` (lägen, versionsnummer, indata),
 `src/core/__tests__/units.db.test.ts` (spärren och demon) och `e2e/documents.spec.ts` (registret, nytt
-dokument, ny version, ändra, ta bort, inställningarna och rollerna). `e2e/modules.spec.ts` stänger av
+dokument, ny version, ändra, ta bort, områden och typer, och rollerna). Varningstiden testas i
+`e2e/settings.spec.ts`. `e2e/modules.spec.ts` stänger av
 modulen och ser att den inte syns någonstans.
