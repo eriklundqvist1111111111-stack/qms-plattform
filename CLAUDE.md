@@ -9,7 +9,7 @@ Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringslo
 Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
 Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och ägarsidan: docs/demo.md.
 Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelser: docs/avvikelser.md.
-Kontroller och ronder: docs/kontroller.md.
+Kontroller och ronder: docs/kontroller.md. Påminnelser med e-post: docs/paminnelser.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -106,6 +106,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   kundens färg, och statusfärgerna för det som betyder ett läge. Skriv aldrig en färgkod i en sida eller
   komponent (ett test stoppar det). Varje företag kan ha eget utseende; statusfärgerna är desamma för alla.
 - Demoföretagen är påhittade, ett per paket, och återställs vid varje bygge. De skickar aldrig e-post.
+- **E-post innehåller aldrig fritext från en rapport,** bara titlar, nummer, plats och datum
+  (docs/paminnelser.md). Varje mejl har en nyckel i `EmailLog`, så att det aldrig skickas två gånger.
 - **Demon är inte öppen för alla** (docs/demo.md). Den öppnas bara med en personlig länk som ägaren har
   skapat. Lägg aldrig tillbaka en öppen väg in i demon, inte heller för tester.
 - Kontrollera regler, gränsvärden och intervall mot källan (Arbetsmiljöverket, Livsmedelsverket,
@@ -144,6 +146,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   inte "högsta numret plus ett". Ett test som skapar och tar bort det senaste hittade det.
 - Ett fält med `required` stoppas av webbläsaren innan servern svarar: testa då att fältet får fokus,
   inte efter serverns feltext.
+- Ett test får inte anta att inget är försenat hos testföretaget, eller vilken veckodag det är:
+  testerna körs i bokstavsordning, och ett tidigare test kan ha lagt in något med datum.
 - Demons exempel i en ny modul ska inte vara försenade: annars ändras de tre sakerna överst på
   översikten, och andra modulers tester faller.
 - Exemplen i demon ska inte ändra handlingsplanens antal: testerna räknar med åtta åtgärder.

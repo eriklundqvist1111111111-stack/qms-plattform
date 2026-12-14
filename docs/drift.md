@@ -50,6 +50,8 @@ Bra att veta om webbläsartesterna:
 | --- | --- |
 | `DATABASE_URL` | Postgres |
 | `APP_URL` | Appens adress i inbjudningslänkar. Utan den används adressen i förfrågan |
+| `RESEND_API_KEY`, `EMAIL_FROM` | E-post via Resend (docs/paminnelser.md). Utan dem skickas inget |
+| `CRON_SECRET` | Nyckeln till morgonkörningen, minst 16 tecken. Vercel skickar den. Utan den körs inget |
 | `OWNER_KEY` | Nyckeln till ägarsidan (`/owner`), minst 16 tecken. Utan den är sidan avstängd (docs/demo.md) |
 
 ## Ut på nätet
@@ -64,6 +66,8 @@ Som för de andra apparna: ett eget projekt på Vercel och en egen databas hos N
 - **Databasen:** Neon i **Frankfurt**, skapad under *Storage* i Vercel-projektet och kopplad till
   projektet, så att `DATABASE_URL` sätts av sig själv. Den måste skapas av kontots ägare i Vercel; det
   går inte att göra härifrån. Utan databas misslyckas bygget.
+- **Morgonkörningen** (`/api/cron/daily`, kl. 06 svensk tid) står i `vercel.json` under `schedules`
+  och syns under *Schedules* i Vercel-projektet. Den kräver `CRON_SECRET`.
 - **`OWNER_KEY`** läggs in under *Settings → Environment Variables* i Vercel-projektet (ett långt,
   eget lösenord) och börjar gälla vid nästa bygge. Med den öppnas ägarsidan, där anmälningarna till
   demon finns.

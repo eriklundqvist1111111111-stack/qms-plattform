@@ -4,6 +4,8 @@ import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
+import { emailConfigured, recentEmails } from "@/core/email";
+import { formatStamp } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { logoUrl } from "@/core/logo";
@@ -12,7 +14,7 @@ import { canReadLog, isAdmin, ROLES } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
 import { warnDaysFor } from "@/core/unit-store";
-import { ActiveToggle, CompanyForm, InviteForm, ReinviteButton, WarnDaysForm } from "./forms";
+import { ActiveToggle, CompanyForm, InviteForm, NotifyForm, ReinviteButton, WarnDaysForm } from "./forms";
 import { LogoForm } from "./logo-form";
 import { ThemeForm } from "./theme-form";
 
@@ -35,6 +37,10 @@ export default async function SettingsPage() {
   // Platser med QR-kod finns när någon påslagen modul har något att göra på en plats.
   const usesPlaces = admin && enabledModules(MODULES, user).some((mod) => mod.place);
   const placeCount = usesPlaces ? await withUnit(user.unitId, () => prisma.place.count({ where: { active: true } })) : 0;
+  const prefs = await withUnit(user.unitId, () => prisma.user.findFirstOrThrow({ where: { id: user.id }, select: { notifyReminders: true, notifyWeekly: true, notifyReports: true } }));
+  const emails = admin ? await withUnit(user.unitId, () => recentEmails()) : [];
+  const mailTone = { SENT: "ok", SKIPPED: "neutral", FAILED: "danger" } as const;
+  const mailLabel = { SENT: s.mailSent, SKIPPED: s.mailSkipped, FAILED: s.mailFailed } as const;
   const available = availableModules(MODULES, user).length;
   const on = enabledModules(MODULES, user).length;
   const roles = ROLES.map((r) => ({ value: r, label: `${m.roles[r]} (${m.roleHelp[r]})` }));
@@ -50,6 +56,33 @@ export default async function SettingsPage() {
         <form action="/logout" method="post">
           <button type="submit" className="btn-secondary">{m.nav.logout}</button>
         </form>
+      </section>
+
+      <section aria-labelledby="notify" className="card flex flex-col gap-3 p-6">
+        <div className="flex flex-col gap-1">
+          <h2 id="notify" className="h2">{s.notifyTitle}</h2>
+          <p className="text-sm text-muted">{fmt(s.notifyLead, { email: user.email })}</p>
+        </div>
+        <NotifyForm s={s} prefs={prefs} showReports={user.role === "ADMIN" || user.role === "SAFETY_REP"} />
+        {admin && (
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <h3 className="text-[17px] leading-6 font-semibold">{s.mailLog}</h3>
+            <p className="text-sm text-muted">{user.isDemo ? s.mailDemo : emailConfigured() ? s.mailLogLead : s.mailOff}</p>
+            {emails.length === 0 ? (
+              <p className="text-sm text-muted">{s.mailLogEmpty}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {emails.map((e) => (
+                  <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+                    <span className="min-w-0 flex-1 basis-56 text-sm break-words">{e.subject}</span>
+                    <span className="id text-[13px] break-all text-muted">{e.to} · {formatStamp(e.createdAt)}</span>
+                    <Chip tone={mailTone[e.status]}>{mailLabel[e.status]}</Chip>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </section>
 
       {admin && (

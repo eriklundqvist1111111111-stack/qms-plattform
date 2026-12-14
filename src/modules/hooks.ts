@@ -9,6 +9,7 @@ import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import type { SessionUser } from "@/core/auth";
 import type { DemoIds } from "@/core/demo";
 import type { ImageType } from "@/core/images";
+import type { DueItem } from "@/core/reminders";
 import type { Lang } from "@/core/i18n";
 import type { TodoItem } from "@/core/overview";
 
@@ -42,6 +43,11 @@ export type ModuleHooks = {
   placeAvailable?: (place: { id: string; unitId: string }) => Promise<boolean>;
   /** Det modulen har med datum, som Året visar under sina egna aktiviteter när båda är på. */
   scheduled?: (ctx: HookContext) => Promise<{ title: string; items: ScheduledItem[] } | null>;
+  /**
+   * Det modulen har med datum som någon ansvarar för, till påminnelserna via e-post
+   * (docs/paminnelser.md). Körs inom enheten. Bara titlar och datum, aldrig fritext från en rapport.
+   */
+  due?: (lang: Lang) => Promise<DueItem[]>;
   /** Modulens exempel i demoföretaget. */
   demo?: (db: Db, ids: DemoIds) => Promise<void>;
 };

@@ -158,13 +158,16 @@ Hämtat från förskoleappen och kök-appen (kontrollerna). Hur det fungerar: do
 **Efter steg 4 finns det som Geminis förslag kallade första versionen:** dokument, avvikelser och
 kontroller på en gemensam grund.
 
-### Steg 5 – Påminnelser med e-post
+### Steg 5 – Påminnelser med e-post (klart december 2026)
 
-Hämtas från förskoleappen.
+Hämtat från förskoleappen. Hur det fungerar, och hur e-posten sätts upp: docs/paminnelser.md.
 
-- Mejl tre dagar innan något ska vara klart och dagen efter att det blev försenat.
-- Veckans sammanfattning på måndag morgon, och ett mejl när en rapport kommer in (utan rapportens text).
-- Var och en väljer själv vad den vill ha. Allt loggas, så att inget skickas två gånger.
+- **Påminnelse** tre dagar innan något ska vara klart och dagen efter att det blev försenat: åtgärder,
+  granskningar, aktiviteter i Året och kontroller.
+- **Veckans sammanfattning** på måndag morgon, och ett mejl när en rapport kommer in via en QR-kod
+  (utan rapportens text).
+- **Var och en väljer själv** vad den vill ha. Allt loggas, så att inget skickas två gånger.
+- Skickas via Resend. Utan e-posttjänst skickas inget, men det som skulle ha skickats syns.
 
 ### Steg 6 – Branschpaket och Kom igång-guiden
 

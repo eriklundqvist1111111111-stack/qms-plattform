@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { fmt, type Messages } from "@/core/i18n";
 import type { Role } from "@/core/roles";
-import { inviteUser, reinviteUser, saveCompany, saveWarnDays, setUserActive, type InviteState } from "./actions";
+import { inviteUser, reinviteUser, saveCompany, saveNotify, saveWarnDays, setUserActive, type InviteState } from "./actions";
 
 type S = Messages["settings"];
 
@@ -110,6 +110,26 @@ export function WarnDaysForm({ s, warnDays }: { s: S; warnDays: number }) {
       <p className="max-w-[62ch] text-[13px] leading-[18px] text-muted">{s.warnDaysHelp}</p>
       {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       {state.ok && !pending && <p role="status" className="font-semibold text-ok">{s.saved}</p>}
+    </form>
+  );
+}
+
+/** Vad den inloggade vill ha via e-post. Mejlet när något kommer in via en QR-kod går bara till ansvariga och skyddsombud. */
+export function NotifyForm({ s, prefs, showReports }: { s: S; prefs: { notifyReminders: boolean; notifyWeekly: boolean; notifyReports: boolean }; showReports: boolean }) {
+  const [state, action, pending] = useActionState(saveNotify, {});
+  const rows: [keyof typeof prefs, string][] = [["notifyReminders", s.notifyReminders], ["notifyWeekly", s.notifyWeekly], ...(showReports ? ([["notifyReports", s.notifyReports]] as [keyof typeof prefs, string][]) : [])];
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-1">
+      {/* Den som inte ser valet behåller det som det är. */}
+      {!showReports && prefs.notifyReports && <input type="hidden" name="notifyReports" value="1" />}
+      {rows.map(([name, label]) => (
+        <label key={name} className="flex min-h-12 items-center gap-3">
+          <input type="checkbox" name={name} value="1" defaultChecked={prefs[name]} className="size-5 shrink-0 accent-[var(--color-brand)]" />
+          {label}
+        </label>
+      ))}
+      {state.ok && !pending && <p role="status" className="font-semibold text-ok">{s.saved}</p>}
+      <button type="submit" disabled={pending} className="btn-secondary mt-2 self-start">{s.saveNotify}</button>
     </form>
   );
 }

@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
-import { fromIso } from "@/core/dates";
+import { fromIso, toIso } from "@/core/dates";
+import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
@@ -130,6 +131,13 @@ export const hooks: ModuleHooks = {
         )}
       </section>
     );
+  },
+
+  /** Granskningar till påminnelserna: den gällande versionen av varje dokument, till dokumentets ägare. */
+  async due(lang) {
+    const m = messages[lang];
+    const versions = await prisma.documentVersion.findMany({ where: { obsoleteAt: null }, select: { reviewAt: true, document: { select: { id: true, code: true, title: true, ownerId: true } } } });
+    return versions.map((v) => ({ key: `document:${v.document.id}`, ownerId: v.document.ownerId, title: fmt(m.dueTitle, { code: v.document.code, title: v.document.title }), due: toIso(v.reviewAt), source: m.title }));
   },
 
   audit,

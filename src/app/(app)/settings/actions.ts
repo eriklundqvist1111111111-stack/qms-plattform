@@ -101,6 +101,15 @@ export async function saveWarnDays(_prev: SaveState, form: FormData): Promise<Sa
   return { ok: Date.now() };
 }
 
+/** Vad den inloggade själv vill ha via e-post. Alla får ändra sina egna val, även läsaren. */
+export async function saveNotify(_prev: SaveState, form: FormData): Promise<SaveState> {
+  const user = await requireUser();
+  const on = (name: string) => form.get(name) === "1";
+  await asUser(user, (db) => db.user.updateMany({ where: { id: user.id }, data: { notifyReminders: on("notifyReminders"), notifyWeekly: on("notifyWeekly"), notifyReports: on("notifyReports") } }));
+  revalidatePath("/settings");
+  return { ok: Date.now() };
+}
+
 /** Företagets logotyp. Bilden är redan förminskad i webbläsaren; här kontrolleras att den verkligen är en bild. */
 export async function uploadLogo(_prev: SaveState, form: FormData): Promise<SaveState> {
   const admin = await requireUser({ admin: true });

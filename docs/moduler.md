@@ -106,6 +106,7 @@ Tre krokar kopplar ihop moduler utan att de känner till varandra:
 | `receiveIssue` | Tar emot en brist från en annan modul | Avvikelserna gör ett ärende av en brist vid en kontroll |
 | `scheduled` | Det modulen har med datum, som Året visar | Kontrollerna |
 | `placeAvailable` | Om modulen har något på en viss plats | Kontrollerna |
+| `due` | Det modulen har med datum som någon ansvarar för, till påminnelserna via e-post | Granskningar, aktiviteter, kontroller |
 
 Det som behövs utan inloggning eller i skript (`onEnable` och `demo`) ligger i modulens `setup.ts`, som
 inte får importera något som bara fungerar på servern i en sida.

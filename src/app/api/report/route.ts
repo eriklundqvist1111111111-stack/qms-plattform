@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { audited } from "@/core/audit";
 import { fmt } from "@/core/i18n";
 import { isModuleOn } from "@/core/modules";
@@ -5,6 +6,7 @@ import { placeByCode } from "@/core/place-store";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
 import { messages } from "@/modules/reports/messages";
+import { notifyNewReport } from "@/modules/reports/notify";
 import { createReport, readPhotos, withRetry } from "@/modules/reports/report-write";
 import { firstError, reportSchema } from "@/modules/reports/rules";
 import { tooManyQrReports } from "@/modules/reports/store";
@@ -38,5 +40,7 @@ export async function POST(req: Request) {
     return withRetry(() => audited(actor, (db) => createReport(db, { text, reporterName, clientId, source: "qr", place: { id: place.id, name: place.name }, photos })));
   });
   if (!result) return json({ error: m.errBusy }, 429);
+  // Mejlet skickas efter svaret, så att den som rapporterar inte får vänta. Går det inte att skicka påverkar det inte rapporten.
+  after(() => notifyNewReport({ id: place.unitId, companyName: place.companyName, isDemo: place.company.isDemo }, { id: result.id, number: result.number, placeName: place.name }, place.lang).catch((e) => console.error("notifyNewReport", e)));
   return json({ number: result.number }, 200);
 }

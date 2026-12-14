@@ -7,6 +7,7 @@ import type { SessionUser } from "@/core/auth";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import type { Lang } from "@/core/i18n";
 import { enabledModules, placeLinks, type PlaceLink } from "@/core/modules";
+import type { DueItem } from "@/core/reminders";
 import { hooks as checks } from "./checks/hooks";
 import { hooks as documents } from "./documents/hooks";
 import type { ModuleHooks } from "./hooks";
@@ -35,6 +36,12 @@ export async function placeLinksFor(place: { id: string; unitId: string; code: s
   const links = placeLinks(MODULES, place.company, place.code, lang);
   const open = await Promise.all(links.map((l) => HOOKS[l.key]?.placeAvailable?.(place) ?? true));
   return links.filter((_, i) => open[i]);
+}
+
+/** Det de påslagna modulerna har med datum, till påminnelserna. Körs inom enheten (`withUnit`). */
+export async function dueItems(unit: { company: { isDemo: boolean; modules: string[] } }, lang: Lang): Promise<DueItem[]> {
+  const lists = await Promise.all(enabledModules(MODULES, unit.company).map((m) => HOOKS[m.key]?.due?.(lang) ?? []));
+  return lists.flat();
 }
 
 /** Ändringsloggens mening för en moduls tabell. Gäller även avstängda moduler: det som har hänt står kvar. */
