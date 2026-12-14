@@ -1,11 +1,9 @@
-/** Ordmärket: en ruta i huvudfärgen med en linje, och appens namn. */
-export function Logo({ name, onNav = false }: { name: string; onNav?: boolean }) {
+/** Märket: en rund platta med toningen och appens första bokstav, och appens namn. */
+export function Logo({ name }: { name: string }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand">
-        <span className="h-[3px] w-4 rounded-full bg-on-brand" />
-      </span>
-      <span className={`font-display text-[19px] leading-6 font-semibold tracking-[-0.01em] ${onNav ? "text-on-nav" : "text-ink"}`}>{name}</span>
+    <span className="inline-flex items-center gap-3">
+      <span aria-hidden="true" className="bg-fade grid size-12 shrink-0 place-items-center rounded-full text-xl font-bold text-on-brand">{name.charAt(0)}</span>
+      <span className="text-lg leading-[22px] font-bold text-ink">{name}</span>
     </span>
   );
 }

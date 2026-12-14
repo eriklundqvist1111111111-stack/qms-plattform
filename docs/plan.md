@@ -69,8 +69,9 @@ qms-appen (ändringsloggen).
   (`/plan`: öppna, mina, försenade, klara).
 - **Inställningar** (`/settings`): företagets och enhetens namn, språket, användarna och det egna kontot.
 - **Svenska och engelska**, valt per företag.
-- Utseendet **Linje**, och **kundens egna färger** med samma layout (docs/utseende.md): den ansvariga
-  väljer ett färdigt förslag eller två egna färger, och appen ser till att texten går att läsa.
+- Utseendet enligt designsystemet **Skyld app workshop**: glasmeny, rubrikfält med toning och mjuka
+  former i bakgrunden. **Kundens eget utseende** med samma layout (docs/utseende.md): den ansvariga
+  väljer ett färdigt förslag eller egna färger och typsnitt, och appen ser till att texten går att läsa.
 - Demoföretaget *Lindqvist Mekaniska* med en person per roll.
 - Tester på dator och mobil, och kontrollen på GitHub.
 

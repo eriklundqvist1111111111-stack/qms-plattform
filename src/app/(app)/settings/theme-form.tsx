@@ -3,51 +3,56 @@
 import { useActionState, useState } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import type { Lang, Messages } from "@/core/i18n";
-import { DEFAULT_ROLES, normalizeHex, PRESETS, themeProblems, themeRoles, type ThemeColors, type ThemeProblem } from "@/core/theme";
+import { DEFAULT_COLORS, DEFAULT_ROLES, FONTS, normalizeHex, PRESETS, rolesStyle, themeProblems, themeRoles, type FontKey, type ThemeColors, type ThemeProblem } from "@/core/theme";
 import { saveTheme } from "./actions";
 
 type S = Messages["settings"];
+type ColorKey = "from" | "brand" | "to" | "accent";
 
-const same = (a: ThemeColors | null, b: ThemeColors | null) => a?.brand === b?.brand && a?.nav === b?.nav;
+const same = (a: ThemeColors | null, b: ThemeColors | null) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Företagets färger: färdiga förslag eller två egna, med en förhandsvisning. Förhandsvisningen sätter
- * samma roller som hela sidan får när färgerna sparas (src/core/theme.ts).
+ * Företagets utseende: färdiga förslag eller egna val, med en förhandsvisning. Förhandsvisningen sätter
+ * samma roller som hela sidan får när utseendet sparas (src/core/theme.ts).
  */
 export function ThemeForm({ s, lang, current }: { s: S; lang: Lang; current: ThemeColors | null }) {
   const [state, action, pending] = useActionState(saveTheme, {});
   const [colors, setColors] = useState<ThemeColors | null>(current);
-  const shown: ThemeColors = colors ?? { brand: DEFAULT_ROLES.brand, nav: DEFAULT_ROLES.nav };
+  const shown = colors ?? DEFAULT_COLORS;
   const problem: ThemeProblem | undefined = colors ? themeProblems(colors)[0] : undefined;
-  const errors: Record<ThemeProblem, string> = { invalid: s.errColor, "brand-unreadable": s.errBrandUnreadable, "nav-unreadable": s.errNavUnreadable, "too-similar": s.errTooSimilar };
-  const roles = colors && !problem ? themeRoles(colors) : DEFAULT_ROLES;
-  const preview = Object.fromEntries(Object.entries(roles).map(([role, value]) => [`--color-${role}`, value]));
-  const set = (key: keyof ThemeColors, value: string) => setColors({ ...shown, [key]: normalizeHex(value) ?? value });
+  const errors: Record<ThemeProblem, string> = { invalid: s.errColor, "brand-too-light": s.errBrandLight, "from-too-light": s.errFromLight, "to-too-light": s.errToLight };
+  // Förhandsvisningen: det valda utseendet, eller standarden när valet inte går att använda.
+  const preview: Record<string, string> = { ...rolesStyle(colors && !problem ? themeRoles(colors) : DEFAULT_ROLES), "--font-sans": FONTS[colors && !problem ? colors.font : DEFAULT_COLORS.font].css };
+  const set = (key: ColorKey, value: string) => setColors({ ...shown, [key]: normalizeHex(value) ?? value });
+  const fields: { key: ColorKey; label: string }[] = [
+    { key: "from", label: s.themeFrom },
+    { key: "brand", label: s.themeBrand },
+    { key: "to", label: s.themeTo },
+    { key: "accent", label: s.themeAccent },
+  ];
 
   return (
-    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-4">
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-5">
       <input type="hidden" name="standard" value={colors ? "0" : "1"} />
-      <input type="hidden" name="brand" value={shown.brand} />
-      <input type="hidden" name="nav" value={shown.nav} />
+      {(["brand", "from", "to", "accent", "font"] as const).map((k) => (
+        <input key={k} type="hidden" name={k} value={shown[k]} />
+      ))}
 
       <fieldset className="flex flex-col gap-2">
         <legend className="label">{s.presets}</legend>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map((p) => {
             const on = same(colors, p.colors);
-            const sw = p.colors ?? { brand: DEFAULT_ROLES.brand, nav: DEFAULT_ROLES.nav };
+            const sw = p.colors ?? DEFAULT_COLORS;
             return (
               <button
                 key={p.key}
                 type="button"
                 aria-pressed={on}
                 onClick={() => setColors(p.colors)}
-                className={`flex min-h-12 items-center gap-2.5 rounded-[10px] border bg-surface px-3 text-sm font-semibold ${on ? "border-ink ring-1 ring-ink" : "border-control hover:bg-sunken"}`}
+                className={`flex min-h-12 items-center gap-2.5 rounded-full border bg-card py-1 pr-4 pl-2 text-sm font-semibold ${on ? "border-ink ring-1 ring-ink" : "border-control hover:bg-surface-2"}`}
               >
-                <span aria-hidden="true" className="flex overflow-hidden rounded-md border border-line">
-                  <span className="size-5" style={{ background: sw.nav }} />
-                  <span className="size-5" style={{ background: sw.brand }} />
-                </span>
+                <span aria-hidden="true" className="size-8 rounded-full" style={{ backgroundImage: `linear-gradient(100deg, ${sw.from}, ${sw.brand} 55%, ${sw.to})` }} />
                 {p.name[lang]}
               </button>
             );
@@ -56,35 +61,46 @@ export function ThemeForm({ s, lang, current }: { s: S; lang: Lang; current: The
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {(["brand", "nav"] as const).map((key) => (
+        {fields.map(({ key, label }) => (
           <div key={key} className="flex flex-col gap-1.5">
-            <label htmlFor={`theme-${key}`} className="label mb-0">{key === "brand" ? s.brandColor : s.navColor}</label>
+            <label htmlFor={`theme-${key}`} className="label mb-0">{label}</label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                aria-label={key === "brand" ? s.brandColor : s.navColor}
-                value={normalizeHex(shown[key]) ?? DEFAULT_ROLES[key]}
+                aria-label={label}
+                value={normalizeHex(shown[key]) ?? DEFAULT_COLORS[key]}
                 onChange={(e) => set(key, e.target.value)}
-                className="size-12 shrink-0 cursor-pointer rounded-md border border-control bg-surface p-1"
+                className="size-12 shrink-0 cursor-pointer rounded-lg border border-control bg-card p-1"
               />
               <input id={`theme-${key}`} value={shown[key]} onChange={(e) => set(key, e.target.value)} maxLength={7} spellCheck={false} autoComplete="off" className="field id" />
             </div>
-            <p className="text-[13px] leading-[18px] text-muted">{key === "brand" ? s.brandColorHelp : s.navColorHelp}</p>
           </div>
         ))}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="theme-font" className="label mb-0">{s.themeFont}</label>
+          <select id="theme-font" value={shown.font} onChange={(e) => setColors({ ...shown, font: e.target.value as FontKey })} className="field">
+            {(Object.keys(FONTS) as FontKey[]).map((f) => (
+              <option key={f} value={f}>{FONTS[f].label}</option>
+            ))}
+          </select>
+        </div>
       </div>
+      <p className="text-sm text-muted">
+        {s.themeBrandHelp} {s.themeFadeHelp} {s.themeAccentHelp}
+      </p>
 
       <div className="flex flex-col gap-1.5">
         <p className="label mb-0">{s.preview}</p>
-        <div data-testid="theme-preview" style={preview} className="flex flex-wrap overflow-hidden rounded-[10px] border border-line">
-          <div className="flex flex-1 basis-48 flex-col gap-1 bg-nav p-3 text-on-nav">
-            <span className="flex min-h-10 items-center rounded-[10px] bg-brand px-3 font-semibold text-on-brand">{s.previewActive}</span>
-            <span className="flex min-h-10 items-center px-3 font-medium">{s.previewOther}</span>
-            <span className="px-3 text-[13px] leading-[18px] text-nav-muted">{s.previewMuted}</span>
+        <div data-testid="theme-preview" style={preview} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 font-sans text-ink">
+          <div className="bg-fade relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl p-5 text-on-brand">
+            <b className="text-2xl leading-[30px]">{s.previewTitle}</b>
+            <span aria-hidden="true" className="size-9 rounded-full bg-accent" />
           </div>
-          <div className="flex flex-1 basis-48 flex-wrap items-center gap-4 bg-surface p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="bg-fade shadow-brand flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold text-on-brand">{s.previewActive}</span>
             <span className="btn-primary">{s.previewButton}</span>
             <span className="font-semibold text-brand-text underline">{s.previewLink}</span>
+            <span className="bg-soft-card rounded-2xl px-4 py-2.5 text-sm font-semibold text-brand-deep">{s.previewSoft}</span>
           </div>
         </div>
       </div>

@@ -1,0 +1,108 @@
+"use client";
+
+import { ChevronLeft, LogOut } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Icon, type NavIcon } from "./icons";
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: NavIcon;
+  /** En siffra vid menyvalet. `hot`: något som brådskar. `label` läses upp efter siffran. */
+  badge?: { count: number; label: string; hot: boolean };
+};
+
+/** Kakan som minns om menyn är hopfälld, så att den ritas rätt direkt från servern. */
+export const NAV_COOKIE = "qms_nav";
+
+type Props = {
+  appName: string;
+  company: string;
+  /** Enhetens namn, när det är ett annat än företagets. */
+  unit: string | null;
+  items: NavItem[];
+  user: { name: string; role: string; initials: string };
+  labels: { menu: string; collapse: string; expand: string; logout: string };
+  initialClosed: boolean;
+};
+
+/**
+ * Glasmenyn: till vänster på datorn, där den går att fälla ihop till en smal list, och överst på smal
+ * skärm med menyvalen i rader. Det valda menyvalet har toningen.
+ */
+export function Sidebar({ appName, company, unit, items, user, labels, initialClosed }: Props) {
+  const path = usePathname();
+  const [closed, setClosed] = useState(initialClosed);
+  const toggle = () => {
+    const next = !closed;
+    setClosed(next);
+    document.cookie = `${NAV_COOKIE}=${next ? "closed" : "open"}; path=/; max-age=31536000; samesite=lax`;
+  };
+  // Hopfälld meny visar bara ikonerna på datorn. Texten finns kvar för skärmläsare.
+  const text = closed ? "md:sr-only" : "";
+  return (
+    <aside
+      className={`glass no-print relative z-10 flex shrink-0 flex-col gap-4 rounded-[32px] px-4 py-5 transition-[width,border-radius] duration-500 md:sticky md:top-6 md:h-[calc(100vh-3rem)] md:py-6 ${
+        closed ? "md:w-[88px] md:rounded-[44px]" : "md:w-72"
+      }`}
+    >
+      <div className={`flex items-center gap-3 px-1 ${closed ? "md:justify-center md:px-0" : ""}`}>
+        <span aria-hidden="true" className="bg-fade grid size-12 shrink-0 place-items-center rounded-full text-xl font-bold text-on-brand">{appName.charAt(0)}</span>
+        <span className={`flex min-w-0 flex-col ${text}`}>
+          <b className="text-lg leading-[22px]">{appName}</b>
+          <small className="truncate text-[13px] leading-4 text-muted">{company}</small>
+          {unit && <small className="truncate text-[13px] leading-4 text-muted">{unit}</small>}
+        </span>
+      </div>
+
+      <button type="button" onClick={toggle} aria-expanded={!closed} aria-label={closed ? labels.expand : labels.collapse} className="absolute top-6 -right-6 hidden size-12 place-items-center md:grid">
+        <span className="shadow-float grid size-9 place-items-center rounded-full bg-card text-ink">
+          <ChevronLeft size={16} strokeWidth={2.6} aria-hidden="true" className={`transition-transform duration-500 ${closed ? "rotate-180" : ""}`} />
+        </span>
+      </button>
+
+      <nav aria-label={labels.menu} className="md:min-h-0 md:flex-1 md:overflow-y-auto">
+        <ul className="flex flex-wrap gap-1 md:flex-col md:flex-nowrap">
+          {items.map((it) => {
+            const active = path === it.href || path.startsWith(`${it.href}/`);
+            return (
+              <li key={it.href}>
+                <Link
+                  href={it.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-12 items-center gap-3 rounded-full px-4 text-[15px] ${closed ? "md:justify-center md:px-0" : ""} ${
+                    active ? "bg-fade shadow-brand on-fade font-semibold text-on-brand" : "font-medium text-ink hover:bg-card/55"
+                  }`}
+                >
+                  <Icon name={it.icon} />
+                  <span className={`leading-tight md:flex-1 ${text}`}>{it.label}</span>
+                  {it.badge && (
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${it.badge.hot ? "bg-brand-deep text-on-brand" : "border border-line bg-card/75 text-ink"} ${closed ? "md:hidden" : ""}`}>
+                      {it.badge.count}
+                      <span className="sr-only"> {it.badge.label}</span>
+                    </span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <div className={`hidden items-center gap-3 border-t border-ink/15 px-1 pt-4 md:flex ${closed ? "md:flex-col md:px-0" : ""}`}>
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-deep font-bold text-on-brand">{user.initials}</span>
+        <span className={`flex min-w-0 flex-1 flex-col ${text}`}>
+          <b className="truncate text-[15px]">{user.name}</b>
+          <small className="text-[13px] text-muted">{user.role}</small>
+        </span>
+        <form action="/logout" method="post">
+          <button type="submit" aria-label={labels.logout} title={labels.logout} className="grid size-12 place-items-center rounded-full text-ink hover:bg-card/55">
+            <LogOut size={20} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        </form>
+      </div>
+    </aside>
+  );
+}

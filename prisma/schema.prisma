@@ -27,11 +27,9 @@ model Company {
   language  Language @default(SV)
   /// Nycklarna för de moduler som är påslagna (src/modules/registry.ts).
   modules   String[] @default([])
-  /// Företagets egna färger (docs/utseende.md), som #rrggbb: den viktigaste knappen och det valda menyvalet.
-  /// Tomt = standarden Linje. Båda sätts tillsammans.
-  brandColor String?
-  /// Menyns fält.
-  navColor   String?
+  /// Företagets eget utseende (docs/utseende.md): huvudfärg, toning, accent och typsnitt. Tomt = standarden.
+  /// Formen kontrolleras av src/core/theme.ts varje gång den läses och sparas.
+  theme     Json?
   createdAt DateTime @default(now())
 
   units    Unit[]

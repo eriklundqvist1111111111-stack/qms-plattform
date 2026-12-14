@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Chip } from "@/components/app/chip";
+import { Hero } from "@/components/app/hero";
 import { auditPage, PAGE_SIZE } from "@/core/audit-store";
 import type { AuditWords } from "@/core/audit-text";
 import { requireUser } from "@/core/auth";
@@ -32,8 +33,8 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   const { rows, total } = await auditPage(user, page, words);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="h1">{t.title}</h1>
+    <>
+      <Hero eyebrow={m.settings.title} title={t.title} />
       <section className="card flex flex-col gap-4 p-6">
         <p className="max-w-[70ch] text-muted">{t.lead}</p>
         <CheckLog t={t} />
@@ -77,6 +78,6 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
           {page < pages && <Link href={`/log?page=${page + 1}`} className="btn-secondary">{t.older} →</Link>}
         </nav>
       )}
-    </div>
+    </>
   );
 }

@@ -27,7 +27,7 @@ export type SessionUser = Pick<User, "id" | "name" | "role" | "unitId" | "accoun
   lang: Lang;
   /** Nycklarna för företagets påslagna moduler. */
   modules: string[];
-  /** Företagets egna färger, eller null för standarden. */
+  /** Företagets eget utseende, eller null för standarden. */
   theme: ThemeColors | null;
 };
 
@@ -66,7 +66,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const company = unit.company;
   return {
     id, name, role, unitId, accountId, email: account.email, unitName: unit.name, companyId: company.id, companyName: company.name,
-    isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, theme: themeOf(company.brandColor, company.navColor),
+    isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, theme: themeOf(company.theme),
   };
 });
 

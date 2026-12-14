@@ -1,44 +1,46 @@
-import { LogOut } from "lucide-react";
-import { AppNav, type NavItem } from "@/components/app/nav";
+import { cookies } from "next/headers";
+import { Deco } from "@/components/app/deco";
+import { NAV_COOKIE, Sidebar, type NavItem } from "@/components/app/sidebar";
 import { requireUser } from "@/core/auth";
+import { prisma } from "@/core/db";
+import { isOverdue } from "@/core/format";
 import { getT } from "@/core/i18n/server";
 import { moduleMenu } from "@/core/modules";
 import { canWrite } from "@/core/roles";
+import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
 
-/** Allt bakom inloggningen: den mörka menyn till vänster (överst på smal skärm) och innehållet. */
+/** Allt bakom inloggningen: glasmenyn till vänster (överst på smal skärm), formerna bakom och innehållet. */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const { m, lang } = await getT();
+  // Siffran vid handlingsplanen: det som är försenat.
+  const due = await withUnit(user.unitId, () => prisma.action.findMany({ where: { doneAt: null, dueDate: { not: null } }, select: { dueDate: true } }));
+  const late = due.filter((a) => isOverdue(a.dueDate)).length;
   const items: NavItem[] = [
     { href: "/overview", label: m.nav.overview, icon: "home" },
-    { href: "/plan", label: m.nav.plan, icon: "list-checks" },
+    { href: "/plan", label: m.nav.plan, icon: "list-checks", badge: late ? { count: late, label: m.nav.badgeLate, hot: true } : undefined },
     ...moduleMenu(MODULES, user, lang),
+    { href: "/settings", label: m.nav.settings, icon: "settings" },
   ];
-  const bottom: NavItem[] = [{ href: "/settings", label: m.nav.settings, icon: "settings" }];
+  const initials = user.name.split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
+  const closed = (await cookies()).get(NAV_COOKIE)?.value === "closed";
   return (
-    <div className="min-h-screen md:flex">
-      <aside className="on-nav no-print flex flex-col gap-4 bg-nav px-3.5 py-4 text-on-nav md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-nav-raised md:shrink-0 md:gap-5 md:overflow-y-auto md:py-5">
-        <div className="flex flex-col gap-0.5 px-3">
-          <span className="font-display text-[19px] leading-6 font-semibold tracking-[-0.01em]">{user.companyName}</span>
-          {user.unitName !== user.companyName && <span className="text-[13px] leading-[18px] text-nav-muted">{user.unitName}</span>}
-        </div>
-        <AppNav label={m.nav.menu} items={items} bottom={bottom} />
-        <div className="hidden flex-col gap-2 px-3 md:flex">
-          <span className="text-[13px] leading-[18px] text-nav-muted">
-            {user.name} · {m.roles[user.role]}
-          </span>
-          <form action="/logout" method="post">
-            <button type="submit" className="flex min-h-11 items-center gap-2 text-[15px] font-medium text-on-nav hover:underline">
-              <LogOut size={18} strokeWidth={1.75} aria-hidden="true" /> {m.nav.logout}
-            </button>
-          </form>
-        </div>
-      </aside>
-      <div className="min-w-0 flex-1">
-        {user.isDemo && <p className="no-print bg-info-bg px-5 py-2 text-sm font-semibold text-info md:px-8">{m.nav.demoBanner}</p>}
-        {!canWrite(user.role) && <p className="no-print bg-neutral-bg px-5 py-2 text-sm font-semibold text-neutral md:px-8">{m.nav.readerBanner}</p>}
-        <main className="mx-auto max-w-[1080px] px-5 py-6 md:px-8 md:py-8">{children}</main>
+    <div className="relative flex min-h-screen flex-col gap-4 overflow-x-clip p-4 md:flex-row md:items-start md:gap-6 md:p-6">
+      <Deco />
+      <Sidebar
+        appName={m.app.short}
+        company={user.companyName}
+        unit={user.unitName === user.companyName ? null : user.unitName}
+        items={items}
+        user={{ name: user.name, role: m.roles[user.role], initials }}
+        labels={{ menu: m.nav.menu, collapse: m.nav.collapse, expand: m.nav.expand, logout: m.nav.logout }}
+        initialClosed={closed}
+      />
+      <div className="relative flex min-w-0 flex-1 flex-col gap-4 md:gap-6 md:px-2 md:pb-6">
+        {user.isDemo && <p className="no-print rounded-2xl bg-info-bg px-5 py-2.5 text-sm font-semibold text-info">{m.nav.demoBanner}</p>}
+        {!canWrite(user.role) && <p className="no-print rounded-2xl bg-surface-2 px-5 py-2.5 text-sm font-semibold text-muted">{m.nav.readerBanner}</p>}
+        <main className="flex flex-col gap-6">{children}</main>
       </div>
     </div>
   );

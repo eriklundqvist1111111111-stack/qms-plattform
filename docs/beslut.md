@@ -2,6 +2,41 @@
 
 Nyaste överst.
 
+## December 2026 – designuppdateringen
+
+Bakgrunden: en ny design från designen (*QMS – Översikt*, designsystemet Skyld app workshop), som
+ersätter Linje.
+
+- **Skyld app workshop är appens utseende**, med lila som standard. Linje används inte längre.
+- **Designen gäller alla sidor**, inte bara översikten som skissen visade: glasmenyn, formerna i
+  bakgrunden, rubrikfältet med toning, korten och plattorna.
+- **Skissens innehåll byggs inte nu.** Den visade granskningar av dokument och återkommande
+  aktiviteter, som hör till steg 2. Översikten visar samma saker som förut (*Gör det här först* och
+  *Snart*) i den nya formen: listan i huvudkortet och datumrutorna i den ljusa sidoplattan.
+- **Sökfältet i menyn väntar till steg 2**, när det finns dokument att söka i. Ett fält som inte gör
+  något är sämre än inget.
+- **Kundens val följer designens roller:** huvudfärg, toning (början och slut), accent och typsnitt.
+  Det ersätter de två färgerna (huvudfärg och menyns färg) från tidigare samma dag: menyn är nu av
+  glas och har ingen egen färg.
+- **Vit text på huvudfärgen och hela toningen**, som i designen. En för ljus färg stoppas. Ett företag
+  med en ljus profilfärg (gult, orange) väljer en mörkare ton som huvudfärg och den ljusa som accent.
+- **Övriga roller räknas fram** ur huvudfärgen: ytor, text, linjer och länkfärg. Designen angav dem
+  för hand per kund; formeln hamnar nära de värdena, och ingen kan välja något oläsligt.
+- **Kundens värden ligger i databasen**, inte i ett block per kund i CSS-filen som i skissen. Samma
+  princip, men en ny kund kräver ingen ny version av appen.
+- **Valen sparas som en uppsättning på företaget** (`Company.theme`) i stället för en kolumn per val,
+  så att en ny roll inte kräver en ändring av databasen. Ny migrering; de två kolumnerna från tidigare
+  samma dag togs bort (de hann aldrig användas).
+- **Två typsnitt att välja mellan:** Space Grotesk (standard) och Poppins, som i designen.
+- **Knappar är 48 px höga** även där skissen hade 44, enligt regeln för appen.
+- **Menyn fälls ihop på datorn**, och valet sparas i en kaka så att sidan ritas rätt direkt. På smal
+  skärm ligger menyn överst med menyvalen i rader, i stället för en hel kolumn som i skissen, så att
+  innehållet inte hamnar en hel skärm ner.
+- **Siffran vid handlingsplanen** i menyn visar det som är försenat.
+- **Rubrikfältet finns på alla sidor**, med en mening om läget där det finns något att säga.
+- **Utskrift:** toningen skrivs inte ut, och menyn och formerna är dolda.
+- **Appen heter QMS i menyn**, som i designen, med företagets namn under.
+
 ## December 2026 – kundens färger
 
 Bakgrunden: önskemålet att kunna anpassa appen efter kunden, enklast med kundens egna färger, och ett
@@ -28,8 +63,7 @@ råd från designen om att bygga med färgroller från början.
   bra med en ljus meny.
 - **Fem färdiga förslag** till att börja med. Ett nytt läggs till som en rad i koden.
 - **Inte nu:** kundens logotyp (steg 2), ljusa tonplattor i kundens färg, och olika färger per enhet.
-- **Öppen fråga:** designens exempel kallade standarden *Skyld* och hade lila som huvudfärg. Appen
-  heter fortfarande QMS-plattformen och har Linje som standard tills namnet och standardfärgen är bestämda.
+- Ersatt samma dag av designuppdateringen (ovan): menyn blev av glas och valen följer designens roller.
 
 ## December 2026 – steg 1, grunden
 

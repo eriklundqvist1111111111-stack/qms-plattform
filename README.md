@@ -14,6 +14,6 @@ inställningar, inte egna appar.
 - Klickbar skiss: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 Steg 1, grunden, är byggt: inloggning, enheter, roller, översikt, handlingsplan, moduler som slås på
-och av, kundens egna färger och ändringsloggen. Nästa steg är Dokument och rutiner (docs/plan.md, steg 2).
+och av, kundens eget utseende och ändringsloggen. Nästa steg är Dokument och rutiner (docs/plan.md, steg 2).
 
 Next.js, Prisma och PostgreSQL.

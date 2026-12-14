@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Hero } from "@/components/app/hero";
 import { PrintButton } from "@/components/app/print-button";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const FILTERS = ["open", "mine", "late", "done"] as const;
 type Filter = (typeof FILTERS)[number];
 
-type Props = { searchParams: Promise<{ show?: string }> };
+type Props = { searchParams: Promise<{ show?: string; new?: string }> };
 
 /** Handlingsplanen: allt som ska göras, från modulerna och det som läggs in för hand. */
 export default async function ActionPlanPage({ searchParams }: Props) {
@@ -28,7 +29,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
   const { m, lang } = await getT();
   const p = m.plan;
   const w = { ...p, cancel: m.common.cancel, save: m.common.save, add: m.common.add, undo: m.common.undo, remove: m.common.remove, saveFailed: m.common.saveFailed };
-  const show = (await searchParams).show;
+  const { show, new: openNew } = await searchParams;
   const filter: Filter = FILTERS.includes(show as Filter) ? (show as Filter) : "open";
   const now = new Date();
   const write = canWrite(user.role);
@@ -50,14 +51,10 @@ export default async function ActionPlanPage({ searchParams }: Props) {
   const shown = lists[filter];
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="h1">{p.title}</h1>
-          <p className="text-sm leading-5 text-muted">{p.lead}</p>
-        </div>
+    <>
+      <Hero title={p.title} summary={p.lead}>
         <PrintButton label={m.common.print} />
-      </div>
+      </Hero>
 
       <nav aria-label={p.show} className="no-print flex flex-wrap gap-2">
         {FILTERS.map((f) => {
@@ -67,7 +64,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
               key={f}
               href={f === "open" ? "/plan" : `/plan?show=${f}`}
               aria-current={on ? "page" : undefined}
-              className={`flex min-h-12 items-center rounded-full border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-surface" : "border-control bg-surface text-ink hover:bg-sunken"}`}
+              className={`flex min-h-12 items-center rounded-full border px-4 text-sm font-semibold ${on ? "bg-fade shadow-brand on-fade border-transparent text-on-brand" : "border-control bg-card text-ink hover:bg-surface-2"}`}
             >
               {labels[f]} ({lists[f].length})
             </Link>
@@ -85,22 +82,22 @@ export default async function ActionPlanPage({ searchParams }: Props) {
             return (
               <li key={a.id} id={`a-${a.id}`} className="card flex scroll-mt-24 flex-wrap items-start gap-3 p-4">
                 {a.doneAt ? (
-                  <span role="img" className="flex size-[26px] shrink-0 items-center justify-center rounded-md bg-ok-bg text-ok" aria-label={p.done}>
+                  <span role="img" className="flex size-[26px] shrink-0 items-center justify-center rounded-lg bg-ok-bg text-ok" aria-label={p.done}>
                     <Check size={16} strokeWidth={3} aria-hidden="true" />
                   </span>
                 ) : write ? (
                   <CompleteBox id={a.id} label={fmt(p.markDoneFor, { title: a.title })} w={w} />
                 ) : (
-                  <span aria-hidden="true" className="size-[26px] shrink-0 rounded-md border-2 border-line bg-sunken" />
+                  <span aria-hidden="true" className="size-[26px] shrink-0 rounded-lg border-2 border-line bg-surface-2" />
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <p className={`font-semibold ${a.doneAt ? "text-muted line-through" : ""}`}>{a.title}</p>
                   {a.why && !a.doneAt && <p className="text-sm leading-5 text-muted">{a.why}</p>}
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] leading-[18px] text-muted">
                     {source?.href ? (
-                      <Link href={source.href} className="rounded-md bg-neutral-bg px-2 py-0.5 font-semibold text-neutral underline">{source.label}</Link>
+                      <Link href={source.href} className="rounded-full bg-brand-soft px-2.5 py-0.5 font-semibold text-brand-deep underline">{source.label}</Link>
                     ) : (
-                      <span className="rounded-md bg-neutral-bg px-2 py-0.5 font-semibold text-neutral">{source?.label ?? p.manual}</span>
+                      <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-semibold text-muted">{source?.label ?? p.manual}</span>
                     )}
                     <span>{a.responsible?.name ?? p.noResponsible}</span>
                     {a.doneAt ? (
@@ -133,11 +130,11 @@ export default async function ActionPlanPage({ searchParams }: Props) {
       )}
 
       {write && (
-        <details className="no-print card p-4">
+        <details id="new" open={openNew === "1"} className="no-print card scroll-mt-6 p-4">
           <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {p.addTitle}</summary>
           <ActionForm people={people} w={w} />
         </details>
       )}
-    </div>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addPerson, createCompany, unitsFor, userForLogin } from "../accounts";
 import { audited, type Actor } from "../audit";
@@ -8,6 +9,7 @@ import { resetDemo } from "../demo";
 import { MESSAGES } from "../i18n";
 import { createInvitation, findInvitation } from "../invitations";
 import { ScopeError, unscoped, withUnit } from "../scope";
+import { themeOf } from "../theme";
 
 // Spärren mellan enheter och företag, mot en riktig databas. Körs med `npm run test:db`.
 const actor: Actor = { id: null, name: "Test", email: null };
@@ -153,21 +155,29 @@ describe("demon", () => {
   });
 });
 
-describe("företagets färger", () => {
-  it("sparas på företaget och står i ändringsloggen", async () => {
-    const themed = await createCompany(actor, `Färg ${stamp}`, "Enheten", { isDemo: true, theme: { brand: "#fbb045", nav: "#02686b" } });
+describe("företagets utseende", () => {
+  const petrol = { brand: "#06777b", from: "#06777b", to: "#2e5f8f", accent: "#fbb045", font: "poppins" as const };
+
+  it("sparas på företaget och står i ändringsloggen, val för val", async () => {
+    const themed = await createCompany(actor, `Färg ${stamp}`, "Enheten", { isDemo: true, theme: petrol });
     try {
       const saved = await prisma.company.findUniqueOrThrow({ where: { id: themed.company.id } });
-      expect([saved.brandColor, saved.navColor]).toEqual(["#fbb045", "#02686b"]);
-      await audited(actor, (db) => db.company.update({ where: { id: themed.company.id }, data: { brandColor: null, navColor: null } }));
+      expect(themeOf(saved.theme)).toEqual(petrol);
+      await audited(actor, (db) => db.company.update({ where: { id: themed.company.id }, data: { theme: { ...petrol, brand: "#2e7d5b" } } }));
+      await audited(actor, (db) => db.company.update({ where: { id: themed.company.id }, data: { theme: Prisma.DbNull } }));
       const m = MESSAGES.sv;
       const words: AuditWords = { m: m.audit, roles: m.roles, languages: { SV: "Svenska", EN: "English" }, onOff: { on: "På", off: "Av" }, moduleName: (k) => k };
       const { rows } = await auditPage({ companyId: themed.company.id, unitId: themed.unit.id }, 1, words);
-      const change = rows.find((r) => r.title === "Ändrade företagets inställningar");
-      expect(change?.changes).toEqual([
-        { field: "Huvudfärg", from: "#fbb045", to: "–" },
-        { field: "Menyns färg", from: "#02686b", to: "–" },
+      const changes = rows.filter((r) => r.title === "Ändrade företagets inställningar").map((r) => r.changes);
+      // Senaste först: tillbaka till standarden, och före det en ny huvudfärg.
+      expect(changes[0]).toEqual([
+        { field: "Huvudfärg", from: "#2e7d5b", to: "–" },
+        { field: "Toningens början", from: "#06777b", to: "–" },
+        { field: "Toningens slut", from: "#2e5f8f", to: "–" },
+        { field: "Accentfärg", from: "#fbb045", to: "–" },
+        { field: "Typsnitt", from: "Poppins", to: "–" },
       ]);
+      expect(changes[1]).toEqual([{ field: "Huvudfärg", from: "#06777b", to: "#2e7d5b" }]);
     } finally {
       await audited(actor, (db) => db.company.deleteMany({ where: { id: themed.company.id } }));
     }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Deco } from "@/components/app/deco";
 import { Logo } from "@/components/logo";
 import { fmt, langOf, MESSAGES } from "@/core/i18n";
 import { publicLang } from "@/core/i18n/server";
@@ -15,23 +16,26 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   // Inbjudan visas på företagets språk.
   const all = MESSAGES[inv ? langOf(inv.unit.company.language) : await publicLang()];
   const m = all.invite;
-  // ... och i företagets färger.
-  const theme = inv ? themeOf(inv.unit.company.brandColor, inv.unit.company.navColor) : null;
+  // ... och i företagets eget utseende.
+  const theme = inv ? themeOf(inv.unit.company.theme) : null;
   return (
-    <main style={themeStyle(theme)} className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-8 px-6 py-8">
-      <Logo name={all.app.name} />
+    <div style={themeStyle(theme)} className="relative min-h-screen overflow-x-clip bg-surface font-sans text-ink">
+      <Deco />
+      <main className="relative mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-5 py-8">
+      <Logo name={all.app.short} />
       {inv ? (
-        <div className="card flex flex-col gap-4 p-6">
+        <div className="glass flex flex-col gap-4 rounded-[32px] p-6">
           <h1 className="h1">{fmt(m.welcome, { name: inv.user.name })}</h1>
           <p className="text-muted">{fmt(m.lead, { unit: inv.unit.name, email: inv.user.account.email })}</p>
           <InviteForm token={token} labels={{ password: fmt(m.password, { n: MIN_PASSWORD_LENGTH }), again: m.again, submit: m.submit }} />
         </div>
       ) : (
-        <div className="card flex flex-col gap-3 p-6">
+        <div className="glass flex flex-col gap-3 rounded-[32px] p-6">
           <h1 className="h1">{m.goneTitle}</h1>
           <p className="text-muted">{m.goneText}</p>
         </div>
       )}
-    </main>
+      </main>
+    </div>
   );
 }

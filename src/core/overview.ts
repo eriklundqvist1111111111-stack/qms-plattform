@@ -51,6 +51,17 @@ export function pickSoon<T extends OpenAction>(open: T[], shown: TodoItem[], now
     .slice(0, limit);
 }
 
+/** Meningen i rubrikfältet: hur mycket som är försenat och hur mycket som ska vara klart snart. */
+export function summary(open: OpenAction[], m: Messages["overview"], now = new Date()): string {
+  const until = new Date(now.getTime() + SOON_DAYS * 86_400_000);
+  const late = open.filter((a) => isOverdue(a.dueDate, now)).length;
+  const soon = open.filter((a) => a.dueDate && !isOverdue(a.dueDate, now) && a.dueDate <= until).length;
+  return fmt(m.summaryJoin, {
+    late: late === 0 ? m.summaryLateNone : late === 1 ? m.summaryLateOne : fmt(m.summaryLateMany, { n: late }),
+    soon: soon === 0 ? m.summarySoonNone : soon === 1 ? m.summarySoonOne : fmt(m.summarySoonMany, { n: soon }),
+  });
+}
+
 function byDue(a: OpenAction, b: OpenAction): number {
   return (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity);
 }

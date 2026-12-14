@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
+import { Hero } from "@/components/app/hero";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { fmt } from "@/core/i18n";
@@ -32,8 +33,8 @@ export default async function SettingsPage() {
   const roles = ROLES.map((r) => ({ value: r, label: `${m.roles[r]} (${m.roleHelp[r]})` }));
 
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="h1">{s.title}</h1>
+    <>
+      <Hero eyebrow={user.companyName} title={s.title} />
 
       <section aria-labelledby="you" className="card flex flex-col gap-3 p-6">
         <h2 id="you" className="h2">{s.you}</h2>
@@ -61,7 +62,7 @@ export default async function SettingsPage() {
         </section>
       )}
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         {admin && (
           <section aria-labelledby="modules" className="card flex flex-col items-start gap-3 p-6">
             <h2 id="modules" className="h2">{s.modules}</h2>
@@ -100,7 +101,7 @@ export default async function SettingsPage() {
               </li>
             ))}
           </ul>
-          <details className="rounded-[10px] bg-sunken px-4">
+          <details className="rounded-2xl bg-surface-2 px-4">
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {s.invite}</summary>
             <div className="pb-4">
               <InviteForm s={s} roles={roles} />
@@ -108,6 +109,6 @@ export default async function SettingsPage() {
           </details>
         </section>
       )}
-    </div>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, formatDay, formatStamp, formatToday, isOverdue, parseDay } from "../format";
+import { dayKey, dayParts, formatDay, formatStamp, formatToday, isOverdue, parseDay } from "../format";
 import { canReadLog, canWrite, isAdmin, ROLES } from "../roles";
 
 describe("rollerna", () => {
@@ -44,5 +44,12 @@ describe("datum", () => {
     expect(dayKey(parseDay("2026-12-23")!)).toBe("2026-12-23");
     expect(parseDay("23/12")).toBeNull();
     expect(parseDay("")).toBeNull();
+  });
+});
+
+describe("datumrutan", () => {
+  it("visar månaden kort och dagen", () => {
+    expect(dayParts(new Date("2027-01-06T11:00:00Z"), "sv")).toEqual({ month: "JAN", day: "6" });
+    expect(dayParts(new Date("2026-12-23T11:00:00Z"), "en")).toEqual({ month: "DEC", day: "23" });
   });
 });

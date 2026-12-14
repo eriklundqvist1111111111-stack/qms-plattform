@@ -4,6 +4,7 @@
  */
 import { dayKey, formatStamp } from "./format";
 import { fmt, type Messages } from "./i18n";
+import { FONTS, type FontKey } from "./theme";
 
 type Json = Record<string, unknown>;
 
@@ -32,7 +33,7 @@ export type AuditWords = {
 const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey"]);
 
 /** Ordningen fälten visas i. Övriga kommer sist. */
-const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "modules", "brandColor", "navColor", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
+const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
 
 /** Det som redan står i meningen visas inte en gång till när något läggs till eller tas bort. */
 const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], Action: ["title"] };
@@ -63,6 +64,7 @@ export function show(field: string, v: unknown, w: AuditWords): string {
   if (field === "language" && typeof v === "string") return (w.languages as Record<string, string>)[v] ?? v;
   if (field === "active") return v ? w.onOff.on : w.onOff.off;
   if (field === "password") return w.m.valueChanged;
+  if (field === "themeFont" && typeof v === "string") return FONTS[v as FontKey]?.label ?? v;
   if (field === "source") return v === "manual" ? w.m.valueManual : w.moduleName(String(v));
   if (field === "dueDate" && typeof v === "string") return dayKey(asDate(v));
   if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return formatStamp(asDate(v));
@@ -76,6 +78,15 @@ export function changes(entry: AuditEntry, w: AuditWords): Change[] {
   const after = obj(entry.newData);
   const ctx = obj(entry.context);
   const op = entry.operation;
+  // Företagets utseende sparas som en uppsättning: visa varje val för sig.
+  if (entry.tableName === "Company") {
+    for (const side of [before, after]) {
+      if (!("theme" in side)) continue;
+      const t = obj(side.theme);
+      Object.assign(side, { themeBrand: t.brand, themeFrom: t.from, themeTo: t.to, themeAccent: t.accent, themeFont: t.font });
+      delete side.theme;
+    }
+  }
   if (entry.tableName === "Action") {
     if (op === "UPDATE") before.responsible = ctx.oldResponsible;
     if (op === "DELETE") before.responsible = ctx.responsible;

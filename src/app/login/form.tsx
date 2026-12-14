@@ -8,7 +8,7 @@ import { login } from "./actions";
 export function LoginForm({ m }: { m: Messages["login"] }) {
   const [error, action, pending] = useActionState(login, null);
   return (
-    <form onSubmit={keepOnError(action)} aria-busy={pending} className="card flex flex-col gap-4 p-6">
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="glass flex flex-col gap-4 rounded-[32px] p-6">
       <h1 className="h1">{m.title}</h1>
       <div>
         <label htmlFor="email" className="label">{m.email}</label>

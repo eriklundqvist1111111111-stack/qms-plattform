@@ -23,6 +23,12 @@ export function formatToday(now = new Date(), lang: Lang = "sv"): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** Datumet i två delar till en datumruta: månaden kort med versaler ("DEC") och dagen ("23"). */
+export function dayParts(d: Date, lang: Lang = "sv"): { month: string; day: string } {
+  const month = new Intl.DateTimeFormat(LOCALE[lang], { timeZone: TZ, month: "short" }).format(d).replace(".", "").toUpperCase();
+  return { month, day: new Intl.DateTimeFormat(LOCALE[lang], { timeZone: TZ, day: "numeric" }).format(d) };
+}
+
 /** Försenad: dagen har passerat (samma dag räknas inte som försenad). */
 export function isOverdue(due: Date | null, now = new Date()): boolean {
   return !!due && dayKey(due) < dayKey(now);

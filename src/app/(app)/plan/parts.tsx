@@ -18,7 +18,7 @@ export function CompleteBox({ id, label, w }: { id: string; label: string; w: Wo
   return (
     <div className="contents">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={label} className="-mt-2 -ml-2 flex size-12 shrink-0 items-center justify-center">
-        <span className="size-[26px] rounded-md border-2 border-control bg-surface" />
+        <span className="size-[26px] rounded-lg border-2 border-control bg-card" />
       </button>
       {open && (
         <div aria-busy={pending} className="order-last flex w-full flex-col gap-2 border-t border-line pt-3">

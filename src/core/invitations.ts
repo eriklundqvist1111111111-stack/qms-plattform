@@ -22,7 +22,7 @@ export async function findInvitation(token: string, now = new Date()) {
       where: { tokenHash: hashToken(token) },
       include: {
         user: { select: { id: true, name: true, active: true, unitId: true, accountId: true, account: { select: { email: true } } } },
-        unit: { select: { name: true, company: { select: { language: true, brandColor: true, navColor: true } } } },
+        unit: { select: { name: true, company: { select: { language: true, theme: true } } } },
       },
     }),
   );

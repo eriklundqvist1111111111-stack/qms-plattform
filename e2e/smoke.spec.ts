@@ -28,7 +28,7 @@ test("menyn leder till alla delar", async ({ page }) => {
   await nav(page).getByRole("link", { name: "Översikt" }).click();
   await expect(page).toHaveURL(/\/overview$/);
   // Från översikten till den försenade åtgärden i handlingsplanen.
-  await page.getByRole("region", { name: "Gör det här först" }).getByRole("link").first().click();
+  await page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem").first().getByRole("link").click();
   await expect(page).toHaveURL(/\/plan\?show=late$/);
   await expect(page.getByRole("link", { name: /^Försenade \(1\)$/ })).toHaveAttribute("aria-current", "page");
   // Logga ut finns under Inställningar på alla skärmar.

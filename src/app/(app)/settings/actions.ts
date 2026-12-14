@@ -10,7 +10,7 @@ import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
 import { getT } from "@/core/i18n/server";
 import { createInvitation } from "@/core/invitations";
-import { normalizeHex, themeProblems } from "@/core/theme";
+import { themeOf, themeProblems, type ThemeColors } from "@/core/theme";
 
 export type InviteState = { error?: string; link?: string; name?: string; added?: string };
 
@@ -89,21 +89,20 @@ export async function saveCompany(_prev: SaveState, form: FormData): Promise<Sav
   return { ok: Date.now() };
 }
 
-/** Företagets färger: två färger, eller standarden. Färger som inte går att läsa på sparas inte. */
+/** Företagets utseende: huvudfärg, toning, accent och typsnitt, eller standarden. Färger som vit text inte går att läsa på sparas inte. */
 export async function saveTheme(_prev: SaveState, form: FormData): Promise<SaveState> {
   const admin = await requireUser({ admin: true });
   const s = (await getT()).m.settings;
-  let colors: { brandColor: string | null; navColor: string | null } = { brandColor: null, navColor: null };
+  let theme: ThemeColors | null = null;
   if (form.get("standard") !== "1") {
-    const brand = normalizeHex(form.get("brand"));
-    const nav = normalizeHex(form.get("nav"));
-    const problem = themeProblems({ brand, nav })[0];
-    if (problem || !brand || !nav) {
-      return { error: problem === "brand-unreadable" ? s.errBrandUnreadable : problem === "nav-unreadable" ? s.errNavUnreadable : problem === "too-similar" ? s.errTooSimilar : s.errColor };
+    const input = { brand: form.get("brand"), from: form.get("from"), to: form.get("to"), accent: form.get("accent"), font: form.get("font") };
+    const problem = themeProblems(input)[0];
+    theme = themeOf(input);
+    if (problem || !theme) {
+      return { error: problem === "brand-too-light" ? s.errBrandLight : problem === "from-too-light" ? s.errFromLight : problem === "to-too-light" ? s.errToLight : s.errColor };
     }
-    colors = { brandColor: brand, navColor: nav };
   }
-  await asUser(admin, (db) => db.company.update({ where: { id: admin.companyId }, data: colors }));
+  await asUser(admin, (db) => db.company.update({ where: { id: admin.companyId }, data: { theme: theme ?? Prisma.DbNull } }));
   revalidatePath("/", "layout");
   return { ok: Date.now() };
 }

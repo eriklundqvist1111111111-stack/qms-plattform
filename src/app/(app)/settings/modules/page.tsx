@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Chip } from "@/components/app/chip";
+import { Hero } from "@/components/app/hero";
 import { requireUser } from "@/core/auth";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
@@ -21,15 +22,12 @@ export default async function ModulesPage() {
   const t = m.modules;
   const mods = availableModules(MODULES, user);
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <h1 className="h1">{t.title}</h1>
-        <p className="max-w-[62ch] text-muted">{t.lead}</p>
-      </div>
+    <>
+      <Hero eyebrow={m.settings.title} title={t.title} summary={t.lead} />
 
-      <section className="flex flex-col gap-2 rounded-2xl bg-nav p-6 text-on-nav">
-        <h2 className="h2">{t.coreTitle}</h2>
-        <p className="text-sm leading-5 text-nav-muted">{t.coreText}</p>
+      <section className="bg-soft-card flex flex-col gap-2 rounded-2xl p-6">
+        <h2 className="h2 text-brand-deep">{t.coreTitle}</h2>
+        <p className="text-sm text-muted">{t.coreText}</p>
       </section>
 
       {mods.length === 0 ? (
@@ -59,7 +57,7 @@ export default async function ModulesPage() {
                     <h3 className="caption">{t.links}</h3>
                     {links.map((l) => (
                       <div key={l.text} className="flex flex-col items-start gap-1">
-                        <Chip tone={l.on ? "ok" : "neutral"}>{l.on ? t.linkOn : fmt(t.linkOff, { name: l.other })}</Chip>
+                        <Chip tone={l.on ? "brand" : "neutral"}>{l.on ? t.linkOn : fmt(t.linkOff, { name: l.other })}</Chip>
                         <span className="text-sm leading-5">{l.text}</span>
                       </div>
                     ))}
@@ -70,6 +68,6 @@ export default async function ModulesPage() {
           })}
         </ul>
       )}
-    </div>
+    </>
   );
 }

@@ -10,10 +10,10 @@ type S = Messages["settings"];
 
 function LinkBox({ state, s }: { state: InviteState; s: S }) {
   if (state.error) return <p role="alert" className="font-semibold text-danger">{state.error}</p>;
-  if (state.added) return <p role="status" className="rounded-[10px] bg-ok-bg p-3 text-sm font-semibold text-ok">{fmt(s.addedExisting, { name: state.added })}</p>;
+  if (state.added) return <p role="status" className="rounded-xl bg-ok-bg p-3 text-sm font-semibold text-ok">{fmt(s.addedExisting, { name: state.added })}</p>;
   if (!state.link) return null;
   return (
-    <div className="flex flex-col gap-2 rounded-[10px] bg-info-bg p-3">
+    <div className="flex flex-col gap-2 rounded-xl bg-info-bg p-3">
       <p className="text-sm font-semibold text-info">{fmt(s.inviteLinkText, { name: state.name ?? "" })}</p>
       <input readOnly value={state.link} aria-label={s.inviteLinkLabel} className="field id" onFocus={(e) => e.currentTarget.select()} />
     </div>

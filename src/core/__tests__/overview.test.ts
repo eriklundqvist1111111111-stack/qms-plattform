@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MESSAGES } from "../i18n";
-import { MAX_TODO, pickSoon, pickTodo, type OpenAction } from "../overview";
+import { MAX_TODO, pickSoon, pickTodo, summary, type OpenAction } from "../overview";
 
 const now = new Date("2026-12-14T09:00:00Z");
 const day = (n: number) => new Date(now.getTime() + n * 86_400_000);
@@ -45,5 +45,14 @@ describe("översikten", () => {
     const todo = pickTodo({ open, now, ...sv });
     expect(todo.map((t) => t.key)).toEqual(["late-5", "1", "2"]);
     expect(pickSoon(open, todo, now).map((x) => x.id)).toEqual(["3"]);
+  });
+});
+
+describe("meningen i rubrikfältet", () => {
+  it("räknar det försenade och det som ska vara klart inom 30 dagar", () => {
+    expect(summary([a("1", -2), a("2", 3), a("3", 12), a("4", 45), a("5", null)], MESSAGES.sv.overview, now)).toBe("1 åtgärd är försenad och 2 åtgärder ska vara klara inom 30 dagar.");
+    expect(summary([a("1", -2), a("2", -1), a("3", 3)], MESSAGES.sv.overview, now)).toBe("2 åtgärder är försenade och 1 åtgärd ska vara klar inom 30 dagar.");
+    expect(summary([], MESSAGES.sv.overview, now)).toBe("Inget är försenat och inget ska vara klart de närmaste 30 dagarna.");
+    expect(summary([a("1", -2)], MESSAGES.en.overview, now)).toBe("1 action is overdue and nothing is due in the next 30 days.");
   });
 });

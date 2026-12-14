@@ -15,7 +15,7 @@ export function CheckLog({ t }: { t: Messages["log"] }) {
         <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" /> {t.check}
       </button>
       {result && result.brokenSeq === null && (
-        <div role="status" className="flex flex-col gap-1 rounded-[10px] bg-ok-bg p-3 text-ok">
+        <div role="status" className="flex flex-col gap-1 rounded-xl bg-ok-bg p-3 text-ok">
           <p className="font-semibold">{fmt(t.checkOk, { n: result.entries })}</p>
           {result.lastHash && (
             <p className="text-sm">
@@ -25,7 +25,7 @@ export function CheckLog({ t }: { t: Messages["log"] }) {
         </div>
       )}
       {result && result.brokenSeq !== null && (
-        <p role="alert" className="rounded-[10px] bg-danger-bg p-3 font-semibold text-danger">{fmt(t.checkBroken, { seq: result.brokenSeq })}</p>
+        <p role="alert" className="rounded-xl bg-danger-bg p-3 font-semibold text-danger">{fmt(t.checkBroken, { seq: result.brokenSeq })}</p>
       )}
     </div>
   );

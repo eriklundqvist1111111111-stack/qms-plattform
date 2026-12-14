@@ -84,10 +84,11 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - Kör aldrig `prettier` eller `prisma format`. Koden är formaterad för hand.
 - UI byggs med Tailwind, utan komponentbibliotek. Knappar minst 48 px höga. Läget visas alltid med
   text, inte bara med färg.
-- **Utseendet:** designsystemet Linje. **Färger är roller, inte färger** (docs/utseende.md): skriv
-  `bg-brand`, `text-on-brand`, `bg-nav` och `text-brand-text` för det som ska ha kundens färg, och
-  statusfärgerna för det som betyder ett läge. Skriv aldrig en färgkod i en sida eller komponent (ett
-  test stoppar det). Varje företag kan ha egna färger; statusfärgerna är desamma för alla.
+- **Utseendet:** designsystemet Skyld app workshop (docs/utseende.md): glasmeny, rubrikfält med toning
+  (`Hero`) överst på varje sida, och mjuka former i bakgrunden. **Färger är roller, inte färger:** skriv
+  `bg-brand`, `text-brand-deep`, `bg-brand-soft`, `bg-fade` och `text-brand-text` för det som ska ha
+  kundens färg, och statusfärgerna för det som betyder ett läge. Skriv aldrig en färgkod i en sida eller
+  komponent (ett test stoppar det). Varje företag kan ha eget utseende; statusfärgerna är desamma för alla.
 - Demoföretagen är påhittade, ett per paket, och återställs vid varje bygge. De skickar aldrig e-post.
 - Kontrollera regler, gränsvärden och intervall mot källan (Arbetsmiljöverket, Livsmedelsverket,
   räddningstjänsten, standarden) innan de skrivs in i ett paket. Skriv källan i docs/.

@@ -21,7 +21,7 @@ export function ModuleToggle({ moduleKey, on, label, words }: { moduleKey: strin
             setError(await setModule(moduleKey, !on).catch(() => words.failed));
           })
         }
-        className={`min-h-12 min-w-16 rounded-full border px-4 font-semibold disabled:opacity-60 ${on ? "border-brand bg-brand text-on-brand hover:bg-brand-pressed" : "border-control bg-surface text-ink hover:bg-sunken"}`}
+        className={`min-h-12 min-w-16 rounded-full border px-4 font-semibold disabled:opacity-60 ${on ? "bg-fade shadow-brand on-fade border-transparent text-on-brand" : "border-control bg-card text-ink hover:bg-surface-2"}`}
       >
         {on ? words.on : words.off}
       </button>
