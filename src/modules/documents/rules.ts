@@ -1,0 +1,91 @@
+/**
+ * Dokumentregistrets regler, som rena funktioner: läget för ett dokument, versionsnummer och det som
+ * skickas in från formulären. Hämtat från qms-appen.
+ */
+import { z } from "zod";
+import { dateStatus, isIsoDate, type DateStatus } from "@/core/dates";
+import { fmt } from "@/core/i18n";
+import type { DocMessages } from "./messages";
+
+/** Giltighetstider att välja bland, i månader. */
+export const VALIDITY_MONTHS = [6, 12, 24, 36, 48, 60] as const;
+
+export type DocStatus = (DateStatus & { tone: "danger" | "brand" | "neutral"; label: string }) | { kind: "obsolete"; days: 0; tone: "neutral"; label: string };
+
+/** Läget för en version: ersatt, försenad, snart (inom varningstiden) eller planerad. Alltid med ett ord. */
+export function docStatus(reviewIso: string, obsolete: boolean, today: string, warnDays: number, m: DocMessages): DocStatus {
+  if (obsolete) return { kind: "obsolete", days: 0, tone: "neutral", label: m.statusObsolete };
+  const s = dateStatus(reviewIso, today, warnDays);
+  if (s.kind === "late") return { ...s, tone: "danger", label: m.statusLate };
+  if (s.kind === "soon") return { ...s, tone: "brand", label: s.days === 0 ? m.statusToday : fmt(m.statusSoon, { n: s.days }) };
+  return { ...s, tone: "neutral", label: m.statusPlanned };
+}
+
+/** "6 månader", "1 år", "2 år". */
+export function monthsLabel(months: number, m: DocMessages): string {
+  if (months === 12) return m.oneYear;
+  return months % 12 === 0 ? fmt(m.years, { n: months / 12 }) : fmt(m.months, { n: months });
+}
+
+/**
+ * Jämför versionsnummer naturligt: "2" < "10", "1.2" < "1.10". Text utan siffror jämförs som text.
+ * Negativt om a är lägre än b.
+ */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.trim().split(/[.\-]/);
+  const pb = b.trim().split(/[.\-]/);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? "";
+    const y = pb[i] ?? "";
+    if (x === y) continue;
+    if (x === "") return -1;
+    if (y === "") return 1;
+    const nx = Number(x);
+    const ny = Number(y);
+    if (Number.isFinite(nx) && Number.isFinite(ny)) return nx - ny;
+    return x.localeCompare(y);
+  }
+  return 0;
+}
+
+/** Föreslår nästa versionsnummer: "3" → "4", "1.2" → "1.3". Annars tomt. */
+export function nextVersion(current: string): string {
+  const m = /^(.*?)(\d+)$/.exec(current.trim());
+  if (!m) return "";
+  return `${m[1]}${Number(m[2]) + 1}`;
+}
+
+/** Det som skickas in om ett dokument. Felen är nycklar till modulens texter. */
+export const documentSchema = z.object({
+  code: z.string().trim().min(1, "errCode").max(40, "errCode").transform((s) => s.toUpperCase()),
+  title: z.string().trim().min(1, "errTitle").max(200, "errTitle"),
+  areaId: z.string().min(1, "errArea").max(40, "errArea"),
+  typeId: z.string().min(1, "errType").max(40, "errType"),
+  ownerId: z.string().max(40).default(""),
+  location: z.string().trim().max(300).default(""),
+});
+
+export const versionSchema = z.object({
+  version: z.string().trim().min(1, "errVersion").max(20, "errVersion"),
+  signedAt: z.string().trim().refine(isIsoDate, "errSigned"),
+  validMonths: z.coerce.number().int().refine((n) => (VALIDITY_MONTHS as readonly number[]).includes(n), "errValid"),
+});
+
+export const nameSchema = z.string().trim().min(1, "errName").max(80, "errName");
+
+export const warnDaysSchema = z.coerce.number().int().min(1, "errWarnDays").max(365, "errWarnDays");
+
+type ErrorKey = Extract<keyof DocMessages, `err${string}`>;
+
+/** Första felet som text. */
+export function firstError(e: z.ZodError, m: DocMessages): string {
+  const key = e.issues[0]?.message as ErrorKey | undefined;
+  return (key && m[key]) || m.errTitle;
+}
+
+/** Formulärets fält som vanliga strängar. */
+export function formObject(form: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of form.entries()) if (typeof v === "string") out[k] = v;
+  return out;
+}

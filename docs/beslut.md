@@ -2,6 +2,40 @@
 
 Nyaste överst.
 
+## December 2026 – dokumentregistret, filerna och testmiljön
+
+- **Filerna ligger kvar hos kunden.** Registret säger vilken version som gäller och var filen finns.
+  De flesta kunder med känsliga uppgifter vill behålla filerna själva, och appen slipper då ansvaret
+  för att lagra dem.
+- **Uppladdning av filer blir ett val per kund,** avstängt från början (steg 2d). Var filerna då lagras
+  är inte bestämt. Förslaget är en privat fillagring i EU (Frankfurt), där bara inloggade i företaget
+  kommer åt filen.
+- **Labbet behåller qms-appen tills vidare.** Inget ändras i den, och ingen flytt planeras nu.
+- **Testmiljön ligger på Vercel med en Neon-databas i Frankfurt,** som de andra apparna
+  (docs/drift.md).
+- **Steg 2 byggs i delar:** dokumentregistret först (2a), sedan Året, Excel och till sist filer och
+  logotyp. Varje del blir en egen PR.
+- **Ordet är *granskning*,** som i designens skiss (*Kommande granskningar*), inte *översyn* som i
+  qms-appen. Datumet heter *Granskas senast*.
+- **Granskningsdatumet räknas ut** ur signeringsdatumet och giltighetstiden (6 månader till 5 år). Det
+  skrivs inte in för hand, så det kan inte bli fel.
+- **Ett dokument har en ägare** (en användare), som i skissen. Ägaren är frivillig.
+- **Områden och typer är företagets egna listor.** Förslag läggs in när modulen slås på första gången,
+  på företagets språk. Senare kommer förslagen från branschpaketet.
+- **Varningstiden sparas på enheten** (`Unit.warnDays`, 30 dagar), inte i modulen: Året och andra
+  moduler med datum ska använda samma.
+- **Personalen får lägga in dokument och versioner.** Att ta bort ett dokument och sköta områden, typer
+  och varningstid är den ansvarigas sak.
+- **Modulerna hakar in i grunden med krokar** (`src/modules/hooks.ts`): överst på översikten, en egen
+  del på översikten, siffran i menyn, sökfältet, meningarna i ändringsloggen, exemplen i demon och det
+  som ska läggas in när modulen slås på. Grunden importerar fortfarande aldrig från en modul.
+- **Exempelmodulen är borttagen.** Dokument och rutiner är nu modulen som testerna stänger av och slår
+  på.
+- **Modulens saker står först på översikten,** före försenade åtgärder, men högst tre saker visas
+  totalt.
+- **Tabeller ryms på mobilen:** kolumner som inte får plats flyttas in under titeln, så att datum och
+  läge alltid syns utan att dra i sidled.
+
 ## December 2026 – designuppdateringen
 
 Bakgrunden: en ny design från designen (*QMS – Översikt*, designsystemet Skyld app workshop), som

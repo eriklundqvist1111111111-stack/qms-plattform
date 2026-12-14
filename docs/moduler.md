@@ -34,7 +34,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 
 | Modul | Vad kunden får | Byggs av | Hämtas från | Steg |
 | --- | --- | --- | --- | --- |
-| Dokument och rutiner | Gällande version, översyn, historik | Dokument, Årshjul | qms-app | 2 |
+| Dokument och rutiner | Gällande version, granskning, historik (docs/dokument.md) | Dokument, Årshjul | qms-app | 2a, klar |
 | Året och återkommande | Skyddsrond, internrevision, ledningens genomgång med nästa datum | Årshjul, Åtgärd | qms-app, forskola-app | 2 |
 | Avvikelser och rapporter | QR-rapport, steg till klart, kundreklamation | Rapport, Åtgärd | forskola-app, avvikelse-app | 3 |
 | Kontroller och ronder | Checklistor i mobilen, protokoll | Kontroll, Åtgärd, Årshjul | forskola-app, kok-app | 4 |
@@ -54,13 +54,15 @@ och förskolans egna (kränkande behandling, utflykter, gården).
 
 ## Så beskriver en modul sig själv
 
-En modul består av tre delar:
+En modul består av fyra delar:
 
 - **`src/modules/<nyckel>/module.ts`** säger vad modulen är: nyckeln, namnet och en rad om vad den gör
   (på svenska och engelska), menyvalet med ikon, och kopplingarna till andra moduler. Modulens egna
   texter ligger bredvid (`messages.ts`).
 - **`src/modules/registry.ts`** är listan över alla moduler, i den ordning de står i menyn.
 - **`src/app/(app)/(<nyckel>)/<nyckel>/`** är modulens sidor. Adressen är nyckeln (`/<nyckel>`).
+- **`src/modules/<nyckel>/hooks.tsx`** är modulens krokar in i grunden (se nedan), och de läggs i
+  `src/modules/hook-registry.ts`.
 
 Reglerna, som finns i `src/core/modules.ts` och kontrolleras av tester:
 
@@ -76,8 +78,25 @@ Reglerna, som finns i `src/core/modules.ts` och kontrolleras av tester:
 - En avstängd modul syns inte någonstans utom på sidan *Moduler*. Det som är sparat ligger kvar.
 - Grunden (`src/core`) importerar aldrig från en modul.
 
-Kommer med den första riktiga modulen (steg 2): att en modul lägger sina egna saker överst på
-översikten och visar sitt läge där.
+### Krokarna
+
+En modul kan haka in i grunden på sju ställen (`src/modules/hooks.ts`). Allt är frivilligt, och inget
+körs när modulen är avstängd.
+
+| Krok | Vad den gör | Exempel i Dokument och rutiner |
+| --- | --- | --- |
+| `onEnable` | Lägger in det modulen behöver när den slås på, i samma ändring | Förslag på områden och typer |
+| `todo` | Saker överst på översikten (*Gör det här först*) | Försenade granskningar |
+| `section` | En egen del på översikten | *Kommande granskningar* |
+| `badge` | Siffran vid menyvalet | Antal försenade |
+| `search` (i `module.ts`) | Sökfältet i menyn, som leder till `/<nyckel>?q=` | *Sök dokument* |
+| `audit` | Meningen och fältens namn i ändringsloggen | *Registrerade version 4 av RUT-012* |
+| `demo` | Modulens exempel i demoföretaget | Sex dokument |
+
+Det som behövs utan inloggning eller i skript (`onEnable` och `demo`) ligger i modulens `setup.ts`, som
+inte får importera något som bara fungerar på servern i en sida.
+
+Flera moduler med sökfält: det första påslagna i menyns ordning visas tills en gemensam sökning byggs.
 
 ## Så ser ett branschpaket ut
 

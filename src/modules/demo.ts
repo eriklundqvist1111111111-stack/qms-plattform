@@ -1,0 +1,8 @@
+/** Modulernas exempel i demoföretaget. Körs av prisma/seed.ts, utanför appen. */
+import type { Db } from "@/core/audit";
+import type { DemoIds } from "@/core/demo";
+import { demo as documents } from "./documents/setup";
+
+export async function seedModuleDemos(db: Db, ids: DemoIds): Promise<void> {
+  await documents(db, ids);
+}

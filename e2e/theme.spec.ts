@@ -27,7 +27,7 @@ test("företagets eget utseende: samma layout, andra färger och typsnitt", asyn
     // Utseendet följer med till alla sidor, och statusfärgerna är desamma som förut.
     await page.goto("/overview");
     expect(await page.evaluate(css("main header", "backgroundImage"))).toContain("rgb(46, 95, 143)");
-    const urgent = page.getByRole("region", { name: "Gör det här först" }).getByText("Brådskar");
+    const urgent = page.getByRole("region", { name: "Gör det här först" }).getByText("Brådskar").first();
     expect(await urgent.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(251, 230, 220)");
     expect(await urgent.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(178, 58, 14)");
 

@@ -7,6 +7,7 @@ kodbas, i stället för en kopia per bransch.
 Planen: docs/plan.md. Byggklossar, moduler och branschpaket: docs/moduler.md. Beslut: docs/beslut.md.
 Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringsloggen: docs/andringslogg.md.
 Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
+Dokument och rutiner: docs/dokument.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -70,7 +71,11 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - **En modul ligger i sin egen mapp** (`src/modules/<modul>`) och beskriver sig själv i `module.ts`:
   nyckel, namn, menyval och vad den kopplar till. Den läggs i `src/modules/registry.ts`, och dess sidor
   i `src/app/(app)/(<modul>)/<modul>/`. Grunden (`src/core`) får inte importera från en modul. En modul
-  får aldrig kräva något annat än grunden för att fungera.
+  får aldrig kräva något annat än grunden för att fungera. Det modulen visar på översikten, i menyn, i
+  ändringsloggen och i demon går genom krokarna (`hooks.tsx`, docs/moduler.md), aldrig genom att grunden
+  känner till modulen.
+- **Filer ligger kvar hos kunden.** Registret säger var filen finns. Uppladdning är ett val per kund
+  och avstängt från början (docs/beslut.md).
 - **Varje sida och åtgärd i en modul börjar med `requireModule("<modul>")`** (ett test kontrollerar
   det). En koppling mellan två moduler (t.ex. fältet Leverantör på en avvikelse) visas bara när båda är
   på.
@@ -116,6 +121,10 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   hopfällda formulär hittas också av `getByLabel`: peka ut raden eller fältets id.
 - Formulär som sparar via servern ska ha `aria-busy`, så att testerna kan vänta på dem.
 - Åtgärder kopplas till sin källa med `source` och `sourceKey`, så att inget hamnar två gånger.
+- Det som körs i skript (demon, `onEnable`) får inte importera `server-only` eller sidor: lägg det i
+  modulens `setup.ts`.
+- Tabeller på mobilen: göm kolumner med `hidden md:table-cell` och visa samma uppgift under titeln, så
+  att läget alltid syns utan att dra i sidled.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

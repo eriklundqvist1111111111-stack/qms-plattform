@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, LogOut } from "lucide-react";
+import { ChevronLeft, LogOut, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -23,6 +23,8 @@ type Props = {
   /** Enhetens namn, när det är ett annat än företagets. */
   unit: string | null;
   items: NavItem[];
+  /** Sökfältet, när en påslagen modul har en sökning. Leder till modulens sida med ?q=… */
+  search: { action: string; label: string } | null;
   user: { name: string; role: string; initials: string };
   labels: { menu: string; collapse: string; expand: string; logout: string };
   initialClosed: boolean;
@@ -32,7 +34,7 @@ type Props = {
  * Glasmenyn: till vänster på datorn, där den går att fälla ihop till en smal list, och överst på smal
  * skärm med menyvalen i rader. Det valda menyvalet har toningen.
  */
-export function Sidebar({ appName, company, unit, items, user, labels, initialClosed }: Props) {
+export function Sidebar({ appName, company, unit, items, search, user, labels, initialClosed }: Props) {
   const path = usePathname();
   const [closed, setClosed] = useState(initialClosed);
   const toggle = () => {
@@ -62,6 +64,13 @@ export function Sidebar({ appName, company, unit, items, user, labels, initialCl
           <ChevronLeft size={16} strokeWidth={2.6} aria-hidden="true" className={`transition-transform duration-500 ${closed ? "rotate-180" : ""}`} />
         </span>
       </button>
+
+      {search && (
+        <form action={search.action} role="search" className={`flex h-12 items-center gap-2.5 rounded-full border border-control bg-card/60 px-4 text-sm text-muted ${closed ? "md:hidden" : ""}`}>
+          <Search size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+          <input type="search" name="q" placeholder={search.label} aria-label={search.label} maxLength={100} className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted" />
+        </form>
+      )}
 
       <nav aria-label={labels.menu} className="md:min-h-0 md:flex-1 md:overflow-y-auto">
         <ul className="flex flex-wrap gap-1 md:flex-col md:flex-nowrap">

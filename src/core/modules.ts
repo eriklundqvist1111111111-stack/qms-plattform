@@ -30,7 +30,9 @@ export type ModuleDef = {
   /** En rad om vad modulen gör, på sidan Moduler. */
   short: Text;
   menu: { label: Text; icon: IconName };
-  /** Finns bara för demoföretaget (exempelmodulen, tills den första riktiga modulen är byggd). */
+  /** Modulen har en sökning: menyn visar ett sökfält med den här texten, som leder till /nyckel?q=… */
+  search?: Text;
+  /** Finns bara för demoföretaget (för något som bara ska visas och testas, inte säljas). */
   demoOnly?: boolean;
   links?: ModuleLink[];
 };
@@ -104,7 +106,7 @@ export function registryProblems(all: ModuleDef[]): string[] {
     if (RESERVED_KEYS.has(m.key)) out.push(`${m.key}: nyckeln används av grunden.`);
     if (seen.has(m.key)) out.push(`${m.key}: nyckeln finns två gånger.`);
     seen.add(m.key);
-    for (const t of [m.name, m.short, m.menu.label, ...(m.links ?? []).map((l) => l.text)]) {
+    for (const t of [m.name, m.short, m.menu.label, ...(m.search ? [m.search] : []), ...(m.links ?? []).map((l) => l.text)]) {
       if (!t.sv.trim() || !t.en.trim()) out.push(`${m.key}: en text saknas på svenska eller engelska.`);
     }
   }

@@ -44,11 +44,17 @@ model Unit {
   companyId String
   company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   name      String
+  /// Hur många dagar i förväg något visas som "snart" (granskning av dokument, och senare aktiviteter).
+  warnDays  Int      @default(30)
   createdAt DateTime @default(now())
 
   users       User[]
   invitations Invitation[]
   actions     Action[]
+  documentAreas    DocumentArea[]
+  documentTypes    DocumentType[]
+  documents        Document[]
+  documentVersions DocumentVersion[]
 
   @@index([companyId])
 }
@@ -96,6 +102,8 @@ model User {
   invitation     Invitation?
   responsibleFor Action[]    @relation("actionResponsible")
   completed      Action[]    @relation("actionDoneBy")
+  documentsOwned   Document[]
+  versionsCreated  DocumentVersion[]
 
   @@unique([accountId, unitId])
   @@index([unitId])
@@ -160,6 +168,83 @@ model Action {
 
   @@index([unitId, doneAt])
   @@index([unitId, source, sourceKey])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Dokument och rutiner (docs/dokument.md)
+// ---------------------------------------------------------------------------------------------
+
+/// Ett område som dokumenten sorteras under, t.ex. Kvalitet eller Arbetsmiljö.
+model DocumentArea {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
+
+  documents Document[]
+
+  @@unique([unitId, name])
+}
+
+/// Dokumenttyp, t.ex. Policy eller Rutin.
+model DocumentType {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
+
+  documents Document[]
+
+  @@unique([unitId, name])
+}
+
+/// Ett dokument i registret. ID-numret (`code`) är unikt inom enheten och behålls mellan versionerna.
+model Document {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  code      String
+  title     String
+  areaId    String
+  area      DocumentArea @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  typeId    String
+  type      DocumentType @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  /// Den som äger dokumentet och ser till att det granskas.
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  /// Var filen finns i företagets eget dokumentsystem: en mapp eller en länk.
+  location  String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  versions DocumentVersion[]
+
+  @@unique([unitId, code])
+}
+
+/// En version av ett dokument. Den gällande versionen har inget `obsoleteAt`. När en ny version läggs in
+/// får den förra `obsoleteAt` = den nya versionens signerade datum, men finns kvar.
+model DocumentVersion {
+  id          String    @id @default(cuid())
+  unitId      String    @default("")
+  unit        Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  documentId  String
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  version     String
+  signedAt    DateTime  @db.Date
+  /// Hur länge versionen gäller, i månader. Väljs när den läggs in.
+  validMonths Int
+  /// Dagen dokumentet senast ska granskas: signerat datum plus giltighetstiden.
+  reviewAt    DateTime  @db.Date
+  obsoleteAt  DateTime? @db.Date
+  createdById String?
+  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@unique([documentId, version])
+  @@index([unitId, obsoleteAt, reviewAt])
 }
 
 /// Ändringsloggen. Skrivs av databasen själv (triggern `audit`) och kan inte ändras eller tas bort.

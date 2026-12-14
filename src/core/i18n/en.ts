@@ -68,6 +68,7 @@ export const en: Messages = {
     badgeLate: "overdue",
     demoBanner: "This is a demo with made-up data. What you change disappears when the demo is reset.",
     readerBanner: "You have read-only access: you see everything but cannot change anything.",
+    search: "Search",
   },
   roles: {
     ADMIN: "Manager",
@@ -257,6 +258,7 @@ export const en: Messages = {
     fieldName: "Name",
     fieldLanguage: "Language",
     fieldModules: "Modules",
+    fieldWarnDays: "Warn days before",
     fieldThemeBrand: "Main colour",
     fieldThemeFrom: "Start of the fade",
     fieldThemeTo: "End of the fade",

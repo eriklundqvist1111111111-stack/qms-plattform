@@ -9,6 +9,7 @@ import { requireUser } from "@/core/auth";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { canReadLog } from "@/core/roles";
+import { describeModule } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { CheckLog } from "./check";
 
@@ -28,6 +29,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
     languages: { SV: m.settings.langSv, EN: m.settings.langEn },
     onOff: { on: m.common.on, off: m.common.off },
     moduleName: (key) => MODULES.find((mod) => mod.key === key)?.name[lang] ?? key,
+    describeModule: (entry) => describeModule(entry, lang),
   };
   const page = Math.max(1, Math.floor(Number((await searchParams).page)) || 1);
   const { rows, total } = await auditPage(user, page, words);

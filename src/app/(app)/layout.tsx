@@ -5,9 +5,10 @@ import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { isOverdue } from "@/core/format";
 import { getT } from "@/core/i18n/server";
-import { moduleMenu } from "@/core/modules";
+import { enabledModules, moduleMenu } from "@/core/modules";
 import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
+import { activeHooks } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 
 /** Allt bakom inloggningen: glasmenyn till vänster (överst på smal skärm), formerna bakom och innehållet. */
@@ -17,10 +18,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Siffran vid handlingsplanen: det som är försenat.
   const due = await withUnit(user.unitId, () => prisma.action.findMany({ where: { doneAt: null, dueDate: { not: null } }, select: { dueDate: true } }));
   const late = due.filter((a) => isOverdue(a.dueDate)).length;
+  // Modulernas egna siffror, och sökfältet för den första modulen som har en sökning.
+  const badges = Object.fromEntries(await Promise.all(activeHooks(user).map(async (a) => [`/${a.key}`, (await a.hooks.badge?.({ user, lang, now: new Date() })) ?? undefined] as const)));
+  const searchable = enabledModules(MODULES, user).find((mod) => mod.search);
   const items: NavItem[] = [
     { href: "/overview", label: m.nav.overview, icon: "home" },
     { href: "/plan", label: m.nav.plan, icon: "list-checks", badge: late ? { count: late, label: m.nav.badgeLate, hot: true } : undefined },
-    ...moduleMenu(MODULES, user, lang),
+    ...moduleMenu(MODULES, user, lang).map((it) => ({ ...it, badge: badges[it.href] })),
     { href: "/settings", label: m.nav.settings, icon: "settings" },
   ];
   const initials = user.name.split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
@@ -33,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         company={user.companyName}
         unit={user.unitName === user.companyName ? null : user.unitName}
         items={items}
+        search={searchable ? { action: `/${searchable.key}`, label: searchable.search![lang] } : null}
         user={{ name: user.name, role: m.roles[user.role], initials }}
         labels={{ menu: m.nav.menu, collapse: m.nav.collapse, expand: m.nav.expand, logout: m.nav.logout }}
         initialClosed={closed}

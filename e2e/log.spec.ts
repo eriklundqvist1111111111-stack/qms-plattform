@@ -1,17 +1,36 @@
 import { expect, test } from "@playwright/test";
 import { openDemo } from "./helpers";
 
+/** Raden med texten, var den än står i loggen: bläddrar bakåt tills den hittas. */
+async function entry(page: import("@playwright/test").Page, text: string) {
+  await page.goto("/log");
+  for (let i = 0; i < 20; i++) {
+    const row = page.getByRole("main").getByRole("listitem").filter({ hasText: text });
+    if (await row.count()) return row.first();
+    const older = page.getByRole("link", { name: /^Äldre/ });
+    if (!(await older.count())) break;
+    await older.click();
+    await page.waitForURL(/page=/);
+  }
+  throw new Error(`Hittar inte raden i loggen: ${text}`);
+}
+
 test("ändringsloggen visar vem som gjorde vad och går att kontrollera", async ({ page }) => {
   await openDemo(page);
   await page.goto("/log");
   await expect(page.getByRole("heading", { name: "Ändringslogg", level: 1 })).toBeVisible();
-  const entries = page.getByRole("main").getByRole("listitem");
-  await expect(entries.filter({ hasText: "Skapade företaget Lindqvist Mekaniska" })).toContainText("Hela företaget");
-  await expect(entries.filter({ hasText: "Lade till Rut Sand (Läsare)" })).toContainText("Demo");
-  const action = entries.filter({ hasText: 'Lade till åtgärden "Byt ut den trasiga stegen i lagret"' });
+  await expect(await entry(page, "Skapade företaget Lindqvist Mekaniska")).toContainText("Hela företaget");
+  await expect(await entry(page, "Lade till Rut Sand (Läsare)")).toContainText("Demo");
+  const action = await entry(page, 'Lade till åtgärden "Byt ut den trasiga stegen i lagret"');
   await expect(action).toContainText("Ansvarig");
   await expect(action).toContainText("Johan Berg");
   await expect(action).toContainText("Den är avspärrad men står kvar.");
+  // Modulernas tabeller står med egna meningar och namn i stället för id.
+  const doc = await entry(page, "Lade in dokumentet RUT-012 Kalibrering av mätverktyg");
+  await expect(doc).toContainText("Ägare");
+  await expect(doc).toContainText("Anna Ek");
+  await expect(await entry(page, "Lade till dokumenttypen Rutin")).toContainText("Demo");
+  await page.goto("/log");
   // Lösenord och nycklar står aldrig i loggen.
   await expect(page.getByRole("main")).not.toContainText("passwordHash");
   await expect(page.getByRole("main")).not.toContainText("argon2");

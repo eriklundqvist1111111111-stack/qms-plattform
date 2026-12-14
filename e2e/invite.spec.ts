@@ -23,15 +23,30 @@ test("inbjudan, första inloggningen och att bjuda in en kollega", async ({ page
   await page.getByLabel("Samma lösenord igen").fill("ett-langt-losenord-1");
   await page.getByRole("button", { name: "Spara och logga in" }).click();
 
-  // Ett nytt företag börjar tomt, utan demons banderoll och utan exempelmodulen.
+  // Ett nytt företag börjar tomt, utan demons banderoll och utan några moduler påslagna.
   await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByText("Inget att göra just nu")).toBeVisible();
   await expect(page.getByText("Det här är en demo")).toHaveCount(0);
-  await expect(nav(page).getByRole("link", { name: "Exempel" })).toHaveCount(0);
-  await page.goto("/example");
+  await expect(nav(page).getByRole("link", { name: "Dokument" })).toHaveCount(0);
+  await page.goto("/documents");
   await expect(page.getByRole("heading", { name: "Sidan finns inte" })).toBeVisible();
+  // Den ansvariga slår på Dokument och rutiner, och får förslag på områden och typer att börja med.
   await page.goto("/settings/modules");
-  await expect(page.getByText("Det finns inga moduler att slå på än.")).toBeVisible();
+  await page.getByRole("switch", { name: "Slå på Dokument och rutiner" }).click();
+  await nav(page).getByRole("link", { name: "Dokument" }).click();
+  await expect(page.getByText("Inga dokument i registret än.")).toBeVisible();
+  await expect(page.getByText("Lägg in ert första dokument, så visar appen när det ska granskas.")).toBeVisible();
+  await page.getByRole("link", { name: "Nytt dokument" }).click();
+  await expect(page.getByLabel("Område").locator("option")).toHaveText(["Arbetsmiljö", "Kvalitet"]);
+  await expect(page.getByLabel("Typ").locator("option")).toHaveText(["Blankett", "Instruktion", "Manual", "Policy", "Rutin"]);
+  await page.getByLabel("ID-nummer").fill("pol-001");
+  await page.getByLabel("Titel").fill("Kvalitetspolicy");
+  await page.getByLabel("Signerad").fill("2025-01-10");
+  await page.getByRole("button", { name: "Lägg in dokumentet" }).click();
+  await expect(page.getByRole("heading", { name: "Kvalitetspolicy", level: 1 })).toBeVisible();
+  // Granskningen skulle ha gjorts för länge sedan: dokumentet står överst på översikten.
+  await page.goto("/overview");
+  await expect(page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem").first()).toContainText("POL-001 Kvalitetspolicy ska granskas");
 
   // Bjud in en kollega: länken visas på skärmen.
   await page.goto("/settings");

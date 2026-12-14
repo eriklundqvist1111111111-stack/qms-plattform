@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import type { AuditEntry } from "@/core/audit-text";
+import { addMonths, dateStatus, daysBetween, isIsoDate, todayIso } from "@/core/dates";
+import { hooks } from "../hooks";
+import { messages } from "../messages";
+import { compareVersions, docStatus, documentSchema, firstError, monthsLabel, nextVersion, versionSchema, warnDaysSchema } from "../rules";
+
+const m = messages.sv;
+
+describe("datum", () => {
+  it("lägger till månader, och stannar på månadens sista dag", () => {
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonths("2024-01-31", 1)).toBe("2024-02-29");
+    expect(addMonths("2026-12-14", 12)).toBe("2027-12-14");
+    expect(addMonths("2026-12-14", -12)).toBe("2025-12-14");
+    expect(addMonths("2026-11-30", 3)).toBe("2027-02-28");
+  });
+
+  it("känner igen riktiga datum", () => {
+    expect(isIsoDate("2026-12-14")).toBe(true);
+    for (const bad of ["2026-02-30", "14/12/2026", "2026-12-14T10:00", ""]) expect(isIsoDate(bad), bad).toBe(false);
+  });
+
+  it("räknar dagar, och i dag i svensk tid", () => {
+    expect(daysBetween("2026-12-14", "2026-12-24")).toBe(10);
+    expect(daysBetween("2026-12-14", "2026-12-02")).toBe(-12);
+    // 23.30 UTC är redan nästa dag i Sverige.
+    expect(todayIso(new Date("2026-12-14T23:30:00Z"))).toBe("2026-12-15");
+  });
+
+  it("försenat, snart inom varningstiden, annars planerat", () => {
+    expect(dateStatus("2026-12-13", "2026-12-14", 30)).toEqual({ kind: "late", days: -1 });
+    expect(dateStatus("2026-12-14", "2026-12-14", 30)).toEqual({ kind: "soon", days: 0 });
+    expect(dateStatus("2027-01-13", "2026-12-14", 30)).toEqual({ kind: "soon", days: 30 });
+    expect(dateStatus("2027-01-14", "2026-12-14", 30)).toEqual({ kind: "planned", days: 31 });
+  });
+});
+
+describe("dokumentens regler", () => {
+  it("läget står alltid med ett ord", () => {
+    expect(docStatus("2026-12-02", false, "2026-12-14", 30, m)).toMatchObject({ kind: "late", tone: "danger", label: "Försenad", days: -12 });
+    expect(docStatus("2026-12-14", false, "2026-12-14", 30, m)).toMatchObject({ kind: "soon", tone: "brand", label: "I dag" });
+    expect(docStatus("2026-12-21", false, "2026-12-14", 30, m)).toMatchObject({ kind: "soon", label: "Inom 7 dagar" });
+    expect(docStatus("2027-06-01", false, "2026-12-14", 30, m)).toMatchObject({ kind: "planned", tone: "neutral", label: "Planerad" });
+    // En ersatt version är aldrig försenad.
+    expect(docStatus("2020-01-01", true, "2026-12-14", 30, m)).toMatchObject({ kind: "obsolete", label: "Ersatt" });
+    expect(docStatus("2026-12-21", false, "2026-12-14", 30, messages.en).label).toBe("Within 7 days");
+  });
+
+  it("jämför versionsnummer som siffror", () => {
+    expect(compareVersions("2", "10")).toBeLessThan(0);
+    expect(compareVersions("1.10", "1.2")).toBeGreaterThan(0);
+    expect(compareVersions("3", "3")).toBe(0);
+    expect(compareVersions("1.2", "1.2.1")).toBeLessThan(0);
+    expect(compareVersions("B", "A")).toBeGreaterThan(0);
+  });
+
+  it("föreslår nästa versionsnummer", () => {
+    expect(nextVersion("3")).toBe("4");
+    expect(nextVersion("1.9")).toBe("1.10");
+    expect(nextVersion("A")).toBe("");
+  });
+
+  it("skriver giltighetstiden", () => {
+    expect([6, 12, 24].map((n) => monthsLabel(n, m))).toEqual(["6 månader", "1 år", "2 år"]);
+    expect(monthsLabel(36, messages.en)).toBe("3 years");
+  });
+
+  it("kontrollerar det som skickas in, med fel på appens språk", () => {
+    const ok = documentSchema.parse({ code: " rut-012 ", title: "Kalibrering", areaId: "a", typeId: "t" });
+    expect(ok).toMatchObject({ code: "RUT-012", ownerId: "", location: "" });
+    const bad = documentSchema.safeParse({ code: "", title: "x", areaId: "a", typeId: "t" });
+    expect(bad.success ? "" : firstError(bad.error, m)).toBe("Skriv ett ID-nummer.");
+    const date = versionSchema.safeParse({ version: "1", signedAt: "2026-02-30", validMonths: "12" });
+    expect(date.success ? "" : firstError(date.error, messages.en)).toBe("Fill in the date the version was signed.");
+    const months = versionSchema.safeParse({ version: "1", signedAt: "2026-02-20", validMonths: "13" });
+    expect(months.success ? "" : firstError(months.error, m)).toBe("Välj hur länge versionen gäller.");
+    expect(versionSchema.parse({ version: "2", signedAt: "2026-02-20", validMonths: "24" }).validMonths).toBe(24);
+    expect(warnDaysSchema.safeParse("0").success).toBe(false);
+    expect(warnDaysSchema.parse("45")).toBe(45);
+  });
+});
+
+describe("dokumenten i ändringsloggen", () => {
+  const entry = (tableName: string, operation: string, oldData: unknown, newData: unknown, context: unknown = null): AuditEntry => ({ tableName, operation, oldData, newData, context });
+
+  it("ett nytt dokument, med namn i stället för id", () => {
+    const t = hooks.audit!(entry("Document", "INSERT", null, { id: "d", code: "RUT-012", title: "Kalibrering", areaId: "a", typeId: "t", ownerId: "u", location: "Kvalitet" }, { area: "Kvalitet", type: "Rutin", owner: "Anna Ek" }), "sv")!;
+    expect(t.title).toBe("Lade in dokumentet RUT-012 Kalibrering");
+    expect(t.after).toEqual({ area: "Kvalitet", type: "Rutin", owner: "Anna Ek" });
+    expect(t.hidden).toEqual(expect.arrayContaining(["areaId", "typeId", "ownerId", "code", "title"]));
+    expect(t.labels.owner).toBe("Ägare");
+  });
+
+  it("en ny version, och den förra som blev ersatt", () => {
+    const ctx = { documentCode: "RUT-012", documentTitle: "Kalibrering" };
+    expect(hooks.audit!(entry("DocumentVersion", "INSERT", null, { id: "v", version: "4", signedAt: "2026-12-14", validMonths: 12 }, ctx), "sv")!.title).toBe("Registrerade version 4 av RUT-012");
+    const old = { id: "v", version: "3", signedAt: "2025-12-02", validMonths: 12, obsoleteAt: null };
+    expect(hooks.audit!(entry("DocumentVersion", "UPDATE", old, { ...old, obsoleteAt: "2026-12-14" }, ctx), "sv")!.title).toBe("Version 3 av RUT-012 ersattes");
+    const fixed = hooks.audit!(entry("DocumentVersion", "UPDATE", old, { ...old, validMonths: 24 }, ctx), "en")!;
+    expect(fixed.title).toBe("Corrected version 3 of RUT-012");
+    expect(fixed.show!("validMonths", 24)).toBe("2 years");
+    expect(fixed.show!("signedAt", "2025-12-02T00:00:00")).toBe("2025-12-02");
+  });
+
+  it("områden och typer", () => {
+    expect(hooks.audit!(entry("DocumentArea", "UPDATE", { id: "a", name: "Kvalitet" }, { id: "a", name: "Kvalitet och miljö" }), "sv")!.title).toBe("Bytte namn på området Kvalitet till Kvalitet och miljö");
+    expect(hooks.audit!(entry("DocumentType", "DELETE", { id: "t", name: "Manual" }, null), "sv")!.title).toBe("Tog bort dokumenttypen Manual");
+    expect(hooks.audit!(entry("Action", "INSERT", null, { id: "x" }), "sv")).toBeNull();
+  });
+});

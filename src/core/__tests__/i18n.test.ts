@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fmt, langOf, MESSAGES, placeholders } from "../i18n";
-import { messages as exampleMessages } from "../../modules/example/messages";
+import { messages as documentMessages } from "../../modules/documents/messages";
 
 type Tree = { [key: string]: string | Tree };
 
@@ -25,7 +25,7 @@ function compare(sv: Tree, en: Tree) {
 describe("texterna", () => {
   it("finns på båda språken, med samma platshållare", () => {
     compare(MESSAGES.sv, MESSAGES.en);
-    compare(exampleMessages.sv, exampleMessages.en);
+    compare(documentMessages.sv, documentMessages.en);
   });
 
   it("fyller i platshållare", () => {
