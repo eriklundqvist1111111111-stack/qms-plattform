@@ -2,6 +2,17 @@
 
 Nyaste överst.
 
+## December 2026 – logotypen
+
+- **Logotypen ligger i databasen,** inte i en fillagring. Den är liten (förminskas till högst 512
+  punkter), och då behövs ingen tjänst till. Det säger inget om var kundernas dokument ska ligga om
+  uppladdning slås på: det är större filer och ett annat beslut.
+- **Ingen SVG.** En SVG kan innehålla skript. PNG, JPG och WebP räcker.
+- **Bilden loggas inte, men bytet gör det.** Annars hade varje byte lagt hela bilden i ändringsloggen,
+  som aldrig går att rensa.
+- **Logotypen visas i menyn, i märkets ruta.** Appens namn står kvar bredvid. En bred ordbild blir
+  liten där, så rådet till kunden är en kvadratisk symbol.
+
 ## December 2026 – Excel
 
 - **Förhandsvisning före inläsning.** Kunden ser vad som kommer in och vad som är fel innan något

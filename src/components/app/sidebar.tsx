@@ -20,6 +20,8 @@ export const NAV_COOKIE = "qms_nav";
 type Props = {
   appName: string;
   company: string;
+  /** Adressen till företagets logotyp, som då visas i stället för märket. */
+  logo: string | null;
   /** Enhetens namn, när det är ett annat än företagets. */
   unit: string | null;
   items: NavItem[];
@@ -34,7 +36,7 @@ type Props = {
  * Glasmenyn: till vänster på datorn, där den går att fälla ihop till en smal list, och överst på smal
  * skärm med menyvalen i rader. Det valda menyvalet har toningen.
  */
-export function Sidebar({ appName, company, unit, items, search, user, labels, initialClosed }: Props) {
+export function Sidebar({ appName, company, logo, unit, items, search, user, labels, initialClosed }: Props) {
   const path = usePathname();
   const [closed, setClosed] = useState(initialClosed);
   const toggle = () => {
@@ -51,7 +53,13 @@ export function Sidebar({ appName, company, unit, items, search, user, labels, i
       }`}
     >
       <div className={`flex items-center gap-3 px-1 ${closed ? "md:justify-center md:px-0" : ""}`}>
-        <span aria-hidden="true" className="bg-fade grid size-12 shrink-0 place-items-center rounded-full text-xl font-bold text-on-brand">{appName.charAt(0)}</span>
+        {logo ? (
+          // Bilden kommer från databasen och är redan förminskad: en vanlig bild, utan ramverkets bildtjänst.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} alt={company} width={48} height={48} className="size-12 shrink-0 rounded-2xl bg-card object-contain p-1" />
+        ) : (
+          <span aria-hidden="true" className="bg-fade grid size-12 shrink-0 place-items-center rounded-full text-xl font-bold text-on-brand">{appName.charAt(0)}</span>
+        )}
         <span className={`flex min-w-0 flex-col ${text}`}>
           <b className="text-lg leading-[22px]">{appName}</b>
           <small className="truncate text-[13px] leading-4 text-muted">{company}</small>

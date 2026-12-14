@@ -6,12 +6,14 @@ import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { logoUrl } from "@/core/logo";
 import { availableModules, enabledModules } from "@/core/modules";
 import { canReadLog, isAdmin, ROLES } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
 import { warnDaysFor } from "@/core/unit-store";
 import { ActiveToggle, CompanyForm, InviteForm, ReinviteButton, WarnDaysForm } from "./forms";
+import { LogoForm } from "./logo-form";
 import { ThemeForm } from "./theme-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,6 +70,7 @@ export default async function SettingsPage() {
             <p className="max-w-[62ch] text-sm leading-5 text-muted">{s.lookLead}</p>
           </div>
           <ThemeForm s={s} lang={lang} current={user.theme} />
+          <LogoForm s={s} logo={logoUrl(user.logoAt)} company={user.companyName} />
         </section>
       )}
 

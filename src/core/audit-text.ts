@@ -47,7 +47,7 @@ export type ModuleAudit = {
 const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey"]);
 
 /** Ordningen fälten visas i. Övriga kommer sist. */
-const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
+const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "logoAt", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
 
 /** Det som redan står i meningen visas inte en gång till när något läggs till eller tas bort. */
 const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], Action: ["title"] };

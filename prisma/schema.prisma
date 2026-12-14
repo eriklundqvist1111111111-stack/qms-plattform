@@ -30,11 +30,24 @@ model Company {
   /// Företagets eget utseende (docs/utseende.md): huvudfärg, toning, accent och typsnitt. Tomt = standarden.
   /// Formen kontrolleras av src/core/theme.ts varje gång den läses och sparas.
   theme     Json?
+  /// När logotypen senast byttes. Tomt = ingen logotyp. Själva bilden ligger i CompanyLogo.
+  logoAt    DateTime?
   createdAt DateTime @default(now())
 
   units    Unit[]
   accounts Account[]
   audit    AuditLog[]
+  logo     CompanyLogo?
+}
+
+/// Företagets logotyp (docs/utseende.md). Bilden ligger för sig och loggas inte, så att den inte hamnar
+/// i ändringsloggen. Att den byttes eller togs bort syns på Company.logoAt, som loggas.
+model CompanyLogo {
+  companyId String  @id
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// image/png, image/jpeg eller image/webp.
+  type      String
+  data      Bytes
 }
 
 /// En enhet: en arbetsplats, t.ex. en verkstad, ett kök eller en förskola. Allt företagets data hör

@@ -10,6 +10,8 @@ import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
 import { getT } from "@/core/i18n/server";
 import { createInvitation } from "@/core/invitations";
+import { LOGO_MAX_BYTES, logoType } from "@/core/logo";
+import { removeLogo, saveLogo } from "@/core/logo-store";
 import { themeOf, themeProblems, type ThemeColors } from "@/core/theme";
 
 export type InviteState = { error?: string; link?: string; name?: string; added?: string };
@@ -97,6 +99,27 @@ export async function saveWarnDays(_prev: SaveState, form: FormData): Promise<Sa
   await asUser(admin, (db) => db.unit.update({ where: { id: admin.unitId }, data: { warnDays: days.data } }));
   revalidatePath("/", "layout");
   return { ok: Date.now() };
+}
+
+/** Företagets logotyp. Bilden är redan förminskad i webbläsaren; här kontrolleras att den verkligen är en bild. */
+export async function uploadLogo(_prev: SaveState, form: FormData): Promise<SaveState> {
+  const admin = await requireUser({ admin: true });
+  const s = (await getT()).m.settings;
+  const file = form.get("logo");
+  if (!(file instanceof File) || file.size === 0) return { error: s.errLogoMissing };
+  if (file.size > LOGO_MAX_BYTES) return { error: s.errLogoSize };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = logoType(bytes);
+  if (!type) return { error: s.errLogoType };
+  await asUser(admin, (db) => saveLogo(db, admin.companyId, type, bytes));
+  revalidatePath("/", "layout");
+  return { ok: Date.now() };
+}
+
+export async function deleteLogo(): Promise<void> {
+  const admin = await requireUser({ admin: true });
+  await asUser(admin, (db) => removeLogo(db, admin.companyId));
+  revalidatePath("/", "layout");
 }
 
 /** Företagets utseende: huvudfärg, toning, accent och typsnitt, eller standarden. Färger som vit text inte går att läsa på sparas inte. */

@@ -93,7 +93,7 @@ test kontrollerar att platshållarna (`{name}`) är desamma. En modul har sina t
 
 Designsystemet Skyld app workshop: en glasmeny till vänster (överst på smal skärm), ett rubrikfält med
 toning överst på varje sida, och statusfärger som alltid står med ett ord. Varje företag kan ha sina egna
-färger och sitt eget typsnitt med samma layout: docs/utseende.md. Kundens logotyp kommer i steg 2d.
+färger, sitt eget typsnitt och sin egen logotyp i menyn, med samma layout: docs/utseende.md.
 Menyn har ett sökfält när en påslagen modul har något att söka i.
 
 ## Demon

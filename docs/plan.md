@@ -117,7 +117,8 @@ Hämtas från qms-appen. Steget byggs i delar, en PR per del.
 - **Uppladdning av filer som ett val per kund,** avstängt från början. De flesta kunder med känsliga
   uppgifter behåller filerna själva, och då står bara platsen i registret. Kunden som vill kan ladda
   upp filen till versionen. Var filerna då ska lagras bestäms innan det byggs (docs/beslut.md).
-- Kundens egen logotyp. (Kundens färger finns sedan steg 1, docs/utseende.md.)
+- **Kundens egen logotyp (klart december 2026):** laddas upp under *Utseende* och visas i menyn
+  (docs/utseende.md). Kundens färger finns sedan steg 1.
 
 Kunden märker: en Excel-fil med dokument går att lämna. **Efter det här steget kan en första kund flytta in.**
 
