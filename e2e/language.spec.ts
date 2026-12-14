@@ -7,13 +7,15 @@ test("startsidan på engelska och tillbaka", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Quality and work environment in order, at the size you need" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.getByRole("link", { name: "Log in" }).click();
+  // Startsidan har också ett e-postfält (anmälan till demon): vänta in inloggningssidan.
+  await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("E-mail").fill("nobody@test.invalid");
   await page.getByLabel("Password").fill("wrong-password-123");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.locator("p[role=alert]")).toHaveText("Wrong e-mail or password.");
   await page.goto("/");
   await page.getByRole("link", { name: "Svenska" }).click();
-  await expect(page.getByRole("link", { name: "Prova demon" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Anmäl mig till demon" })).toBeVisible();
 });
 
 test("företagets språk gäller hela appen", async ({ page }) => {

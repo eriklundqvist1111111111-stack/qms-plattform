@@ -5,12 +5,14 @@ import { Deco } from "@/components/app/deco";
 import { Logo } from "@/components/logo";
 import { getSessionUser } from "@/core/auth";
 import { getT } from "@/core/i18n/server";
+import { DemoForm } from "./demo-form";
 
-/** Startsidan: vad appen är, prova demon eller logga in. */
+/** Startsidan: vad appen är, logga in, eller anmäl dig till demon (docs/demo.md). */
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   if (await getSessionUser()) redirect("/overview");
   const { m, lang } = await getT();
-  const demoMissing = (await searchParams).demo === "missing";
+  const demo = (await searchParams).demo;
+  const notice = demo === "missing" ? m.start.demoMissing : demo === "expired" ? m.start.demoExpired : null;
   const points = [
     { icon: Target, title: m.start.p1Title, text: m.start.p1Text },
     { icon: ListChecks, title: m.start.p2Title, text: m.start.p2Text },
@@ -42,12 +44,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </li>
             ))}
           </ul>
-          {demoMissing && <p role="alert" className="font-semibold text-danger">{m.start.demoMissing}</p>}
-          <div className="flex flex-col gap-2">
-            <a href="/demo" className="btn-primary">{m.start.tryDemo}</a>
-            <Link href="/login" className="btn-secondary">{m.start.login}</Link>
-          </div>
+          <Link href="/login" className="btn-secondary">{m.start.login}</Link>
         </div>
+        <section id="demo" aria-labelledby="demo-title" className="glass flex scroll-mt-4 flex-col gap-4 rounded-[32px] p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="demo-title" className="h2">{m.start.demoTitle}</h2>
+            <p className="text-muted">{m.start.demoLead}</p>
+          </div>
+          {notice && <p role="alert" className="font-semibold text-danger">{notice}</p>}
+          <DemoForm m={m.start} />
+        </section>
       </main>
     </div>
   );

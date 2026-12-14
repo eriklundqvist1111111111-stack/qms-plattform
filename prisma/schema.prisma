@@ -133,6 +133,24 @@ model LoginFailure {
   @@index([email, createdAt])
 }
 
+/// En anmälan om att få prova demon, från startsidan (docs/demo.md). Hör inte till något företag.
+/// Ägaren skapar en personlig länk som gäller en tid. Bara en hash av nyckeln sparas.
+model DemoRequest {
+  id            String    @id @default(cuid())
+  name          String
+  company       String
+  email         String
+  language      Language  @default(SV)
+  createdAt     DateTime  @default(now())
+  tokenHash     String?   @unique
+  linkCreatedAt DateTime?
+  expiresAt     DateTime?
+  lastUsedAt    DateTime?
+  uses          Int       @default(0)
+
+  @@index([createdAt])
+}
+
 /// En länk där en ny användare väljer sitt lösenord. Bara en hash av nyckeln sparas.
 model Invitation {
   id        String   @id @default(cuid())

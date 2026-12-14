@@ -13,6 +13,8 @@ import { themeOf } from "../theme";
 import { seedModuleDemos } from "../../modules/demo";
 import { hooks } from "../../modules/documents/hooks";
 import { messages } from "../../modules/documents/messages";
+import type { ImportRow } from "../../modules/documents/import";
+import { planImport, saveImport } from "../../modules/documents/import-store";
 import { counts, registerRows } from "../../modules/documents/store";
 import { messages as yearMessages } from "../../modules/year/messages";
 import { activityRows, counts as yearCounts } from "../../modules/year/store";
@@ -192,6 +194,34 @@ describe("demon", () => {
     await expect(make(a.unitId)).rejects.toThrow();
     await make(a2);
     expect(await withUnit(a.unitId, () => prisma.documentType.count())).toBe(5);
+  });
+
+  it("inläsning från Excel: hoppar över det som finns, lägger till områden och typer, och håller sig till enheten", async () => {
+    const lo = `lo-${stamp}@test.invalid`;
+    expect(await addPerson(actor, a.unitId, { name: "Lo Berg", email: lo, role: "STAFF" })).toMatchObject({ ok: true });
+    const row = (code: string, extra: Partial<ImportRow> = {}): ImportRow => ({ line: 2, code, title: `Titel ${code}`, area: "Kvalitet", type: "Rutin", version: "1", signedAt: "2026-01-15", validMonths: 24, owner: "", location: "", ...extra });
+    const rows = [row("RUT-012"), row("XLS-1", { owner: lo.toUpperCase() }), row("XLS-2", { area: "miljö", type: "Checklista", owner: "Okänd Person" }), row("XLS-3", { area: "Miljö", owner: "lo berg" })];
+    // Planen ändrar inget. RUT-012 finns redan på enheten (från testet ovan).
+    const plan = await withUnit(a.unitId, () => planImport(rows));
+    expect(plan).toMatchObject({ skipped: ["RUT-012"], newAreas: ["miljö"], newTypes: ["Checklista"], noOwner: ["XLS-2"] });
+    expect(plan.rows.map((r) => r.code)).toEqual(["XLS-1", "XLS-2", "XLS-3"]);
+    expect(await withUnit(a.unitId, () => prisma.document.count())).toBe(1);
+
+    const author = await withUnit(a.unitId, () => prisma.user.findFirstOrThrow({ where: { account: { email: lo } } }));
+    expect(await withUnit(a.unitId, () => audited(actor, (db) => saveImport(db, rows, author.id)))).toEqual({ imported: 3, skipped: 1 });
+    const docs = await withUnit(a.unitId, () => prisma.document.findMany({ where: { code: { startsWith: "XLS-" } }, include: { area: true, type: true, versions: true }, orderBy: { code: "asc" } }));
+    expect(docs.map((d) => [d.code, d.area.name, d.type.name, d.ownerId === author.id])).toEqual([["XLS-1", "Kvalitet", "Rutin", true], ["XLS-2", "miljö", "Checklista", false], ["XLS-3", "miljö", "Rutin", true]]);
+    expect(docs[0]!.versions).toHaveLength(1);
+    expect(docs[0]!.versions[0]).toMatchObject({ version: "1", validMonths: 24, createdById: author.id });
+    expect(docs[0]!.versions[0]!.reviewAt.toISOString().slice(0, 10)).toBe("2028-01-15");
+    // Samma fil en gång till: allt finns redan, och inget läggs in dubbelt.
+    expect(await withUnit(a.unitId, () => audited(actor, (db) => saveImport(db, rows, author.id)))).toEqual({ imported: 0, skipped: 4 });
+    expect(await withUnit(a.unitId, () => prisma.documentArea.count({ where: { name: { equals: "miljö", mode: "insensitive" } } }))).toBe(1);
+    // En annan enhet ser inget av det, och där skulle samma fil läsas in från början.
+    expect(await withUnit(b.unitId, () => prisma.document.count({ where: { code: { startsWith: "XLS-" } } }))).toBe(0);
+    expect((await withUnit(b.unitId, () => planImport(rows))).rows).toHaveLength(4);
+    // Varje dokument står i ändringsloggen.
+    expect(await prisma.auditLog.count({ where: { companyId: a.companyId, tableName: "Document", operation: "INSERT", newData: { path: ["code"], string_starts_with: "XLS-" } } })).toBe(3);
   });
 
   it("aktiviteterna i Året hålls isär mellan enheter, och står i ändringsloggen med namn", async () => {

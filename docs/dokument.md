@@ -78,10 +78,15 @@ Sex påhittade dokument i *Lindqvist Mekaniska*: två försenade (RUT-012 med en
 RUT-004), ett som ska granskas om 9 dagar (INS-031) och tre planerade. Datumen räknas från dagen då
 demon återställs, så att lägena alltid ser likadana ut.
 
+## Excel
+
+Den ansvariga kan läsa in en lista över dokument från Excel, och alla kan ta ut registret till Excel.
+Länkarna står vid listan. Se docs/excel.md.
+
 ## Inte med än
 
-Kommer senare i steg 2 (docs/plan.md): läsa in och ta ut Excel, **uppladdning av filer som ett val per
-kund**, och en egen ändringshistorik på dokumentets sida.
+Kommer senare i steg 2 (docs/plan.md): **uppladdning av filer som ett val per kund**, och en egen
+ändringshistorik på dokumentets sida.
 
 ## Tester
 

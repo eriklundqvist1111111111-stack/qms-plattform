@@ -84,6 +84,9 @@ const sv = {
   auditDone: "Markerade {name} som gjord",
   auditDoneRemoved: "Tog bort ur historiken för {name}",
   auditDeleted: "en borttagen aktivitet",
+  exportLink: "Ta ut till Excel",
+  intervalMonthsHeader: "Hur ofta (månader)",
+  lastDoneHeader: "Gjordes senast",
 };
 
 export type YearMessages = typeof sv;
@@ -171,6 +174,9 @@ const en: YearMessages = {
   auditDone: "Marked {name} as done",
   auditDoneRemoved: "Removed from the history of {name}",
   auditDeleted: "a removed activity",
+  exportLink: "Export to Excel",
+  intervalMonthsHeader: "How often (months)",
+  lastDoneHeader: "Last done",
 };
 
 export const messages: Record<Lang, YearMessages> = { sv, en };

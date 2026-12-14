@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { nav, openDemo } from "./helpers";
+import { demoLink, nav, openDemo } from "./helpers";
 
 test("företagets och enhetens namn", async ({ page }) => {
   await openDemo(page);
@@ -37,7 +37,7 @@ test("användarna: roller, och att stänga av och sätta på", async ({ page, br
   // Johan kommer inte in längre.
   const other = await browser.newContext();
   const p2 = await other.newPage();
-  await p2.goto("/demo?role=staff");
+  await p2.goto(demoLink("staff"));
   await expect(p2).toHaveURL(/\/\?demo=missing$/);
   await expect(p2.locator("p[role=alert]")).toHaveText("Demon är inte i ordning just nu. Försök igen om en stund.");
   await other.close();

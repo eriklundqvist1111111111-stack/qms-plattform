@@ -2,6 +2,38 @@
 
 Nyaste överst.
 
+## December 2026 – Excel
+
+- **Förhandsvisning före inläsning.** Kunden ser vad som kommer in och vad som är fel innan något
+  sparas. En lista från verkligheten har alltid någon rad som inte stämmer.
+- **Inläsningen ändrar aldrig något som finns.** Ett ID-nummer som redan finns hoppas över. Att
+  uppdatera från en fil är en annan sak, med större risk, och får vänta tills någon ber om det.
+- **Förlåtande om rubriker, strikt om innehåll.** Många rubriker känns igen (*Dok.nr*, *Rev*,
+  *Ansvarig*), och det som saknas får förval (*Övrigt*, version 1, 12 månader). Men ett datum som inte
+  går att läsa stoppar raden.
+- **Bara den ansvariga läser in,** eftersom inläsningen kan lägga till områden och typer. Alla som får
+  se registret får ta ut det.
+- **Bara `.xlsx`.** Äldre `.xls` och CSV sparas om i Excel. Det håller nere antalet paket och fel.
+- **Ett paket för att läsa (`read-excel-file`), och utmatningen skriver vi själva.** Paketet för att
+  skriva drog in en säkerhetsvarning, och det vi skriver är enkelt. AeroClean använder `exceljs`, som
+  är stort och inte har uppdaterats på länge.
+- **Excel går genom `src/core/excel.ts`,** så att modulerna inte beror på paketet.
+
+## December 2026 – demon är inte öppen för alla
+
+- **Demoknappen är borta från hemsidan.** Den som vill prova anmäler sig med namn, företag och e-post
+  (docs/demo.md). Demofunktionen finns kvar.
+- **Ägaren godkänner först.** Anmälan hamnar i en lista, och ägaren skapar en personlig länk som gäller
+  i 14 dagar och skickar den själv. Ingen ser demon utan att ha blivit insläppt. (Alternativen var att
+  släppa in direkt efter anmälan, eller en enda hemlig länk att dela ut.)
+- **Ägarsidan (`/owner`) öppnas med en nyckel i Vercel** (`OWNER_KEY`), inte med ett konto i appen. Det
+  finns ännu inget sätt att ha ett konto som inte hör till ett företag, och nyckeln räcker för en person.
+  Fler ägare eller mer att göra där kan kräva riktiga konton senare.
+- **Appen skickar ingen e-post än.** Ägarsidan öppnar ett färdigt brev i ägarens eget e-postprogram.
+  När e-post finns (steg 5) kan länken skickas direkt.
+- **Testerna går in med en personlig länk,** som en riktig besökare. Det finns inget läge där demon är
+  öppen, så det som testas är det som körs på nätet.
+
 ## December 2026 – Året
 
 - **Året är en egen modul** (`year`), inte en del av Dokument och rutiner. Ett företag som bara vill ha

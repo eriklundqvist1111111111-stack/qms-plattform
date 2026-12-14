@@ -64,6 +64,11 @@ Fem påhittade aktiviteter i *Lindqvist Mekaniska*: en försenad (Skyddsrond, me
 historiken), en som ska göras om 4 dagar (Kontroll av brandskyddet) och tre planerade. Datumen räknas
 från dagen då demon återställs.
 
+## Excel
+
+Listan går att ta ut till Excel med länken vid listan (docs/excel.md). Att läsa in aktiviteter från
+Excel finns inte än.
+
 ## Inte med än
 
 - Att rätta eller ta bort en rad i historiken (en felaktig rad står kvar; nästa datum går att flytta för

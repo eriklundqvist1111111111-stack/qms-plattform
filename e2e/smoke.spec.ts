@@ -4,8 +4,9 @@ import { nav, openDemo } from "./helpers";
 test("startsidan och demon", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Ordning på kvalitet och arbetsmiljö, i den storlek ni behöver" })).toBeVisible();
-  await page.getByRole("link", { name: "Prova demon" }).click();
-  await expect(page).toHaveURL(/\/overview$/);
+  // Demon öppnas inte från hemsidan: där anmäler man sig (e2e/demo.spec.ts). Testerna har en personlig länk.
+  await expect(page.getByRole("button", { name: "Anmäl mig till demon" })).toBeVisible();
+  await openDemo(page);
   await expect(page.getByText("Det här är en demo med påhittade uppgifter.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Översikt", level: 1 })).toBeVisible();
   // Högst tre saker överst: modulernas brådskande saker först, sedan den försenade åtgärden.
@@ -50,7 +51,7 @@ test("menyn leder till alla delar", async ({ page }) => {
 });
 
 test("sidorna kräver inloggning", async ({ page }) => {
-  for (const path of ["/overview", "/plan", "/settings", "/settings/modules", "/log", "/documents", "/documents/new", "/documents/settings", "/year", "/year/new"]) {
+  for (const path of ["/overview", "/plan", "/settings", "/settings/modules", "/log", "/documents", "/documents/new", "/documents/settings", "/documents/import", "/year", "/year/new"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login$/);
   }

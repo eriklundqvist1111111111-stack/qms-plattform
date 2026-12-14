@@ -42,7 +42,7 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
         {canWrite(user.role) && <Link href="/year/new" className="btn-light">{m.newActivity}</Link>}
       </Hero>
 
-      <nav aria-label={m.show} className="no-print flex flex-wrap gap-2">
+      <nav aria-label={m.show} className="no-print flex flex-wrap items-center gap-2">
         {STATUSES.map((f) => {
           const on = f === status;
           return (
@@ -56,6 +56,7 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
             </Link>
           );
         })}
+        {n.all > 0 && <a href="/year/export" className="btn-text ml-auto text-sm">{m.exportLink}</a>}
       </nav>
 
       <section className="card p-6">

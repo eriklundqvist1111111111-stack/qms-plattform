@@ -18,6 +18,7 @@ export type DocRow = {
   location: string;
   version: string;
   signedAt: string;
+  validMonths: number;
   reviewAt: string;
   obsoleteAt: string | null;
   status: DocStatus;
@@ -52,7 +53,7 @@ export async function registerRows(warnDays: number, m: DocMessages, filter: Reg
       const reviewAt = toIso(v.reviewAt);
       rows.push({
         id: d.id, code: d.code, title: d.title, area: d.area.name, type: d.type.name, owner: d.owner?.name ?? null, location: d.location,
-        version: v.version, signedAt: toIso(v.signedAt), reviewAt, obsoleteAt: v.obsoleteAt ? toIso(v.obsoleteAt) : null,
+        version: v.version, signedAt: toIso(v.signedAt), validMonths: v.validMonths, reviewAt, obsoleteAt: v.obsoleteAt ? toIso(v.obsoleteAt) : null,
         status: docStatus(reviewAt, !!v.obsoleteAt, today, warnDays, m),
       });
     }

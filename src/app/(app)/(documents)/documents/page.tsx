@@ -94,7 +94,7 @@ export default async function DocumentsPage({ searchParams }: Props) {
         <button type="submit" className="btn-secondary">{m.searchButton}</button>
       </form>
 
-      <nav aria-label={m.show} className="no-print flex flex-wrap gap-2">
+      <nav aria-label={m.show} className="no-print flex flex-wrap items-center gap-2">
         {STATUSES.map((f) => {
           const on = f === status;
           return (
@@ -108,6 +108,11 @@ export default async function DocumentsPage({ searchParams }: Props) {
             </Link>
           );
         })}
+        {/* Excel (docs/excel.md): alla får ta ut registret, den ansvariga läser in. */}
+        <span className="ml-auto flex flex-wrap gap-x-5">
+          {isAdmin(user.role) && <Link href="/documents/import" className="btn-text text-sm">{m.importLink}</Link>}
+          {total.all > 0 && <a href="/documents/export" className="btn-text text-sm">{m.exportLink}</a>}
+        </span>
       </nav>
 
       <section className="card p-6">

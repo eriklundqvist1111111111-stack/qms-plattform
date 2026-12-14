@@ -30,6 +30,6 @@ export function audited<T>(actor: Actor, fn: (db: Db) => Promise<T>, timeout = 1
 }
 
 /** En ändring som den inloggade gör på sin enhet: det vanliga fallet i sidornas åtgärder. */
-export function asUser<T>(user: { id: string; name: string; email: string; unitId: string }, fn: (db: Db) => Promise<T>): Promise<T> {
-  return withUnit(user.unitId, () => audited(actorOf(user), fn));
+export function asUser<T>(user: { id: string; name: string; email: string; unitId: string }, fn: (db: Db) => Promise<T>, timeout?: number): Promise<T> {
+  return withUnit(user.unitId, () => audited(actorOf(user), fn, timeout));
 }

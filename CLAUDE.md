@@ -7,7 +7,8 @@ kodbas, i stället för en kopia per bransch.
 Planen: docs/plan.md. Byggklossar, moduler och branschpaket: docs/moduler.md. Beslut: docs/beslut.md.
 Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringsloggen: docs/andringslogg.md.
 Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
-Dokument och rutiner: docs/dokument.md. Året: docs/aret.md.
+Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och ägarsidan: docs/demo.md.
+Excel in och ut: docs/excel.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -41,7 +42,8 @@ Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 - Next.js (App Router), React, TypeScript (strict), Tailwind CSS, Lucide-ikoner.
 - PostgreSQL (Neon) och Prisma. Zod för all indata.
 - Egen inloggning (e-post + lösenord, sessioner i databasen). **Aldrig** inloggning på QR-sidorna.
-- Håll beroendena få: samma paket som förskoleappen, inget komponentbibliotek.
+- Håll beroendena få: samma paket som förskoleappen, inget komponentbibliotek. Excel läses och skrivs
+  bara genom `src/core/excel.ts` (docs/excel.md).
 
 ## Källorna
 
@@ -95,6 +97,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   kundens färg, och statusfärgerna för det som betyder ett läge. Skriv aldrig en färgkod i en sida eller
   komponent (ett test stoppar det). Varje företag kan ha eget utseende; statusfärgerna är desamma för alla.
 - Demoföretagen är påhittade, ett per paket, och återställs vid varje bygge. De skickar aldrig e-post.
+- **Demon är inte öppen för alla** (docs/demo.md). Den öppnas bara med en personlig länk som ägaren har
+  skapat. Lägg aldrig tillbaka en öppen väg in i demon, inte heller för tester.
 - Kontrollera regler, gränsvärden och intervall mot källan (Arbetsmiljöverket, Livsmedelsverket,
   räddningstjänsten, standarden) innan de skrivs in i ett paket. Skriv källan i docs/.
 - Varje ändring dokumenteras i `docs/` och varje beslut i `docs/beslut.md`.
