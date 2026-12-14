@@ -2,6 +2,23 @@
 
 Nyaste överst.
 
+## December 2026 – Excel
+
+- **Förhandsvisning före inläsning.** Kunden ser vad som kommer in och vad som är fel innan något
+  sparas. En lista från verkligheten har alltid någon rad som inte stämmer.
+- **Inläsningen ändrar aldrig något som finns.** Ett ID-nummer som redan finns hoppas över. Att
+  uppdatera från en fil är en annan sak, med större risk, och får vänta tills någon ber om det.
+- **Förlåtande om rubriker, strikt om innehåll.** Många rubriker känns igen (*Dok.nr*, *Rev*,
+  *Ansvarig*), och det som saknas får förval (*Övrigt*, version 1, 12 månader). Men ett datum som inte
+  går att läsa stoppar raden.
+- **Bara den ansvariga läser in,** eftersom inläsningen kan lägga till områden och typer. Alla som får
+  se registret får ta ut det.
+- **Bara `.xlsx`.** Äldre `.xls` och CSV sparas om i Excel. Det håller nere antalet paket och fel.
+- **Ett paket för att läsa (`read-excel-file`), och utmatningen skriver vi själva.** Paketet för att
+  skriva drog in en säkerhetsvarning, och det vi skriver är enkelt. AeroClean använder `exceljs`, som
+  är stort och inte har uppdaterats på länge.
+- **Excel går genom `src/core/excel.ts`,** så att modulerna inte beror på paketet.
+
 ## December 2026 – demon är inte öppen för alla
 
 - **Demoknappen är borta från hemsidan.** Den som vill prova anmäler sig med namn, företag och e-post

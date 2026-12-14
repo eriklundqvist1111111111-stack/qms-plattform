@@ -105,7 +105,12 @@ Hämtas från qms-appen. Steget byggs i delar, en PR per del.
 - **Varningstiden** (30 dagar från början) flyttade till *Inställningar* och gäller nu åtgärderna,
   dokumenten och Året.
 
-**2c – Excel.** Läsa in en Excel-fil med befintliga dokument, och ta ut registret till Excel.
+**2c – Excel (klart december 2026).** Hur det fungerar: docs/excel.md.
+
+- **Läsa in** en Excel-lista med dokument. Appen visar först vad som kommer in och vilka rader som har
+  fel, och inget sparas förrän den ansvariga godkänner.
+- **Ta ut** dokumentregistret och Året till Excel. Det som tas ut går att läsa in igen.
+- En tom **mall** med rätt rubriker.
 
 **2d – Filer och logotyp.**
 

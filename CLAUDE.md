@@ -8,6 +8,7 @@ Planen: docs/plan.md. Byggklossar, moduler och branschpaket: docs/moduler.md. Be
 Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringsloggen: docs/andringslogg.md.
 Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
 Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och ägarsidan: docs/demo.md.
+Excel in och ut: docs/excel.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -41,7 +42,8 @@ Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 - Next.js (App Router), React, TypeScript (strict), Tailwind CSS, Lucide-ikoner.
 - PostgreSQL (Neon) och Prisma. Zod för all indata.
 - Egen inloggning (e-post + lösenord, sessioner i databasen). **Aldrig** inloggning på QR-sidorna.
-- Håll beroendena få: samma paket som förskoleappen, inget komponentbibliotek.
+- Håll beroendena få: samma paket som förskoleappen, inget komponentbibliotek. Excel läses och skrivs
+  bara genom `src/core/excel.ts` (docs/excel.md).
 
 ## Källorna
 

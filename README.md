@@ -12,6 +12,7 @@ inställningar, inte egna appar.
 - Dokument och rutiner: `docs/dokument.md`
 - Året: `docs/aret.md`
 - Demon, anmälan och ägarsidan: `docs/demo.md`
+- Excel in och ut: `docs/excel.md`
 - Köra och testa: `docs/drift.md`
 - Hur projektet arbetar: `CLAUDE.md`
 - Klickbar skiss: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
@@ -19,6 +20,7 @@ inställningar, inte egna appar.
 Steg 1, grunden, är byggt: inloggning, enheter, roller, översikt, handlingsplan, moduler som slås på
 och av, kundens eget utseende och ändringsloggen. Av steg 2 är två moduler byggda: Dokument och
 rutiner (registret, versioner och granskningar) och Året (det som återkommer, med nästa datum och
-historik). Nästa del är Excel in och ut (docs/plan.md, steg 2c).
+historik), och Excel in och ut. Nästa del är uppladdning av filer som val per kund och kundens
+logotyp (docs/plan.md, steg 2d).
 
 Next.js, Prisma och PostgreSQL.

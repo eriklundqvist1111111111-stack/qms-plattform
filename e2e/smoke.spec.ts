@@ -51,7 +51,7 @@ test("menyn leder till alla delar", async ({ page }) => {
 });
 
 test("sidorna kräver inloggning", async ({ page }) => {
-  for (const path of ["/overview", "/plan", "/settings", "/settings/modules", "/log", "/documents", "/documents/new", "/documents/settings", "/year", "/year/new"]) {
+  for (const path of ["/overview", "/plan", "/settings", "/settings/modules", "/log", "/documents", "/documents/new", "/documents/settings", "/documents/import", "/year", "/year/new"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login$/);
   }
