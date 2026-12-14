@@ -55,14 +55,20 @@ Bra att veta om webbläsartesterna:
 
 Som för de andra apparna: ett eget projekt på Vercel och en egen databas hos Neon.
 
-- **Vercel-projektet `qms-plattform`** är skapat och kopplat till repot. Varje merge till `main` lägger
-  ut en ny version. Bygget (`npm run vercel-build`) kör migreringarna, återställer demon och bygger
-  appen. Appen körs i Frankfurt (`fra1`) med Node 22.
+- **Adressen:** https://qms-plattform.vercel.app. Första versionen kom upp den 14 december 2026.
+- **Vercel-projektet `qms-plattform`** är kopplat till repot. Varje merge till `main` lägger ut en ny
+  version. Bygget (`npm run vercel-build`) kör migreringarna, återställer demon och bygger appen.
+  Appen körs i Frankfurt (`fra1`). Node följer `engines` i `package.json` (22 eller nyare; Vercel väljer
+  den nyaste, just nu 26).
 - **Databasen:** Neon i **Frankfurt**, skapad under *Storage* i Vercel-projektet och kopplad till
-  projektet, så att `DATABASE_URL` sätts av sig själv. (Den måste skapas av kontots ägare i Vercel;
-  det går inte att göra härifrån.) Utan databas misslyckas bygget.
-- **`APP_URL`** sätts till sidans riktiga adress när den finns, så att inbjudningslänkarna blir rätt.
-- Adresserna på `vercel.app` kräver just nu inloggning i Vercel (projektets skydd). Det passar medan
-  appen byggs och ändras i projektets inställningar när andra ska kunna prova.
-- Innan riktiga kunder börjar: slå på Neons förhandsgrenar, så att Vercels förhandsversioner inte delar
-  databas med den riktiga sidan.
+  projektet, så att `DATABASE_URL` sätts av sig själv. Den måste skapas av kontots ägare i Vercel; det
+  går inte att göra härifrån. Utan databas misslyckas bygget.
+- **`APP_URL`** sätts till sidans riktiga adress när den har ett eget domännamn, så att
+  inbjudningslänkarna blir rätt. Utan den används adressen i förfrågan.
+- Adresserna på `vercel.app` kan kräva inloggning i Vercel (projektets skydd, *Deployment Protection*).
+  Det passar medan appen byggs och ändras i projektets inställningar när andra ska kunna prova.
+- **Förhandsversionerna delar databas med den riktiga sidan.** En gren med en ny migrering kör den mot
+  samma databas när Vercel bygger grenen. Det gör inget så länge där bara finns demon. Innan riktiga
+  kunder börjar: slå på Neons förhandsgrenar, så att varje förhandsversion får en egen kopia.
+- Det ska bara finnas **ett** Vercel-projekt för repot. Ett andra projekt mot samma repo (utan databas)
+  ger ett rött bygge på varje PR.
