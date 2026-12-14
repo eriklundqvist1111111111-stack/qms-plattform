@@ -8,13 +8,14 @@ test("startsidan och demon", async ({ page }) => {
   await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByText("Det här är en demo med påhittade uppgifter.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Översikt", level: 1 })).toBeVisible();
-  // Högst tre saker överst: den försenade först, märkt Brådskar.
+  // Högst tre saker överst: modulernas brådskande saker först, sedan den försenade åtgärden.
   const todo = page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem");
   await expect(todo).toHaveCount(3);
-  await expect(todo.first()).toContainText("Byt ut den trasiga stegen i lagret");
+  await expect(todo.first()).toContainText("2 dokument är försenade för granskning");
   await expect(todo.first()).toContainText("Brådskar");
-  await expect(todo.first()).toContainText("Försenad, skulle vara klar");
-  await expect(todo.nth(1)).toContainText("Boka årlig service av brandsläckarna");
+  await expect(todo.nth(1)).toContainText("Byt ut den trasiga stegen i lagret");
+  await expect(todo.nth(1)).toContainText("Försenad, skulle vara klar");
+  await expect(todo.nth(2)).toContainText("Boka årlig service av brandsläckarna");
   await expect(page.getByRole("region", { name: "Snart" })).toContainText("Beställ nya skyddsglasögon");
 });
 
@@ -27,8 +28,13 @@ test("menyn leder till alla delar", async ({ page }) => {
   await expect(page.getByText("Inloggad som Anna Ek (Ansvarig).")).toBeVisible();
   await nav(page).getByRole("link", { name: "Översikt" }).click();
   await expect(page).toHaveURL(/\/overview$/);
-  // Från översikten till den försenade åtgärden i handlingsplanen.
-  await page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem").first().getByRole("link").click();
+  // Från översikten till de försenade dokumenten, och till den försenade åtgärden i handlingsplanen.
+  const todo = page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem");
+  await todo.first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/documents\?status=late$/);
+  await expect(page.getByRole("link", { name: /^Försenade \(2\)$/ })).toHaveAttribute("aria-current", "page");
+  await page.goto("/overview");
+  await todo.nth(1).getByRole("link").click();
   await expect(page).toHaveURL(/\/plan\?show=late$/);
   await expect(page.getByRole("link", { name: /^Försenade \(1\)$/ })).toHaveAttribute("aria-current", "page");
   // Logga ut finns under Inställningar på alla skärmar.
@@ -40,7 +46,7 @@ test("menyn leder till alla delar", async ({ page }) => {
 });
 
 test("sidorna kräver inloggning", async ({ page }) => {
-  for (const path of ["/overview", "/plan", "/settings", "/settings/modules", "/log", "/example"]) {
+  for (const path of ["/overview", "/plan", "/settings", "/settings/modules", "/log", "/documents", "/documents/new", "/documents/settings"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login$/);
   }

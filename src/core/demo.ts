@@ -4,7 +4,7 @@
  */
 import type { UserRole } from "@prisma/client";
 import { createCompany } from "./accounts";
-import { audited, type Actor } from "./audit";
+import { audited, type Actor, type Db } from "./audit";
 import { hashPassword } from "./password";
 import { withUnit } from "./scope";
 import { newToken } from "./tokens";
@@ -28,12 +28,19 @@ function days(now: Date, n: number): Date {
   return d;
 }
 
-export async function resetDemo(now = new Date()): Promise<void> {
+export type DemoIds = { unitId: string; companyId: string; people: Record<DemoPerson, string>; now: Date };
+
+/**
+ * Återställer demon. `modules` är modulerna som ska vara påslagna, och `seed` lägger in modulernas egna
+ * exempel i samma ändring (grunden känner inte till modulerna: prisma/seed.ts skickar in dem).
+ */
+export async function resetDemo(opts: { now?: Date; modules?: string[]; seed?: (db: Db, ids: DemoIds) => Promise<void> } = {}): Promise<void> {
+  const now = opts.now ?? new Date();
   // Tar bort den gamla demon. Allt som hör till den försvinner med den, även dess ändringslogg. Demon
   // känns igen på sina inloggningar, så att den hittas även om någon har bytt namn på företaget.
   const emails = Object.values(DEMO_PEOPLE).map((p) => p.email);
   await audited(DEMO_ACTOR, (db) => db.company.deleteMany({ where: { isDemo: true, accounts: { some: { email: { in: emails } } } } }));
-  const { unit } = await createCompany(DEMO_ACTOR, "Lindqvist Mekaniska", "Verkstaden", { isDemo: true, modules: ["example"] });
+  const { unit } = await createCompany(DEMO_ACTOR, "Lindqvist Mekaniska", "Verkstaden", { isDemo: true, modules: opts.modules ?? [] });
   // Ingen kan logga in med lösenord: demon öppnas via /demo.
   const passwordHash = await hashPassword(newToken());
   await withUnit(unit.id, () =>
@@ -58,6 +65,7 @@ export async function resetDemo(now = new Date()): Promise<void> {
       }
       await db.action.create({ data: { title: "Märk upp kemikalieskåpet", responsibleId: id.staff, dueDate: days(now, -8), doneAt: days(now, -6), doneById: id.staff, doneComment: "Nya etiketter på alla hyllor." } });
       await db.action.create({ data: { title: "Laga belysningen vid lastkajen", responsibleId: id.admin, dueDate: days(now, -18), doneAt: days(now, -20), doneById: id.admin } });
+      await opts.seed?.(db, { unitId: unit.id, companyId: unit.companyId, people: id, now });
     }),
   );
 }

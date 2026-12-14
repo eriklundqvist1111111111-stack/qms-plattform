@@ -1,0 +1,138 @@
+/** Det dokumentmodulen hakar in i grunden: översikten, menyn, ändringsloggen, demon och starten. */
+import Link from "next/link";
+import { Chip } from "@/components/app/chip";
+import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
+import { fromIso } from "@/core/dates";
+import { formatDay } from "@/core/format";
+import { fmt, type Lang } from "@/core/i18n";
+import { withUnit } from "@/core/scope";
+import type { ModuleHooks } from "../hooks";
+import { messages } from "./messages";
+import { monthsLabel } from "./rules";
+import { demo, onEnable } from "./setup";
+import { counts, registerRows, warnDaysFor } from "./store";
+
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
+
+/** Meningen och fälten i ändringsloggen för modulens fyra tabeller. */
+function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
+  const m = messages[lang];
+  const o = obj(entry.oldData);
+  const n = obj(entry.newData);
+  const op = entry.operation;
+  const r = op === "DELETE" ? o : n;
+  const ctx = obj(entry.context);
+  const labels = {
+    code: m.code, title: m.docTitle, area: m.area, type: m.type, owner: m.owner, location: m.location, name: m.name,
+    version: m.version, signedAt: m.signedAt, validMonths: m.validFor, reviewAt: m.colReview, obsoleteAt: m.fieldObsoleteAt,
+  };
+  const day = (field: string, v: unknown) => (["signedAt", "reviewAt", "obsoleteAt"].includes(field) && typeof v === "string" ? v.slice(0, 10) : undefined);
+  switch (entry.tableName) {
+    case "DocumentArea":
+    case "DocumentType": {
+      const area = entry.tableName === "DocumentArea";
+      const title =
+        op === "INSERT" ? fmt(area ? m.auditAreaAdded : m.auditTypeAdded, { name: s(r.name) })
+        : op === "DELETE" ? fmt(area ? m.auditAreaRemoved : m.auditTypeRemoved, { name: s(r.name) })
+        : fmt(area ? m.auditAreaRenamed : m.auditTypeRenamed, { from: s(o.name), to: s(n.name) });
+      return { title, labels, hidden: ["name"] };
+    }
+    case "Document": {
+      const title = op === "INSERT" ? fmt(m.auditDocAdded, { code: s(r.code), title: s(r.title) }) : op === "DELETE" ? fmt(m.auditDocRemoved, { code: s(r.code), title: s(r.title) }) : fmt(m.auditDocChanged, { code: s(n.code) });
+      // Område, typ och ägare visas med namn i stället för id.
+      return {
+        title, labels,
+        hidden: ["areaId", "typeId", "ownerId", "updatedAt", ...(op === "UPDATE" ? [] : ["code", "title"])],
+        before: op === "UPDATE" ? { area: ctx.oldArea, type: ctx.oldType, owner: ctx.oldOwner } : { area: ctx.area, type: ctx.type, owner: ctx.owner },
+        after: { area: ctx.area, type: ctx.type, owner: ctx.owner },
+      };
+    }
+    case "DocumentVersion": {
+      const code = s(ctx.documentCode) || m.auditDeletedDoc;
+      const v = s(r.version);
+      const onlyObsolete = op === "UPDATE" && !o.obsoleteAt && !!n.obsoleteAt && o.version === n.version && o.signedAt === n.signedAt && o.validMonths === n.validMonths;
+      const title =
+        op === "INSERT" ? fmt(m.auditVersionAdded, { v, code })
+        : op === "DELETE" ? fmt(m.auditVersionRemoved, { v, code })
+        : fmt(onlyObsolete ? m.auditVersionObsolete : m.auditVersionCorrected, { v, code });
+      return {
+        title, labels,
+        hidden: ["documentId", "createdById", ...(op === "UPDATE" ? [] : ["version"])],
+        show: (field, value) => (field === "validMonths" && typeof value === "number" ? monthsLabel(value, m) : day(field, value)),
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+export const hooks: ModuleHooks = {
+  onEnable,
+
+  /** Försenade granskningar hör hemma överst på översikten. */
+  async todo({ user, lang }) {
+    const m = messages[lang];
+    const rows = await withUnit(user.unitId, async () => registerRows(await warnDaysFor(user.unitId), m, { status: "late" }));
+    const first = rows[0];
+    if (!first) return [];
+    if (rows.length === 1) {
+      return [{ key: `doc-${first.id}`, title: fmt(m.todoOne, { code: first.code, title: first.title }), text: fmt(m.lateDays, { n: -first.status.days }), href: `/documents/${first.id}`, urgent: true }];
+    }
+    return [{ key: "docs-late", title: fmt(m.todoMany, { n: rows.length }), text: `${rows.slice(0, 3).map((r) => r.code).join(", ")}${rows.length > 3 ? " …" : ""}`, href: "/documents?status=late", urgent: true }];
+  },
+
+  async badge({ user, lang }) {
+    const m = messages[lang];
+    const late = await withUnit(user.unitId, async () => counts(await registerRows(await warnDaysFor(user.unitId), m)).late);
+    return late ? { count: late, label: m.badgeLate, hot: true } : null;
+  },
+
+  /** Kommande granskningar: det försenade och det närmaste, högst fem rader. */
+  async section({ user, lang, now }) {
+    const m = messages[lang];
+    const rows = (await withUnit(user.unitId, async () => registerRows(await warnDaysFor(user.unitId), m))).slice(0, 5);
+    return (
+      <section aria-labelledby="docs-upcoming" className="card flex min-w-0 flex-col gap-4 p-6">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="docs-upcoming" className="h2">{m.sectionTitle}</h2>
+          <Link href="/documents" className="text-sm font-semibold text-brand-text underline hover:text-brand-deep">{m.showAll}</Link>
+        </div>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted">{m.sectionEmpty}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse md:min-w-[560px] text-sm leading-5">
+              <thead>
+                <tr className="bg-fade-soft text-left text-brand-deep">
+                  <th className="rounded-l-xl px-2 py-2.5 font-semibold md:px-3">{m.colDocument}</th>
+                  <th className="hidden px-2 py-2.5 font-semibold md:px-3 md:table-cell">{m.colOwner}</th>
+                  <th className="px-2 py-2.5 font-semibold md:px-3">{m.colReview}</th>
+                  <th className="rounded-r-xl px-2 py-2.5 font-semibold md:px-3">{m.colStatus}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-t border-line first:border-t-0">
+                    <td className="px-2 py-3.5 md:px-3">
+                      <Link href={`/documents/${r.id}`} className="block font-semibold hover:underline">{r.title}</Link>
+                      <small className="text-xs text-muted">{fmt(m.versionOf, { code: r.code, v: r.version })}</small>
+                      <small className="block text-xs text-muted md:hidden">{r.owner ?? m.noOwner}</small>
+                    </td>
+                    <td className="hidden px-2 py-3.5 md:px-3 md:table-cell">{r.owner ?? m.noOwner}</td>
+                    <td className="px-2 py-3.5 md:px-3 whitespace-nowrap">{formatDay(fromIso(r.reviewAt), now, lang)}</td>
+                    <td className="px-2 py-3.5 md:px-3"><Chip tone={r.status.tone}>{r.status.label}</Chip></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    );
+  },
+
+  audit,
+
+  demo,
+};

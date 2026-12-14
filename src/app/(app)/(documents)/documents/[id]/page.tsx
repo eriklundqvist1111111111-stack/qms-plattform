@@ -1,0 +1,152 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Chip } from "@/components/app/chip";
+import { Hero } from "@/components/app/hero";
+import { toIso, todayIso } from "@/core/dates";
+import { prisma } from "@/core/db";
+import { fmt } from "@/core/i18n";
+import { getT } from "@/core/i18n/server";
+import { canWrite, isAdmin } from "@/core/roles";
+import { withUnit } from "@/core/scope";
+import { messages } from "@/modules/documents/messages";
+import { docStatus, monthsLabel, nextVersion } from "@/modules/documents/rules";
+import { warnDaysFor } from "@/modules/documents/store";
+import { requireModule } from "@/modules/guard";
+import { DeleteForm, EditDocumentForm, VersionForm } from "../forms";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: messages[(await getT()).lang].title };
+}
+
+/** Ett dokument: uppgifterna, den gällande versionen och historiken. */
+export default async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireModule("documents");
+  const { m: core } = await getT();
+  const m = messages[user.lang];
+  const { id } = await params;
+  const today = todayIso();
+  const data = await withUnit(user.unitId, async () => {
+    const doc = await prisma.document.findFirst({
+      where: { id },
+      include: { area: true, type: true, owner: { select: { name: true } }, versions: { orderBy: [{ signedAt: "desc" }, { createdAt: "desc" }], include: { createdBy: { select: { name: true } } } } },
+    });
+    if (!doc) return null;
+    return {
+      doc,
+      warnDays: await warnDaysFor(user.unitId),
+      areas: await prisma.documentArea.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      types: await prisma.documentType.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      people: await prisma.user.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    };
+  });
+  if (!data) notFound();
+  const { doc, warnDays, areas, types, people } = data;
+  const current = doc.versions.find((v) => !v.obsoleteAt);
+  const status = current ? docStatus(toIso(current.reviewAt), false, today, warnDays, m) : null;
+  const write = canWrite(user.role);
+  const c = { save: core.common.save, cancel: core.common.cancel, add: core.common.add, remove: core.common.remove, saved: core.settings.saved };
+  const facts: [string, string][] = [
+    [m.code, doc.code],
+    [m.area, doc.area.name],
+    [m.type, doc.type.name],
+    [m.owner, doc.owner?.name ?? m.noOwner],
+    [m.location, doc.location || "–"],
+  ];
+  const summary = current && status ? `${fmt(m.versionOf, { code: doc.code, v: current.version })} · ${fmt(m.reviewOn, { date: toIso(current.reviewAt) })}` : doc.code;
+
+  return (
+    <>
+      <Hero eyebrow={m.eyebrow} title={doc.title} summary={summary}>
+        <Link href="/documents" className="btn-on-fade">{m.back}</Link>
+      </Hero>
+
+      <div className="flex flex-wrap items-start gap-6">
+        <section aria-labelledby="doc-details" className="card flex min-w-0 flex-[999_1_420px] flex-col gap-4 p-6">
+          <h2 id="doc-details" className="h2">{m.details}</h2>
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+            {facts.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="min-w-0 font-medium break-words">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {write && (
+            <details className="no-print rounded-2xl bg-surface-2 px-4">
+              <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.edit}</summary>
+              <div className="pb-4">
+                <EditDocumentForm m={m} c={c} id={doc.id} areas={areas} types={types} people={people} doc={{ code: doc.code, title: doc.title, areaId: doc.areaId, typeId: doc.typeId, ownerId: doc.ownerId, location: doc.location }} />
+              </div>
+            </details>
+          )}
+        </section>
+
+        {current && status && (
+          <section aria-labelledby="doc-current" className="bg-soft-card flex min-w-0 flex-[1_1_280px] flex-col gap-3 rounded-2xl p-6">
+            <h2 id="doc-current" className="h2 text-brand-deep">{m.currentVersion}</h2>
+            <p className="text-[40px] leading-[44px] font-bold text-brand-deep">{current.version}</p>
+            <div><Chip tone={status.tone}>{status.label}</Chip></div>
+            <p className="text-sm text-muted">
+              {status.kind === "late" ? fmt(m.lateDays, { n: -status.days }) : fmt(m.daysLeft, { n: status.days })} · {fmt(m.reviewOn, { date: toIso(current.reviewAt) })}
+            </p>
+            <p className="text-sm text-muted">{m.signedAt} {toIso(current.signedAt)} · {m.validFor.toLowerCase()} {monthsLabel(current.validMonths, m)}</p>
+          </section>
+        )}
+      </div>
+
+      {write && current && (
+        <section className="no-print card flex flex-col p-6">
+          <details>
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {m.registerVersion}</summary>
+            <VersionForm m={m} c={c} id={doc.id} mode="add" defaults={{ version: nextVersion(current.version), signedAt: today, validMonths: current.validMonths }} />
+          </details>
+          <details className="border-t border-line">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.correct}</summary>
+            <VersionForm m={m} c={c} id={doc.id} mode="correct" defaults={{ version: current.version, signedAt: toIso(current.signedAt), validMonths: current.validMonths }} />
+          </details>
+        </section>
+      )}
+
+      <section aria-labelledby="doc-history" className="card flex flex-col gap-4 p-6">
+        <h2 id="doc-history" className="h2">{m.history}</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] border-collapse text-sm leading-5">
+            <thead>
+              <tr className="bg-fade-soft text-left text-brand-deep">
+                <th className="rounded-l-xl px-3 py-2.5 font-semibold">{m.version}</th>
+                <th className="px-3 py-2.5 font-semibold">{m.signedAt}</th>
+                <th className="px-3 py-2.5 font-semibold">{m.validFor}</th>
+                <th className="px-3 py-2.5 font-semibold">{m.colReview}</th>
+                <th className="rounded-r-xl px-3 py-2.5 font-semibold">{m.colStatus}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.versions.map((v) => {
+                const s = docStatus(toIso(v.reviewAt), !!v.obsoleteAt, today, warnDays, m);
+                return (
+                  <tr key={v.id} className="border-t border-line first:border-t-0">
+                    <td className="px-3 py-3 font-semibold">{v.version}</td>
+                    <td className="id px-3 py-3">{toIso(v.signedAt)}</td>
+                    <td className="px-3 py-3">{monthsLabel(v.validMonths, m)}</td>
+                    <td className="id px-3 py-3">{v.obsoleteAt ? fmt(m.obsoleteSince, { date: toIso(v.obsoleteAt) }) : toIso(v.reviewAt)}</td>
+                    <td className="px-3 py-3"><Chip tone={s.tone}>{s.label}</Chip></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {isAdmin(user.role) && (
+        <section className="no-print card p-6">
+          <details>
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-danger">{m.remove}</summary>
+            <DeleteForm m={m} id={doc.id} code={doc.code} />
+          </details>
+        </section>
+      )}
+    </>
+  );
+}

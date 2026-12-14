@@ -27,13 +27,27 @@ export type AuditWords = {
   onOff: { on: string; off: string };
   /** Modulens namn för en nyckel (registret ligger utanför grunden). */
   moduleName: (key: string) => string;
+  /** Modulernas egna tabeller: meningen, fältens namn och hur ett värde visas. Null = inte modulens tabell. */
+  describeModule?: (entry: AuditEntry) => ModuleAudit | null;
+};
+
+export type ModuleAudit = {
+  title: string;
+  labels: Record<string, string>;
+  /** Fält som inte visas (utöver grundens). */
+  hidden?: string[];
+  /** Värden att lägga till eller byta ut före och efter, t.ex. ett namn i stället för ett id. */
+  before?: Record<string, unknown>;
+  after?: Record<string, unknown>;
+  /** Hur ett visst fält visas. Annars visas det som i grunden. */
+  show?: (field: string, value: unknown) => string | undefined;
 };
 
 /** Fält som inte visas: id:n och tekniska tidsstämplar. Ansvarig visas med namn (från context). */
 const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey"]);
 
 /** Ordningen fälten visas i. Övriga kommer sist. */
-const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
+const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
 
 /** Det som redan står i meningen visas inte en gång till när något läggs till eller tas bort. */
 const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], Action: ["title"] };
@@ -74,8 +88,9 @@ export function show(field: string, v: unknown, w: AuditWords): string {
 
 /** Fälten som ändrades (eller alla fält, när något lades till eller togs bort). */
 export function changes(entry: AuditEntry, w: AuditWords): Change[] {
-  const before = obj(entry.oldData);
-  const after = obj(entry.newData);
+  const mod = w.describeModule?.(entry) ?? null;
+  const before = { ...obj(entry.oldData), ...(entry.operation === "INSERT" ? {} : mod?.before) };
+  const after = { ...obj(entry.newData), ...(entry.operation === "DELETE" ? {} : mod?.after) };
   const ctx = obj(entry.context);
   const op = entry.operation;
   // Företagets utseende sparas som en uppsättning: visa varje val för sig.
@@ -93,25 +108,29 @@ export function changes(entry: AuditEntry, w: AuditWords): Change[] {
     if (op !== "DELETE") after.responsible = ctx.responsible;
   }
   const rank = (k: string) => (ORDER.indexOf(k) + 1 || ORDER.length + 1);
-  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => !HIDDEN.has(k)).sort((a, b) => rank(a) - rank(b));
+  const hidden = new Set([...HIDDEN, ...(mod?.hidden ?? [])]);
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => !hidden.has(k)).sort((a, b) => rank(a) - rank(b));
+  const display = (k: string, v: unknown) => mod?.show?.(k, v) ?? show(k, v, w);
   const inTitle = op === "UPDATE" ? [] : (IN_TITLE[entry.tableName] ?? []);
   const out: Change[] = [];
   for (const k of keys) {
     if (inTitle.includes(k)) continue;
     if (op === "INSERT" && k in DEFAULTS && after[k] === DEFAULTS[k]) continue;
-    const from = show(k, before[k], w);
-    const to = show(k, after[k], w);
+    const from = display(k, before[k]);
+    const to = display(k, after[k]);
     if (op === "UPDATE" && from === to) continue;
     // Något nytt eller borttaget: tomma fält visas inte.
     if (op === "INSERT" && (to === NONE || (k === "modules" && to === w.m.valueNone))) continue;
     if (op === "DELETE" && (from === NONE || (k === "modules" && from === w.m.valueNone))) continue;
-    out.push({ field: label(k, w.m), from: op === "INSERT" ? "" : from, to: op === "DELETE" ? "" : to });
+    out.push({ field: mod?.labels[k] ?? label(k, w.m), from: op === "INSERT" ? "" : from, to: op === "DELETE" ? "" : to });
   }
   return out;
 }
 
 /** En mening om vad som hände. */
 export function title(entry: AuditEntry, w: AuditWords): string {
+  const mod = w.describeModule?.(entry);
+  if (mod) return mod.title;
   const o = obj(entry.oldData);
   const n = obj(entry.newData);
   const op = entry.operation;

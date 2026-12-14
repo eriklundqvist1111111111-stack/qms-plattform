@@ -27,12 +27,15 @@ test("företagets språk gäller hela appen", async ({ page }) => {
     await expect(page.getByText("Logged in as Anna Ek (Manager).")).toBeVisible();
     await nav(page, "Menu").getByRole("link", { name: "Overview" }).click();
     const todo = page.getByRole("region", { name: "Do this first" }).getByRole("listitem");
+    await expect(todo.first()).toContainText("2 documents are overdue for review");
     await expect(todo.first()).toContainText("Urgent");
-    await expect(todo.first()).toContainText("Overdue, was due");
+    await expect(todo.nth(1)).toContainText("Overdue, was due");
     await nav(page, "Menu").getByRole("link", { name: "Action plan" }).click();
     await expect(page.getByRole("link", { name: /^Overdue \(1\)$/ })).toBeVisible();
-    await nav(page, "Menu").getByRole("link", { name: "Example" }).click();
-    await expect(page.getByRole("heading", { name: "Example module", level: 1 })).toBeVisible();
+    await nav(page, "Menu").getByRole("link", { name: "Documents" }).click();
+    await expect(page.getByRole("heading", { name: "Documents", level: 1 })).toBeVisible();
+    await expect(page.getByText("6 documents in the register. 2 are overdue for review and 1 are due for review within 30 days.")).toBeVisible();
+    await expect(page.getByRole("main").locator("tbody tr").first()).toContainText("Overdue");
     await page.goto("/log");
     await expect(page.getByText("Changed the company settings").first()).toBeVisible();
     await expect(page.getByRole("main").getByRole("listitem").first()).toContainText("Language");

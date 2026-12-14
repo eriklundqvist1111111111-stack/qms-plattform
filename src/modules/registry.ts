@@ -1,8 +1,9 @@
 /**
  * Alla moduler, i den ordning de står i menyn och på sidan Moduler (docs/moduler.md). En ny modul läggs
- * till här. Grunden (src/core) importerar aldrig härifrån: sidorna skickar listan till grundens regler.
+ * till här, och dess krokar i hook-registry.ts. Grunden (src/core) importerar aldrig härifrån: sidorna
+ * skickar listan till grundens regler.
  */
 import type { ModuleDef } from "@/core/modules";
-import { example } from "./example/module";
+import { documents } from "./documents/module";
 
-export const MODULES: ModuleDef[] = [example];
+export const MODULES: ModuleDef[] = [documents];

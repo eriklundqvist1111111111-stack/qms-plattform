@@ -16,7 +16,8 @@ test("läsaren ser allt men kan inte ändra något", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Företaget" })).toHaveCount(0);
   await page.getByRole("link", { name: "Öppna ändringsloggen" }).click();
   await expect(page.getByRole("heading", { name: "Ändringslogg", level: 1 })).toBeVisible();
-  await expect(page.getByText("Skapade företaget Lindqvist Mekaniska")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("listitem").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Kontrollera loggen" })).toBeVisible();
 });
 
 test("personalen arbetar med handlingsplanen men sköter inte inställningarna", async ({ page }) => {

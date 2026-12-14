@@ -63,8 +63,8 @@ qms-appen (ändringsloggen).
 - **Ändringsloggen** (`/log`) som databasen skriver själv och som inte går att ändra, på alla tabeller
   från början, med knappen *Kontrollera loggen*.
 - **Modulerna:** sidan *Moduler* under inställningarna, där den ansvariga slår på och av. Menyn visar
-  bara det som är på, och en avstängd moduls sidor finns inte. Än finns bara en **exempelmodul**, och bara
-  i demon: den visar och testar hur det fungerar tills den första riktiga modulen är byggd.
+  bara det som är på, och en avstängd moduls sidor finns inte. (Exempelmodulen som visade hur det
+  fungerar togs bort när den första riktiga modulen kom i steg 2.)
 - **Översikten** (`/overview`, *Gör det här först*, högst tre saker, och *Snart*) och **handlingsplanen**
   (`/plan`: öppna, mina, försenade, klara).
 - **Inställningar** (`/settings`): företagets och enhetens namn, språket, användarna och det egna kontot.
@@ -83,17 +83,31 @@ Kunden märker: det går att logga in, lägga till åtgärder och bjuda in en ko
 
 ### Steg 2 – Dokument och rutiner, och Året
 
-Hämtas från qms-appen.
+Hämtas från qms-appen. Steget byggs i delar, en PR per del.
 
-- **Dokumentregistret:** ID, titel, område, typ, version, signerat datum och datum för översyn. En ny
-  version gör den förra ogiltig men tar aldrig bort den.
-- **Året:** återkommande aktiviteter (skyddsrond, internrevision, ledningens genomgång) med intervall
-  och nästa datum.
-- Översikten visar det som är försenat och det som ska ses över inom varningstiden.
-- Läsa in en Excel-fil med befintliga dokument, och export till Excel.
+**2a – Dokumentregistret (klart december 2026).** Hur det fungerar: docs/dokument.md.
+
+- **Registret:** ID, titel, område, typ, ägare, var filen finns, version, signerat datum och datum för
+  granskning. En ny version gör den förra ersatt men tar aldrig bort den.
+- **Översikten** visar försenade granskningar överst och de fem närmaste under *Kommande granskningar*.
+  Menyn visar hur många som brådskar, och sökfältet i menyn söker bland dokumenten.
+- **Företagets egna områden och typer,** och varningstiden (30 dagar från början).
+- **Modulernas krokar** i grunden: en modul kan lägga saker överst på översikten, visa en egen del där,
+  en siffra i menyn, egna meningar i ändringsloggen och egna exempel i demon (docs/moduler.md).
+
+**2b – Året.** Återkommande aktiviteter (skyddsrond, internrevision, ledningens genomgång) med intervall
+och nästa datum, på samma sätt på översikten.
+
+**2c – Excel.** Läsa in en Excel-fil med befintliga dokument, och ta ut registret till Excel.
+
+**2d – Filer och logotyp.**
+
+- **Uppladdning av filer som ett val per kund,** avstängt från början. De flesta kunder med känsliga
+  uppgifter behåller filerna själva, och då står bara platsen i registret. Kunden som vill kan ladda
+  upp filen till versionen. Var filerna då ska lagras bestäms innan det byggs (docs/beslut.md).
 - Kundens egen logotyp. (Kundens färger finns sedan steg 1, docs/utseende.md.)
 
-Kunden märker: labbet kan lämna sin Excel-fil. **Efter det här steget kan den första kunden flytta in.**
+Kunden märker: en Excel-fil med dokument går att lämna. **Efter det här steget kan en första kund flytta in.**
 
 ### Steg 3 – Avvikelser och rapporter
 
@@ -202,8 +216,9 @@ Hämtas från förskoleappen (flera förskolor). Behörighet per roll och modul 
 ## De gamla apparna
 
 Förskoleappen, kök-appen, qms-appen och avvikelse-appen lever kvar som de är tills deras paket finns
-här och kunderna har flyttat. Inget ändras i dem för den här appens skull. AeroClean är Sodexos eget
-system och berörs inte alls.
+här och kunderna har flyttat. Inget ändras i dem för den här appens skull. **Labbet behåller qms-appen
+tills vidare** medan den här appen byggs (bestämt december 2026). AeroClean är Sodexos eget system och
+berörs inte alls.
 
 ## Pris (förslag, inte bestämt)
 
@@ -216,9 +231,10 @@ system och berörs inte alls.
 ## Frågor att bestämma
 
 1. **Namnet** på appen (repot heter `qms-plattform` tills vidare).
-2. **Första kunden:** ska labbet (qms-appens kund) flytta in efter steg 2, eller prova bredvid först?
+2. ~~**Första kunden:**~~ Bestämt: labbet behåller qms-appen tills vidare. Vem som flyttar in först
+   bestäms senare.
 3. **Andra paketet:** Kök (finns färdigt att hämta) eller verkstaden mot ISO 9001 (nytt, men närmast
    det Gemini beskrev)? Planen ovan bygger verkstadens moduler först och hämtar Kök i steg 10.
-4. **Dokumenten:** räcker registret (filerna ligger kvar hos kunden, som i qms-appen), eller ska texten
-   och filerna in i appen tidigt?
+4. ~~**Dokumenten:**~~ Bestämt: registret är grunden och filerna ligger kvar hos kunden. Uppladdning
+   blir ett val per kund (steg 2d).
 5. **Moduler per företag eller per enhet?** Planen börjar med per företag och tar ställning i steg 12.

@@ -10,6 +10,10 @@ import { MESSAGES } from "../i18n";
 import { createInvitation, findInvitation } from "../invitations";
 import { ScopeError, unscoped, withUnit } from "../scope";
 import { themeOf } from "../theme";
+import { seedModuleDemos } from "../../modules/demo";
+import { hooks } from "../../modules/documents/hooks";
+import { messages } from "../../modules/documents/messages";
+import { counts, registerRows } from "../../modules/documents/store";
 
 // Spärren mellan enheter och företag, mot en riktig databas. Körs med `npm run test:db`.
 const actor: Actor = { id: null, name: "Test", email: null };
@@ -135,12 +139,13 @@ describe("ändringsloggen per enhet", () => {
 });
 
 describe("demon", () => {
-  it("återställs utan att röra andra företag, och börjar med en hel logg", async () => {
-    await resetDemo();
+  it("återställs utan att röra andra företag, med modulernas exempel", async () => {
+    const reset = () => resetDemo({ modules: ["documents"], seed: seedModuleDemos });
+    await reset();
     const first = await prisma.company.findFirstOrThrow({ where: { name: "Lindqvist Mekaniska", isDemo: true }, include: { units: true } });
     const unitId = first.units[0]!.id;
     await withUnit(unitId, () => audited(actor, (db) => db.action.create({ data: { title: "Ska försvinna" } })));
-    await resetDemo();
+    await reset();
     const again = await prisma.company.findMany({ where: { name: "Lindqvist Mekaniska", isDemo: true }, include: { units: true } });
     expect(again).toHaveLength(1);
     expect(again[0]!.id).not.toBe(first.id);
@@ -148,10 +153,38 @@ describe("demon", () => {
     expect(await withUnit(newUnit, () => prisma.action.count())).toBe(8);
     expect(await withUnit(newUnit, () => prisma.action.count({ where: { title: "Ska försvinna" } }))).toBe(0);
     expect(await withUnit(newUnit, () => prisma.user.count())).toBe(4);
-    expect(again[0]!.modules).toEqual(["example"]);
+    expect(again[0]!.modules).toEqual(["documents"]);
+    // Dokumenten: sex stycken, ett med en ersatt version, och två försenade för granskning.
+    expect(await withUnit(newUnit, () => prisma.document.count())).toBe(6);
+    expect(await withUnit(newUnit, () => prisma.documentVersion.count())).toBe(7);
+    const rows = await withUnit(newUnit, () => registerRows(30, messages.sv));
+    expect(counts(rows)).toEqual({ all: 6, late: 2, soon: 1, planned: 3 });
+    expect(rows.map((r) => r.code).slice(0, 3)).toEqual(["RUT-012", "RUT-004", "INS-031"]);
     // Den gamla demons logg är borta, och testföretagen finns kvar.
     expect(await prisma.auditLog.count({ where: { companyId: first.id } })).toBe(0);
     expect(await prisma.company.count({ where: { id: { in: [a.companyId, b.companyId] } } })).toBe(2);
+  });
+
+  it("dokumenten hålls isär mellan enheter, som allt annat", async () => {
+    const demo = await prisma.company.findFirstOrThrow({ where: { name: "Lindqvist Mekaniska", isDemo: true }, include: { units: true } });
+    expect(await withUnit(a.unitId, () => prisma.document.count())).toBe(0);
+    expect(await withUnit(a.unitId, () => registerRows(30, messages.sv))).toEqual([]);
+    const other = (await withUnit(demo.units[0]!.id, () => prisma.document.findFirstOrThrow())).id;
+    expect(await withUnit(a.unitId, () => prisma.document.findFirst({ where: { id: other } }))).toBeNull();
+    // Samma ID-nummer får finnas på två enheter, men inte två gånger på samma.
+    const make = (unitId: string) =>
+      withUnit(unitId, () =>
+        audited(actor, async (db) => {
+          await hooks.onEnable!(db, "sv");
+          const area = await db.documentArea.findFirstOrThrow();
+          const type = await db.documentType.findFirstOrThrow();
+          return db.document.create({ data: { code: "RUT-012", title: "Egen", areaId: area.id, typeId: type.id } });
+        }),
+      );
+    await make(a.unitId);
+    await expect(make(a.unitId)).rejects.toThrow();
+    await make(a2);
+    expect(await withUnit(a.unitId, () => prisma.documentType.count())).toBe(5);
   });
 });
 

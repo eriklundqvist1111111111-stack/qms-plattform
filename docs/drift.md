@@ -53,7 +53,16 @@ Bra att veta om webbläsartesterna:
 
 ## Ut på nätet
 
-Inte gjort än. Upplägget blir som för de andra apparna: ett eget projekt på Vercel och en egen databas
-hos Neon. Bygget (`npm run vercel-build`) kör migreringarna, återställer demon och bygger appen.
-Innan riktiga kunder börjar: slå på Neons förhandsgrenar, så att Vercels förhandsversioner inte delar
-databas med den riktiga sidan.
+Som för de andra apparna: ett eget projekt på Vercel och en egen databas hos Neon.
+
+- **Vercel-projektet `qms-plattform`** är skapat och kopplat till repot. Varje merge till `main` lägger
+  ut en ny version. Bygget (`npm run vercel-build`) kör migreringarna, återställer demon och bygger
+  appen. Appen körs i Frankfurt (`fra1`) med Node 22.
+- **Databasen:** Neon i **Frankfurt**, skapad under *Storage* i Vercel-projektet och kopplad till
+  projektet, så att `DATABASE_URL` sätts av sig själv. (Den måste skapas av kontots ägare i Vercel;
+  det går inte att göra härifrån.) Utan databas misslyckas bygget.
+- **`APP_URL`** sätts till sidans riktiga adress när den finns, så att inbjudningslänkarna blir rätt.
+- Adresserna på `vercel.app` kräver just nu inloggning i Vercel (projektets skydd). Det passar medan
+  appen byggs och ändras i projektets inställningar när andra ska kunna prova.
+- Innan riktiga kunder börjar: slå på Neons förhandsgrenar, så att Vercels förhandsversioner inte delar
+  databas med den riktiga sidan.

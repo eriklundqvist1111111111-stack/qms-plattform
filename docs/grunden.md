@@ -58,12 +58,15 @@ eget företag och egen enhet.
 
 `/overview`: **Gör det här först**, högst tre saker.
 
-1. Det modulerna vill ha överst (kommer med de första modulerna).
+1. Det modulerna vill ha överst (kroken `todo`, docs/moduler.md), t.ex. försenade granskningar av dokument.
 2. Försenade åtgärder, märkta *Brådskar*. Flera försenade samlas på en rad.
 3. Resten efter vikt och sedan datum.
 
-Under det **Snart**: det som ska vara klart inom 30 dagar och inte redan står överst.
-Reglerna är rena funktioner i `src/core/overview.ts`.
+Under det **Snart**: det som ska vara klart inom 30 dagar och inte redan står överst. Sist kommer
+modulernas egna delar (kroken `section`), t.ex. *Kommande granskningar*.
+Reglerna är rena funktioner i `src/core/overview.ts`. Datum utan klockslag (granskas senast, signerad)
+räknas med `src/core/dates.ts`, som också säger om något är försenat, snart eller planerat utifrån
+enhetens varningstid (`Unit.warnDays`).
 
 ## Handlingsplanen
 
@@ -85,11 +88,13 @@ test kontrollerar att platshållarna (`{name}`) är desamma. En modul har sina t
 
 Designsystemet Skyld app workshop: en glasmeny till vänster (överst på smal skärm), ett rubrikfält med
 toning överst på varje sida, och statusfärger som alltid står med ett ord. Varje företag kan ha sina egna
-färger och sitt eget typsnitt med samma layout: docs/utseende.md. Kundens logotyp kommer i steg 2.
+färger och sitt eget typsnitt med samma layout: docs/utseende.md. Kundens logotyp kommer i steg 2d.
+Menyn har ett sökfält när en påslagen modul har något att söka i.
 
 ## Demon
 
 Demoföretaget *Lindqvist Mekaniska* är påhittat och återställs vid varje bygge (`prisma/seed.ts`). Det
-har en enhet, fyra personer (en per roll), åtta åtgärder och exempelmodulen påslagen. Knappen *Prova
+har en enhet, fyra personer (en per roll), åtta åtgärder och alla moduler påslagna, med modulernas egna
+exempel (`src/modules/demo.ts`), t.ex. sex dokument. Knappen *Prova
 demon* loggar in som Anna Ek (ansvarig). Med `/demo?role=staff`, `safety` eller `reader` öppnas demon
 som en annan roll. I demon går det inte att bjuda in någon.

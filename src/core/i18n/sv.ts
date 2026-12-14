@@ -69,6 +69,7 @@ export const sv = {
     badgeLate: "försenade",
     demoBanner: "Det här är en demo med påhittade uppgifter. Det du ändrar försvinner när demon återställs.",
     readerBanner: "Du har läsbehörighet: du ser allt men kan inte ändra något.",
+    search: "Sök",
   },
   roles: {
     ADMIN: "Ansvarig",
@@ -258,6 +259,7 @@ export const sv = {
     fieldName: "Namn",
     fieldLanguage: "Språk",
     fieldModules: "Moduler",
+    fieldWarnDays: "Varna dagar i förväg",
     fieldThemeBrand: "Huvudfärg",
     fieldThemeFrom: "Toningens början",
     fieldThemeTo: "Toningens slut",

@@ -9,6 +9,7 @@ import { getT } from "@/core/i18n/server";
 import { loadOverview } from "@/core/overview-store";
 import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
+import { activeHooks } from "@/modules/hook-registry";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.overview.title };
@@ -20,7 +21,12 @@ export default async function OverviewPage() {
   const { m, lang } = await getT();
   const o = m.overview;
   const now = new Date();
-  const { todo, soon, summary } = await withUnit(user.unitId, () => loadOverview(o, lang, now));
+  // Modulerna som är på lägger sina brådskande saker överst, och visar sin egen del under.
+  const ctx = { user, lang, now };
+  const active = activeHooks(user);
+  const first = (await Promise.all(active.map((a) => a.hooks.todo?.(ctx) ?? []))).flat();
+  const sections = await Promise.all(active.map(async (a) => ({ key: a.key, node: await a.hooks.section?.(ctx) })));
+  const { todo, soon, summary } = await withUnit(user.unitId, () => loadOverview(o, lang, now, first));
   return (
     <>
       <Hero eyebrow={formatToday(now, lang)} title={o.title} summary={summary}>
@@ -85,6 +91,8 @@ export default async function OverviewPage() {
           )}
         </section>
       </div>
+
+      {sections.map((s) => s.node && <div key={s.key}>{s.node}</div>)}
     </>
   );
 }
