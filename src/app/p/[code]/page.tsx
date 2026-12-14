@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { MESSAGES } from "@/core/i18n";
-import { placeLinks } from "@/core/modules";
 import { placeByCode } from "@/core/place-store";
 import { themeStyle } from "@/core/theme";
-import { MODULES } from "@/modules/registry";
+import { placeLinksFor } from "@/modules/hook-registry";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -17,7 +16,7 @@ export const metadata: Metadata = { robots: { index: false } };
 export default async function PlacePage({ params }: { params: Promise<{ code: string }> }) {
   const place = await placeByCode((await params).code);
   if (!place) notFound();
-  const links = placeLinks(MODULES, place.company, place.code, place.lang);
+  const links = await placeLinksFor(place, place.lang);
   if (links.length === 1) redirect(links[0]!.href);
   const m = MESSAGES[place.lang];
   return (

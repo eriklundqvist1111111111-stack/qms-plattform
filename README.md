@@ -15,6 +15,7 @@ inställningar, inte egna appar.
 - Excel in och ut: `docs/excel.md`
 - Platser och QR-koder: `docs/platser.md`
 - Avvikelser och rapporter: `docs/avvikelser.md`
+- Kontroller och ronder: `docs/kontroller.md`
 - Köra och testa: `docs/drift.md`
 - Hur projektet arbetar: `CLAUDE.md`
 - Klickbar skiss: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
@@ -22,6 +23,7 @@ inställningar, inte egna appar.
 Byggt hittills: grunden (inloggning, enheter, roller, översikt, handlingsplan, moduler som slås på och
 av, kundens eget utseende och logotyp, ändringsloggen), Dokument och rutiner med Excel in och ut, Året,
 och Avvikelser och rapporter via QR-kod (även utan täckning), med kundreklamation och länk till den som
-åtgärdar. Nästa del är Kontroller och ronder (docs/plan.md, steg 4).
+åtgärdar, och Kontroller och ronder med checklistor i mobilen. Nästa del är påminnelser med e-post
+(docs/plan.md, steg 5).
 
 Next.js, Prisma och PostgreSQL.

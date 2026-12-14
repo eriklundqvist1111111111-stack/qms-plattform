@@ -64,6 +64,12 @@ Fem påhittade aktiviteter i *Lindqvist Mekaniska*: en försenad (Skyddsrond, me
 historiken), en som ska göras om 4 dagar (Kontroll av brandskyddet) och tre planerade. Datumen räknas
 från dagen då demon återställs.
 
+## Kontrollerna i Året
+
+Är *Kontroller och ronder* på visas checklistorna under årets egna aktiviteter, med nästa datum och
+läge, så att allt som återkommer går att se på ett ställe (docs/kontroller.md). De räknas inte in i
+årets antal, och sköts på sin egen sida.
+
 ## Excel
 
 Listan går att ta ut till Excel med länken vid listan (docs/excel.md). Att läsa in aktiviteter från

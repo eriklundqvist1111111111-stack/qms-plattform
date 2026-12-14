@@ -37,7 +37,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Dokument och rutiner | Gällande version, granskning, historik (docs/dokument.md) | Dokument, Årshjul | qms-app | 2a, klar |
 | Året | Skyddsrond, internrevision, ledningens genomgång med nästa datum och historik (docs/aret.md) | Årshjul | qms-app, forskola-app | 2b, klar |
 | Avvikelser och rapporter | QR-rapport, steg till klart (docs/avvikelser.md), kundreklamation | Rapport, Åtgärd | forskola-app, avvikelse-app | 3a klar |
-| Kontroller och ronder | Checklistor i mobilen, protokoll | Kontroll, Åtgärd, Årshjul | forskola-app, kok-app | 4 |
+| Kontroller och ronder | Checklistor i mobilen, protokoll (docs/kontroller.md) | Kontroll, Åtgärd, Årshjul | forskola-app, kok-app | 4, klar |
 | Risker | Riskbedömning, hög risk kräver åtgärd | Frågelista, Åtgärd | forskola-app, avvikelse-app | 7 |
 | Arbetsmiljö | Policy, uppgiftsfördelning, årlig uppföljning | Dokument, Frågelista | forskola-app, kok-app | 7 |
 | Brandskydd | Månadskontroll, övningar, ansvar | Kontroll, Årshjul | forskola-app, kok-app | 7 |
@@ -96,7 +96,16 @@ Exemplen är från Dokument och rutiner. Året använder samma krokar utom `onEn
 | `demo` | Modulens exempel i demoföretaget | Sex dokument |
 
 En modul som har något att göra på en plats, utan inloggning, säger det med `place` i `module.ts`
-(docs/platser.md). Platsens QR-kod leder då dit.
+(docs/platser.md). Platsens QR-kod leder då dit. Med kroken `placeAvailable` säger modulen om det finns
+något att göra på just den platsen (kontrollerna: bara när platsen har en kontroll för QR).
+
+Tre krokar kopplar ihop moduler utan att de känner till varandra:
+
+| Krok | Vad den gör | Exempel |
+| --- | --- | --- |
+| `receiveIssue` | Tar emot en brist från en annan modul | Avvikelserna gör ett ärende av en brist vid en kontroll |
+| `scheduled` | Det modulen har med datum, som Året visar | Kontrollerna |
+| `placeAvailable` | Om modulen har något på en viss plats | Kontrollerna |
 
 Det som behövs utan inloggning eller i skript (`onEnable` och `demo`) ligger i modulens `setup.ts`, som
 inte får importera något som bara fungerar på servern i en sida.

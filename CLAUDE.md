@@ -9,6 +9,7 @@ Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringslo
 Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
 Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och ägarsidan: docs/demo.md.
 Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelser: docs/avvikelser.md.
+Kontroller och ronder: docs/kontroller.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -81,6 +82,11 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - **Sidor utan inloggning får enheten från platsens kod** (`placeByCode`, docs/platser.md), aldrig från
   det mobilen skickar, och kontrollerar själva att modulen är på (`isModuleOn`). QR-kodens adress
   (`/p/<kod>`) och koden byts aldrig.
+- **Moduler kopplas ihop genom krokar, aldrig genom att importera varandra** (docs/moduler.md): en
+  brist lämnas till den modul som tar emot (`issueReceiver`), och Året frågar efter det andra moduler
+  har med datum (`scheduled`).
+- **Det som görs utan inloggning tar aldrig emot vad som ska kontrolleras eller sparas från mobilen:**
+  punkterna i en checklista kommer från databasen, mobilen skickar bara svaret per nummer.
 - **Varje sida och åtgärd i en modul börjar med `requireModule("<modul>")`** (ett test kontrollerar
   det). En koppling mellan två moduler (t.ex. fältet Leverantör på en avvikelse) visas bara när båda är
   på.
@@ -138,6 +144,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   inte "högsta numret plus ett". Ett test som skapar och tar bort det senaste hittade det.
 - Ett fält med `required` stoppas av webbläsaren innan servern svarar: testa då att fältet får fokus,
   inte efter serverns feltext.
+- Demons exempel i en ny modul ska inte vara försenade: annars ändras de tre sakerna överst på
+  översikten, och andra modulers tester faller.
 - Exemplen i demon ska inte ändra handlingsplanens antal: testerna räknar med åtta åtgärder.
 - Tabeller på mobilen: göm kolumner med `hidden md:table-cell` och visa samma uppgift under titeln, så
   att läget alltid syns utan att dra i sidled.

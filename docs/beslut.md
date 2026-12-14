@@ -2,6 +2,31 @@
 
 Nyaste överst.
 
+## December 2026 – kontroller och ronder
+
+- **En modul lämnar över en brist utan att känna till mottagaren.** Kontrollerna frågar efter *den
+  påslagna modul som tar emot brister* (kroken `receiveIssue`). I dag är det avvikelserna. Finns ingen
+  blir bristen en åtgärd. Moduler beror fortfarande aldrig på varandra.
+- **Kontrollerna har sitt eget datum och syns i Året,** de läggs inte in som aktiviteter där. Annars
+  hade kontrollerna slutat påminna för den som stänger av Året. Året visar dem under sina egna
+  aktiviteter när båda är på (kroken `scheduled`).
+- **QR-koden visar bara det som finns på platsen.** *Gör en kontroll* visas bara när platsen har en
+  kontroll som är upplagd för QR. Annars leder koden rakt till rapporten, så att rapporten fortfarande
+  tar under 20 sekunder.
+- **Punkterna ligger som en lista på checklistan, och protokollet som en rad.** Då blir en ändring av
+  punkterna en rad i ändringsloggen i stället för en per punkt, och ett protokoll en rad i stället för
+  en per svar.
+- **Protokollet har punkterna som de löd då,** inte en hänvisning till checklistan. Ändras checklistan
+  ska gamla protokoll se ut som när kontrollen gjordes.
+- **Svaren är OK, Brist och Gäller inte.** Mätvärden hör till loggarna (steg 10).
+- **En checklista stängs av, den tas inte bort,** som platserna. Protokollen ska finnas kvar.
+- **Protokollet skrivs ut från webbläsaren.** En egen PDF, som i avvikelse-appen, väntar tills någon
+  behöver den.
+- **Bara den ansvariga lägger upp checklistor.** Alla som får skriva gör kontroller.
+- **Demons checklistor är aldrig försenade.** Annars trängs handlingsplanens försenade åtgärd undan på
+  översikten, och demon ser olika ut beroende på vilka moduler som är på.
+- **Engelskt namn: *Checks*.** På svenska *Kontroller*.
+
 ## December 2026 – resten av steg 3
 
 - **Kön utan täckning är förskoleappens,** med samma regler: rapporten räknas som inte skickad när den

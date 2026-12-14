@@ -36,7 +36,7 @@ async function visitor(browser: Browser): Promise<Page> {
 
 test("rapportera via QR-kod utan inloggning, och följ ärendet i steg till klart", async ({ page, browser }) => {
   await openDemo(page);
-  const address = await qrAddress(page, "Lagret");
+  const address = await qrAddress(page, "Kontoret");
   await expect(page.getByText("Har något hänt? Rapportera här.")).toBeVisible();
 
   // Mobilen skannar koden: rakt till rapporten, utan inloggning.
@@ -44,14 +44,14 @@ test("rapportera via QR-kod utan inloggning, och följ ärendet i steg till klar
   await phone.goto(address);
   await expect(phone).toHaveURL(/\/r\/[a-z2-9]{12}$/);
   await expect(phone.getByRole("heading", { name: "Rapportera en avvikelse", level: 1 })).toBeVisible();
-  await expect(phone.getByText("Lindqvist Mekaniska · Lagret")).toBeVisible();
+  await expect(phone.getByText("Lindqvist Mekaniska · Kontoret")).toBeVisible();
   await phone.getByRole("button", { name: "Skicka" }).click();
   await expect(phone.locator("p[role=alert]")).toHaveText("Skriv vad som har hänt, minst tre tecken.");
   const text = `En pall står snett i ställaget ${Date.now() % 100_000}`;
   await phone.getByLabel("Vad har hänt?").fill(text);
   await phone.locator("input[type=file]").setInputFiles({ name: "bild.jpg", mimeType: "image/jpeg", buffer: await photo(phone) });
   await expect(phone.getByRole("button", { name: "Ta bort bilden 1" })).toBeVisible();
-  await phone.getByLabel("Ditt namn").fill("Kim på lagret");
+  await phone.getByLabel("Ditt namn").fill("Kim på kontoret");
   await phone.getByRole("button", { name: "Skicka" }).click();
   await expect(phone.getByRole("status")).toContainText("Tack! Rapporten är skickad.");
   const number = Number(/nummer (\d+)/.exec((await phone.getByRole("status").textContent())!)![1]);
@@ -73,8 +73,8 @@ test("rapportera via QR-kod utan inloggning, och följ ärendet i steg till klar
     await rows(page).first().getByRole("link").click();
     await expect(page.getByRole("heading", { name: `Ärende ${number}`, level: 1 })).toBeVisible();
     const report = page.getByRole("region", { name: "Rapporten" });
-    await expect(report).toContainText("Lagret");
-    await expect(report).toContainText("Kim på lagret");
+    await expect(report).toContainText("Kontoret");
+    await expect(report).toContainText("Kim på kontoret");
     await expect(report).toContainText("Via QR-kod");
     // Bilden är förminskad i mobilen och visas bara för inloggade.
     const src = (await report.getByRole("img", { name: "Bild 1 till ärendet" }).getAttribute("src"))!;
@@ -127,7 +127,7 @@ test("rapportera via QR-kod utan inloggning, och följ ärendet i steg till klar
     await expect(log.filter({ hasText: `Stängde ärende ${number}` })).toContainText("Står rakt efter en vecka.");
     await expect(log.filter({ hasText: `Lämnade ärende ${number} till kontroll` })).toContainText("Pallen är omställd.");
     await expect(log.filter({ hasText: `Tog hand om ärende ${number}` })).toContainText("Lena Holm");
-    await expect(log.filter({ hasText: `Rapporterade ärende ${number}` })).toContainText("Kim på lagret (via QR-kod)");
+    await expect(log.filter({ hasText: `Rapporterade ärende ${number}` })).toContainText("Kim på kontoret (via QR-kod)");
 
     // Åtgärden finns i handlingsplanen, med modulen som källa.
     await page.goto("/plan");
@@ -251,19 +251,20 @@ test("platser: lägg till, byt namn, stäng av, och QR-koden följer modulen", a
   expect(await blocked.json()).toEqual({ error: "QR-koden gäller inte längre." });
 
   // Stängs modulen av finns det inget att göra på de andra platserna heller, och menyvalet försvinner.
-  const lagret = await qrAddress(page, "Lagret");
+  const kontoret = await qrAddress(page, "Kontoret");
   await page.goto("/settings/modules");
   await page.getByRole("switch", { name: "Stäng av Avvikelser och rapporter" }).click();
   try {
     await expect(nav(page).getByRole("link", { name: "Avvikelser" })).toHaveCount(0);
     for (const path of ["/reports", "/reports/new"]) expect((await page.goto(path))?.status(), path).toBe(404);
-    await phone.goto(lagret);
+    await phone.goto(kontoret);
     await expect(phone.getByText("Här finns inget att göra just nu.")).toBeVisible();
-    expect((await phone.goto(lagret.replace("/p/", "/r/")))?.status()).toBe(404);
+    expect((await phone.goto(kontoret.replace("/p/", "/r/")))?.status()).toBe(404);
     await page.goto("/overview");
     await expect(page.getByRole("region", { name: "Öppna avvikelser" })).toHaveCount(0);
+    // Platserna finns kvar under inställningarna: kontrollerna använder dem också.
     await page.goto("/settings");
-    await expect(page.getByRole("region", { name: "Platser och QR-koder" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Platser och QR-koder" })).toBeVisible();
   } finally {
     await page.goto("/settings/modules");
     const off = page.getByRole("switch", { name: "Slå på Avvikelser och rapporter" });

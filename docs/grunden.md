@@ -101,7 +101,8 @@ Menyn har ett sökfält när en påslagen modul har något att söka i.
 
 Demoföretaget *Lindqvist Mekaniska* är påhittat och återställs vid varje bygge (`prisma/seed.ts`). Det
 har en enhet, fyra personer (en per roll), åtta åtgärder och alla moduler påslagna, med modulernas egna
-exempel (`src/modules/demo.ts`): tre platser, fem ärenden, sex dokument och fem aktiviteter i Året. Demon är
+exempel (`src/modules/demo.ts`): tre platser, sex ärenden, tre checklistor, sex dokument och fem
+aktiviteter i Året. Demon är
 inte öppen för alla: den öppnas med en personlig länk som loggar in som Anna Ek (ansvarig), och med
 `?role=staff`, `safety` eller `reader` efter länken som en annan roll (docs/demo.md). I demon går det
 inte att bjuda in någon.
