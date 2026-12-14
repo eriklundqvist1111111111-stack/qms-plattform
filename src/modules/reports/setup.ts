@@ -7,7 +7,7 @@ import type { DemoIds } from "@/core/demo";
 import { newPlaceCode } from "@/core/places";
 import { createReport } from "./report-write";
 
-/** Tre platser och fem ärenden: två nya, ett som pågår, ett som väntar på kontroll och ett klart. */
+/** Tre platser och sex ärenden: två nya, två som pågår (det ena en kundreklamation), ett som väntar på kontroll och ett klart. */
 export async function demo(db: Db, { people, now }: DemoIds): Promise<void> {
   const place: Record<string, { id: string; name: string }> = {};
   for (const name of ["Verkstaden", "Lagret", "Kontoret"]) {
@@ -33,6 +33,11 @@ export async function demo(db: Db, { people, now }: DemoIds): Promise<void> {
   });
   const ongoing = await add("Nödutgången på baksidan är blockerad av pallar.", "Lagret", 4);
   await db.report.update({ where: { id: ongoing.id }, data: { status: "ONGOING", responsibleId: people.safety } });
+  const complaint = await createReport(db, {
+    text: "Kunden fick 40 fästen i stället för 50 i leveransen.", kind: "complaint", customer: "Nordbygg AB", orderNo: "4512",
+    place: null, createdAt: ago(3, 5), reporterName: "Anna Ek", source: "app", photos: [],
+  });
+  await db.report.update({ where: { id: complaint.id }, data: { status: "ONGOING", responsibleId: people.admin } });
   await add("Skyddet på bandsågen sitter löst.", "Verkstaden", 1, { reporterName: "Johan Berg" });
   await add("Lysröret över packbordet blinkar.", "Lagret", 0);
 }

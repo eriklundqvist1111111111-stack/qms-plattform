@@ -7,7 +7,10 @@ import { newPlaceCode } from "../places";
 import { withUnit } from "../scope";
 import { createReport, readPhotos, withRetry } from "../../modules/reports/report-write";
 import { MAX_QR_REPORTS_PER_10_MIN } from "../../modules/reports/rules";
-import { reportCounts, reportRows, tooManyQrReports } from "../../modules/reports/store";
+import { hashToken } from "../tokens";
+import { createFixLink, removeFixLink, reportByFixToken, useFixLink } from "../../modules/reports/fix-link";
+import { FIX_LINK_DAYS } from "../../modules/reports/rules";
+import { reportCounts, reportRows, reportSettings, tooManyQrReports } from "../../modules/reports/store";
 
 // Platser, ärenden och bilder mot databasen: spärren, löpnumret och gränsen. Körs med `npm run test:db`.
 const stamp = Date.now();
@@ -80,6 +83,16 @@ describe("ärenden", () => {
     expect(new Set(many.map((r) => r.number)).size).toBe(5);
   });
 
+  it("ett nummer återanvänds aldrig, inte ens när det senaste ärendet tas bort", async () => {
+    const last = await save(a.unitId, report("Skickat av misstag"));
+    await withUnit(a.unitId, () => audited(actor, (db) => db.report.delete({ where: { id: last.id } })));
+    const next = await save(a.unitId, report("Nästa ärende"));
+    expect(next.number).toBe(last.number + 1);
+    // Räkneverket hör till enheten och loggas inte.
+    expect(await withUnit(b.unitId, () => prisma.reportCounter.findFirst())).toMatchObject({ last: 2 });
+    expect(await prisma.auditLog.count({ where: { companyId: a.companyId, tableName: "ReportCounter" } })).toBe(0);
+  });
+
   it("bilderna sparas med ärendet, loggas inte och syns bara för enheten", async () => {
     const r = await save(a.unitId, report("Med bild", { photos: [{ type: "image/png", data: png }] }));
     const photos = await withUnit(a.unitId, () => prisma.reportPhoto.findMany({ where: { reportId: r.id } }));
@@ -111,6 +124,55 @@ describe("ärenden", () => {
     expect((await withUnit(a.unitId, () => reportRows("open"))).some((r) => r.id === first.id)).toBe(false);
     expect((await withUnit(a.unitId, () => reportRows("DONE"))).map((r) => r.id)).toEqual([first.id]);
     expect(await withUnit(b.unitId, () => reportCounts())).toMatchObject({ open: 2, DONE: 0 });
+  });
+
+  it("engångslänken: bara hashen sparas, den fungerar en gång och bara medan ärendet är öppet", async () => {
+    const now = new Date();
+    const r = await save(a.unitId, report("Läckande kran i köket"));
+    const make = (id: string, at = now) => withUnit(a.unitId, () => audited(actor, (db) => createFixLink(db, id, at)));
+    const first = (await make(r.id))!;
+    const saved = await withUnit(a.unitId, () => prisma.report.findUniqueOrThrow({ where: { id: r.id } }));
+    expect(saved.fixTokenHash).toBe(hashToken(first));
+    expect(saved.fixLinkUntil!.getTime() - now.getTime()).toBe(FIX_LINK_DAYS * 86_400_000);
+    // Ändringsloggen har aldrig nyckeln eller hashen, bara att ärendet har en länk.
+    const log = await prisma.auditLog.findMany({ where: { companyId: a.companyId, tableName: "Report", rowId: r.id }, orderBy: { seq: "asc" } });
+    expect(JSON.stringify(log)).not.toContain(first);
+    expect(JSON.stringify(log)).not.toContain(saved.fixTokenHash);
+    expect(log.at(-1)!.newData).toMatchObject({ fixLink: true });
+
+    expect((await reportByFixToken(first, now))?.id).toBe(r.id);
+    expect(await reportByFixToken("fel-nyckel", now)).toBeNull();
+    expect(await reportByFixToken(first, new Date(now.getTime() + 15 * 86_400_000))).toBeNull();
+    // En ny länk gör den gamla ogiltig.
+    const second = (await make(r.id))!;
+    expect(await reportByFixToken(first, now)).toBeNull();
+
+    const fix = (token: string) => withUnit(a.unitId, () => audited({ id: null, name: "Rör-Olle (via länk)", email: null }, (db) => useFixLink(db, token, { name: "Rör-Olle", fix: "Bytte packningen", cause: "" }, now)));
+    expect(await fix(first)).toBe(false);
+    expect(await fix(second)).toBe(true);
+    const fixed = await withUnit(a.unitId, () => prisma.report.findUniqueOrThrow({ where: { id: r.id } }));
+    expect(fixed).toMatchObject({ status: "VERIFY", fix: "Bytte packningen", cause: "", fixedByName: "Rör-Olle", fixedById: null, fixTokenHash: null, fixLinkUntil: null });
+    // Länken är förbrukad, och ett ärende som inte är öppet får ingen ny.
+    expect(await fix(second)).toBe(false);
+    expect(await reportByFixToken(second, now)).toBeNull();
+    expect(await make(r.id)).toBeNull();
+    // En annan enhet kan varken skapa eller ta bort länken.
+    const open = await save(a.unitId, report("Öppet ärende"));
+    expect(await withUnit(b.unitId, () => audited(actor, (db) => createFixLink(db, open.id)))).toBeNull();
+    const kept = (await make(open.id))!;
+    await withUnit(b.unitId, () => audited(actor, (db) => removeFixLink(db, open.id)));
+    expect((await reportByFixToken(kept, now))?.id).toBe(open.id);
+    await withUnit(a.unitId, () => audited(actor, (db) => removeFixLink(db, open.id)));
+    expect(await reportByFixToken(kept, now)).toBeNull();
+  });
+
+  it("kundreklamationen har kund och ordernummer, och inställningarna gäller bara enheten", async () => {
+    const c = await save(a.unitId, report("Fel antal i leveransen", { source: "app", kind: "complaint", customer: "Nordbygg AB", orderNo: "4512" }));
+    expect(await withUnit(a.unitId, () => prisma.report.findUniqueOrThrow({ where: { id: c.id } }))).toMatchObject({ kind: "complaint", customer: "Nordbygg AB", orderNo: "4512" });
+    expect(await withUnit(a.unitId, () => reportSettings())).toEqual({ verifyByOther: false });
+    await withUnit(a.unitId, () => audited(actor, (db) => db.reportSettings.create({ data: { verifyByOther: true } })));
+    expect(await withUnit(a.unitId, () => reportSettings())).toEqual({ verifyByOther: true });
+    expect(await withUnit(b.unitId, () => reportSettings())).toEqual({ verifyByOther: false });
   });
 
   it("för många rapporter via QR på kort tid stoppas, men bara för den enheten", async () => {

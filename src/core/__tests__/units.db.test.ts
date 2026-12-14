@@ -169,10 +169,10 @@ describe("demon", () => {
     expect(yearCounts(activities)).toEqual({ all: 5, late: 1, soon: 1, planned: 3 });
     expect(activities.map((r) => r.name).slice(0, 2)).toEqual(["Skyddsrond", "Kontroll av brandskyddet"]);
     expect(await withUnit(newUnit, () => prisma.activityCompletion.count())).toBe(4);
-    // Avvikelser: tre platser och fem ärenden, två av dem nya.
+    // Avvikelser: tre platser och sex ärenden, två av dem nya och ett en kundreklamation.
     expect(await withUnit(newUnit, () => prisma.place.count())).toBe(3);
     expect(await withUnit(newUnit, () => prisma.report.groupBy({ by: ["status"], _count: { _all: true }, orderBy: { status: "asc" } }))).toEqual([
-      { status: "NEW", _count: { _all: 2 } }, { status: "ONGOING", _count: { _all: 1 } }, { status: "VERIFY", _count: { _all: 1 } }, { status: "DONE", _count: { _all: 1 } },
+      { status: "NEW", _count: { _all: 2 } }, { status: "ONGOING", _count: { _all: 2 } }, { status: "VERIFY", _count: { _all: 1 } }, { status: "DONE", _count: { _all: 1 } },
     ]);
     // Den gamla demons logg är borta, och testföretagen finns kvar.
     expect(await prisma.auditLog.count({ where: { companyId: first.id } })).toBe(0);

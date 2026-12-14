@@ -73,6 +73,8 @@ model Unit {
   places       Place[]
   reports      Report[]
   reportPhotos ReportPhoto[]
+  reportSettings ReportSettings[]
+  reportCounters ReportCounter[]
 
   @@index([companyId])
 }
@@ -394,6 +396,10 @@ model Report {
   clientId      String?
   /// "qr" (utan inloggning) eller "app".
   source        String       @default("app")
+  /// "deviation" (avvikelse) eller "complaint" (kundreklamation, med kund och ordernummer).
+  kind          String       @default("deviation")
+  customer      String       @default("")
+  orderNo       String       @default("")
   placeId       String?
   place         Place?       @relation(fields: [placeId], references: [id], onDelete: SetNull)
   /// Platsens namn när ärendet kom in. Står kvar även om platsen byter namn eller tas bort.
@@ -410,6 +416,12 @@ model Report {
   fixedById     String?
   fixedBy       User?        @relation("reportFixedBy", fields: [fixedById], references: [id], onDelete: SetNull)
   fixedAt       DateTime?
+  /// Namnet på den som åtgärdade via en engångslänk, t.ex. en hantverkare utan inloggning.
+  fixedByName   String       @default("")
+  /// Engångslänken till den som åtgärdar (docs/avvikelser.md). Bara en hash av nyckeln sparas, och den
+  /// tas bort när länken har använts.
+  fixTokenHash  String?      @unique
+  fixLinkUntil  DateTime?
   /// Kontrollen: att åtgärden fungerade.
   verifyNote    String       @default("")
   closedById    String?
@@ -437,4 +449,22 @@ model ReportPhoto {
   createdAt DateTime @default(now())
 
   @@index([reportId])
+}
+
+/// Enhetens inställningar för avvikelser. En rad per enhet, som skapas första gången något ändras.
+model ReportSettings {
+  id            String  @id @default(cuid())
+  unitId        String  @unique @default("")
+  unit          Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// En annan person än den som åtgärdade ska kontrollera och stänga ärendet.
+  verifyByOther Boolean @default(false)
+}
+
+/// Räkneverket för ärendenas löpnummer, en rad per enhet. Ett nummer återanvänds aldrig, inte ens om
+/// ärendet tas bort. Loggas inte: det hade gett en rad i ändringsloggen för varje rapport.
+model ReportCounter {
+  id     String @id @default(cuid())
+  unitId String @unique @default("")
+  unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  last   Int
 }

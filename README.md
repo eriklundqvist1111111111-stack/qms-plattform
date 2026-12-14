@@ -21,6 +21,7 @@ inställningar, inte egna appar.
 
 Byggt hittills: grunden (inloggning, enheter, roller, översikt, handlingsplan, moduler som slås på och
 av, kundens eget utseende och logotyp, ändringsloggen), Dokument och rutiner med Excel in och ut, Året,
-och Avvikelser och rapporter via QR-kod. Nästa del är resten av steg 3 (docs/plan.md, steg 3b).
+och Avvikelser och rapporter via QR-kod (även utan täckning), med kundreklamation och länk till den som
+åtgärdar. Nästa del är Kontroller och ronder (docs/plan.md, steg 4).
 
 Next.js, Prisma och PostgreSQL.

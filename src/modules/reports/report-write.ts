@@ -11,6 +11,9 @@ export type NewReport = {
   text: string;
   reporterName: string;
   source: "qr" | "app";
+  kind?: "deviation" | "complaint";
+  customer?: string;
+  orderNo?: string;
   place: { id: string; name: string } | null;
   clientId?: string;
   photos: { type: ImageType; data: Uint8Array }[];
@@ -35,18 +38,16 @@ export async function readPhotos(files: FormDataEntryValue[]): Promise<NewReport
 /**
  * Sparar ärendet och ger tillbaka dess nummer. Körs i en ändring (`audited`) för enheten.
  * - Samma `clientId` en gång till ger det ärende som redan finns.
- * - Numret är nästa lediga i enheten. Krockar det med ett som sparas samtidigt kastas P2002, och den som
- *   anropar försöker igen (`withRetry`).
+ * - Numret kommer från enhetens räkneverk (`nextNumber`).
  */
 export async function createReport(db: Db, r: NewReport): Promise<{ id: string; number: number }> {
   if (r.clientId) {
     const same = await db.report.findFirst({ where: { clientId: r.clientId }, select: { id: true, number: true } });
     if (same) return same;
   }
-  const last = await db.report.findFirst({ select: { number: true }, orderBy: { number: "desc" } });
   const report = await db.report.create({
     data: {
-      number: (last?.number ?? 0) + 1, text: r.text, reporterName: r.reporterName, source: r.source, clientId: r.clientId ?? null,
+      number: await nextNumber(db), text: r.text, reporterName: r.reporterName, source: r.source, clientId: r.clientId ?? null, kind: r.kind ?? "deviation", customer: r.customer ?? "", orderNo: r.orderNo ?? "",
       placeId: r.place?.id ?? null, placeName: r.place?.name ?? "", ...(r.createdAt ? { createdAt: r.createdAt } : {}),
     },
     select: { id: true, number: true },
@@ -55,7 +56,19 @@ export async function createReport(db: Db, r: NewReport): Promise<{ id: string; 
   return report;
 }
 
-/** Försöker igen om två ärenden råkade få samma nummer. */
+/**
+ * Nästa löpnummer i enheten. Räkneverket räknas upp i samma ändring som ärendet sparas, så två
+ * samtidiga rapporter får olika nummer, och ett nummer återanvänds aldrig även om ärendet tas bort.
+ */
+async function nextNumber(db: Db): Promise<number> {
+  const counter = await db.reportCounter.findFirst({ select: { id: true } });
+  if (counter) return (await db.reportCounter.update({ where: { id: counter.id }, data: { last: { increment: 1 } }, select: { last: true } })).last;
+  // Första ärendet i enheten (eller en enhet från före räkneverket): börja efter det högsta som finns.
+  const highest = await db.report.findFirst({ select: { number: true }, orderBy: { number: "desc" } });
+  return (await db.reportCounter.create({ data: { last: (highest?.number ?? 0) + 1 }, select: { last: true } })).last;
+}
+
+/** Försöker igen om två rapporter samtidigt råkade bli enhetens första. */
 export async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
   for (let i = 1; ; i++) {
     try {

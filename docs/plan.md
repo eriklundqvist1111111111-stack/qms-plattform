@@ -137,12 +137,13 @@ docs/platser.md.
 - **Översikten och menyn** visar nya ärenden.
 - Gräns för hur ofta något kan skickas in via QR.
 
-**3b – Resten.**
+**3b – Resten (klart december 2026).**
 
 - **Utan täckning:** rapporten sparas i mobilen och skickas när nätet är tillbaka.
 - **Kundreklamation** som egen ingång, med kund och ordernummer.
 - **Engångslänk** till den som åtgärdar, till exempel en hantverkare utan inloggning.
 - Företaget väljer om en annan person än den som åtgärdade ska stänga ärendet.
+- Ärendets nummer återanvänds aldrig.
 
 ### Steg 4 – Kontroller och ronder
 

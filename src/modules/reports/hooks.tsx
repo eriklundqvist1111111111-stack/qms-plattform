@@ -7,7 +7,7 @@ import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import type { ModuleHooks } from "../hooks";
 import { messages } from "./messages";
-import { excerpt, statusLabel, statusTone, STATUSES, type Status } from "./rules";
+import { excerpt, kindLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
 import { demo } from "./setup";
 import { reportCounts, reportRows } from "./store";
 
@@ -16,8 +16,9 @@ const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 
 /** Meningen och fälten i ändringsloggen för ärenden. */
 function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
-  if (entry.tableName !== "Report") return null;
   const m = messages[lang];
+  if (entry.tableName === "ReportSettings") return { title: m.auditSettings, labels: { verifyByOther: m.verifyByOther } };
+  if (entry.tableName !== "Report") return null;
   const o = obj(entry.oldData);
   const n = obj(entry.newData);
   const op = entry.operation;
@@ -28,6 +29,8 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
   const title =
     op === "INSERT" ? fmt(m.auditReported, { n: no })
     : op === "DELETE" ? fmt(m.auditRemoved, { n: no })
+    : !moved && o.fixLink === false && n.fixLink === true ? fmt(m.auditLinkCreated, { n: no })
+    : !moved && o.fixLink === true && n.fixLink === false ? fmt(m.auditLinkRemoved, { n: no })
     : !moved ? fmt(m.auditChanged, { n: no })
     : n.status === "VERIFY" ? fmt(m.auditFixed, { n: no })
     : n.status === "DONE" ? fmt(m.auditClosed, { n: no })
@@ -37,14 +40,18 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
     title,
     labels: {
       text: m.text, placeName: m.colPlace, reporterName: m.reportedBy, status: m.colStatus, source: m.fieldSource, responsible: m.responsible,
+      kind: m.fieldKind, customer: m.customer, orderNo: m.orderNo, fixedByName: m.fieldFixedByName, fixLink: m.fieldFixLink, fixLinkUntil: m.fieldFixLinkUntil,
       cause: m.cause, fix: m.fix, verifyNote: m.verifyNote, fixedBy: m.fieldFixedBy, fixedAt: m.fieldFixedAt, closedBy: m.fieldClosedBy, closedAt: m.fieldClosedAt,
     },
-    hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt"],
+    // Om ärendet har en länk visas bara när det ändras, inte på varje nytt ärende.
+    hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt", ...(op === "UPDATE" ? [] : ["fixLink"])],
     before: op === "UPDATE" ? { responsible: ctx.oldResponsible } : { responsible: ctx.responsible },
     after: { responsible: ctx.responsible, fixedBy: n.fixedById ? ctx.fixedBy : undefined, closedBy: n.closedById ? ctx.closedBy : undefined },
     show: (field, value) => {
       if (field === "status" && (STATUSES as readonly string[]).includes(s(value))) return statusLabel(value as Status, m);
       if (field === "source" && value) return value === "qr" ? m.viaQr : m.viaApp;
+      if (field === "kind" && value) return kindLabel(s(value), m);
+      if (field === "fixLink" && typeof value === "boolean") return value ? m.yes : m.no;
       return undefined;
     },
   };

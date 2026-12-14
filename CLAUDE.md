@@ -134,6 +134,10 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   rubrik och ett fält): rubrikernas id slutar på `-title`.
 - En modul som lägger åtgärder i handlingsplanen tar också bort dem när det de hör till tas bort: de
   går inte att ta bort från handlingsplanen.
+- Löpnummer som syns för användaren (ärendets nummer) får aldrig återanvändas: använd ett räkneverk,
+  inte "högsta numret plus ett". Ett test som skapar och tar bort det senaste hittade det.
+- Ett fält med `required` stoppas av webbläsaren innan servern svarar: testa då att fältet får fokus,
+  inte efter serverns feltext.
 - Exemplen i demon ska inte ändra handlingsplanens antal: testerna räknar med åtta åtgärder.
 - Tabeller på mobilen: göm kolumner med `hidden md:table-cell` och visa samma uppgift under titeln, så
   att läget alltid syns utan att dra i sidled.
