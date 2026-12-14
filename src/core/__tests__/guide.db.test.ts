@@ -3,9 +3,12 @@ import { addPerson } from "../accounts";
 import { audited, type Actor } from "../audit";
 import { prisma } from "../db";
 import { activeAreas, GUIDE_SOURCE } from "../guide";
+import { resetDemo } from "../demo";
 import { answerQuestion, coreFacts, GUIDE_ACTOR, loadGuide, syncGuide } from "../guide-store";
 import { unscoped, withUnit } from "../scope";
+import { seedModuleDemos } from "../../modules/demo";
 import { moduleFacts } from "../../modules/hook-registry";
+import { DEMO_PACK, seedDemoGuide } from "../../packs/demo";
 import { packOf } from "../../packs/registry";
 import { setUpCompany } from "../../packs/setup";
 
@@ -152,14 +155,20 @@ describe("svaren i guiden", () => {
     expect((await withUnit(a.unitId, () => prisma.guideAnswer.findFirstOrThrow())).value).toBe("NO");
   });
 
-  it("demon har guiden halvvägs, utan nya åtgärder i handlingsplanen", async () => {
-    const demo = await prisma.company.findFirst({ where: { name: "Lindqvist Mekaniska", isDemo: true }, include: { units: true } });
-    if (!demo) return; // Demon läggs in av prisma/seed.ts; finns den inte i testdatabasen hoppas testet över.
+  it("demon har guiden halvvägs, utan nya åtgärder, och ett avbrutet bygge lämnar den gamla demon kvar", async () => {
+    await resetDemo({ modules: packOf(DEMO_PACK).modules, pack: DEMO_PACK, seed: async (db, ids) => { await seedModuleDemos(db, ids); await seedDemoGuide(db, ids); } });
+    const demo = await prisma.company.findFirstOrThrow({ where: { name: "Lindqvist Mekaniska", isDemo: true }, include: { units: true } });
+    expect(demo.pack).toBe("general");
     const areas = activeAreas(packOf(demo.pack).guide, demo.modules);
     const unitId = demo.units[0]!.id;
     expect(await withUnit(unitId, () => prisma.action.count({ where: { source: GUIDE_SOURCE } }))).toBe(0);
     const guide = await withUnit(unitId, async () => loadGuide(areas, [...(await coreFacts()), ...(await moduleFacts(demo))]));
-    if (guide.data.answers.size === 0) return; // En demo som återställts av ett annat test, utan guidens svar.
-    expect(guide.state.next).toBe("brandskydd");
+    expect(guide.state).toMatchObject({ total: 36, answered: 22, next: "brandskydd" });
+
+    // Går något fel när den nya demon läggs in händer ingenting: den gamla finns kvar, med allt sitt.
+    await expect(resetDemo({ seed: async () => { throw new Error("avbrutet"); } })).rejects.toThrow("avbrutet");
+    const after = await prisma.company.findMany({ where: { name: "Lindqvist Mekaniska", isDemo: true } });
+    expect(after.map((c) => c.id)).toEqual([demo.id]);
+    expect(await withUnit(unitId, () => prisma.guideAnswer.count())).toBe(17);
   });
 });

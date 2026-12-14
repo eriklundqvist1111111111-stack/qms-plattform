@@ -166,6 +166,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   tid faller ett par av dem utan att något är fel: kör om.
 - En ny rubrik eller ett nytt fält på en sida kan krocka med `getByLabel` i äldre tester (*Företag* på
   ägarsidan): kör hela sviten när en sida som andra tester använder får nya delar.
+- Det som läggs in i demon körs vid varje bygge mot databasen hos Neon, där varje anrop tar tid: lägg in
+  många rader med ett anrop (`createMany`), och kontrollera alltid att Vercels bygge går igenom efter en
+  ändring i demon. Lokalt märks det inte.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

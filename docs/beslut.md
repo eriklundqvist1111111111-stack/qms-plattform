@@ -29,6 +29,9 @@ Nyaste överst.
   innehåll (Kök, Förskola) får egna demoföretag.
 - **Demon har guiden halvvägs och utan Nej,** så att demons handlingsplan är densamma som förut.
 - **Kvalitetsfrågorna är inte lagkrav,** och det står i guiden. De följer ISO 9001 utan att kräva den.
+- **Demon återställs i en enda ändring.** Förut togs den gamla bort först, och när ett bygge på Vercel
+  sedan tog för lång tid mot databasen blev en tom demo kvar. Nu ligger den gamla kvar orörd om något
+  går fel, och ändringen får ta upp till två minuter.
 
 ## December 2026 – e-post
 
