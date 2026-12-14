@@ -1,0 +1,14 @@
+/**
+ * Tabellerna med en enhets data. Spärren (scope.ts) lägger alltid till enheten på dem.
+ * En ny tabell med unitId ska läggas här; ett test kontrollerar att listan stämmer med schemat.
+ */
+export const SCOPED_MODELS = new Set(["User", "Invitation", "Action"]);
+
+/**
+ * Gemensamma tabeller utan enhet. Koden som läser dem måste själv hålla sig till den inloggades företag.
+ * Ändringsloggen (AuditLog) hör till företaget och läses bara genom audit-store.ts.
+ */
+export const SHARED_MODELS = new Set(["Company", "Unit", "Account", "Session", "LoginFailure", "AuditLog"]);
+
+/** Tabellerna som loggas i ändringsloggen (triggern `audit`). Ett test kontrollerar att triggern finns. */
+export const AUDITED_MODELS = new Set(["Company", "Unit", "Account", "User", "Invitation", "Action"]);

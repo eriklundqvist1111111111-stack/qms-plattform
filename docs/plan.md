@@ -49,23 +49,32 @@ Mer om klossarna, modulerna och paketen: docs/moduler.md.
 
 ## Byggordning
 
-### Steg 1 – Grunden
+### Steg 1 – Grunden (klart december 2026)
 
-Hämtas från förskoleappen (inloggning, spärren, handlingsplanen, översikten, demon och testerna) och
+Hur det fungerar: docs/grunden.md och docs/andringslogg.md. Köra och testa: docs/drift.md.
+
+Hämtat från förskoleappen (inloggning, spärren, handlingsplanen, översikten, demon och testerna) och
 qms-appen (ändringsloggen).
 
-- Inloggning med e-post och lösenord, inbjudan med länk, spärr efter fem fel.
+- **Inloggning** med e-post och lösenord, inbjudan med länk, spärr efter fem fel.
 - **Företag och enheter.** Ett litet företag har en enhet och märker inget av det.
 - **Roller:** Ansvarig, Personal, Skyddsombud och Läsare (ser allt men ändrar inget).
 - **Spärren** som håller isär varje enhets data, med tester.
-- **Ändringsloggen** som databasen skriver själv och som inte går att ändra, på alla tabeller från början.
+- **Ändringsloggen** (`/log`) som databasen skriver själv och som inte går att ändra, på alla tabeller
+  från början, med knappen *Kontrollera loggen*.
 - **Modulerna:** sidan *Moduler* under inställningarna, där den ansvariga slår på och av. Menyn visar
-  bara det som är på. I det här steget finns inga moduler än, bara platsen för dem.
-- **Översikten** (*Gör det här först*, högst tre saker) och **handlingsplanen** (öppna, mina, försenade,
-  klara).
-- Svenska och engelska, valt per företag.
-- Utseendet Linje, och ett påhittat demoföretag.
+  bara det som är på, och en avstängd moduls sidor finns inte. Än finns bara en **exempelmodul**, och bara
+  i demon: den visar och testar hur det fungerar tills den första riktiga modulen är byggd.
+- **Översikten** (`/overview`, *Gör det här först*, högst tre saker, och *Snart*) och **handlingsplanen**
+  (`/plan`: öppna, mina, försenade, klara).
+- **Inställningar** (`/settings`): företagets och enhetens namn, språket, användarna och det egna kontot.
+- **Svenska och engelska**, valt per företag.
+- Utseendet **Linje**, och demoföretaget *Lindqvist Mekaniska* med en person per roll.
 - Tester på dator och mobil, och kontrollen på GitHub.
+
+Inte med än: fler enheter i samma företag och att byta enhet (steg 12), e-post (steg 5), kundens egen
+logotyp och färg (steg 2), och att modulerna lägger egna saker överst på översikten (kommer med den
+första riktiga modulen).
 
 Kunden märker: det går att logga in, lägga till åtgärder och bjuda in en kollega.
 

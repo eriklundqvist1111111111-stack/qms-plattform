@@ -1,0 +1,87 @@
+/**
+ * Inloggning med e-post och lösenord. Sessionsnyckeln ligger i en httpOnly-kaka; i databasen sparas
+ * bara en hash av den. Publika sidor (QR-koder och inbjudan) använder aldrig inloggningen.
+ */
+import "server-only";
+import type { User } from "@prisma/client";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { prisma } from "./db";
+import { langOf, type Lang } from "./i18n";
+import { canWrite, isAdmin } from "./roles";
+import { ScopeError, unscoped } from "./scope";
+import { hashToken, newToken } from "./tokens";
+
+export const SESSION_COOKIE = "qms_session";
+const SESSION_HOURS = 12;
+
+export type SessionUser = Pick<User, "id" | "name" | "role" | "unitId" | "accountId"> & {
+  email: string;
+  unitName: string;
+  companyId: string;
+  companyName: string;
+  isDemo: boolean;
+  /** Appens språk för företaget. */
+  lang: Lang;
+  /** Nycklarna för företagets påslagna moduler. */
+  modules: string[];
+};
+
+/** Skapar en session för användaren och sätter kakan. */
+export async function startSession(userId: string): Promise<void> {
+  const token = newToken();
+  const expiresAt = new Date(Date.now() + SESSION_HOURS * 3_600_000);
+  await prisma.session.create({ data: { id: hashToken(token), userId, expiresAt } });
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    expires: expiresAt,
+  });
+}
+
+export async function endSession(): Promise<void> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (token) await prisma.session.deleteMany({ where: { id: hashToken(token) } });
+  store.delete(SESSION_COOKIE);
+}
+
+/** Den inloggade, eller null. En gång per förfrågan. */
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const session = await unscoped(() =>
+    prisma.session.findUnique({ where: { id: hashToken(token) }, include: { user: { include: { unit: { include: { company: true } }, account: true } } } }),
+  );
+  if (!session || session.expiresAt < new Date() || !session.user.active) return null;
+  const { id, name, role, unitId, unit, accountId, account } = session.user;
+  // Enheten och inloggningen ska höra till samma företag.
+  if (account.companyId !== unit.companyId) return null;
+  const company = unit.company;
+  return {
+    id, name, role, unitId, accountId, email: account.email, unitName: unit.name, companyId: company.id, companyName: company.name,
+    isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules,
+  };
+});
+
+/** Enheten för spärren (db.ts) när ett anrop inte ligger i `withUnit`. */
+export async function currentUnitId(): Promise<string> {
+  const user = await getSessionUser();
+  if (!user) throw new ScopeError("Ingen enhet vald: ingen inloggning.");
+  return user.unitId;
+}
+
+/**
+ * Kräver inloggning, annars till inloggningen. `admin`: bara ansvariga. `write`: inte läsare (varje
+ * åtgärd som ändrar något kräver det).
+ */
+export async function requireUser(opts: { admin?: boolean; write?: boolean } = {}): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  if (opts.admin && !isAdmin(user.role)) redirect("/overview");
+  if (opts.write && !canWrite(user.role)) redirect("/overview");
+  return user;
+}

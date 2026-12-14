@@ -1,0 +1,102 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Chip } from "@/components/app/chip";
+import { requireUser } from "@/core/auth";
+import { prisma } from "@/core/db";
+import { fmt } from "@/core/i18n";
+import { getT } from "@/core/i18n/server";
+import { availableModules, enabledModules } from "@/core/modules";
+import { canReadLog, isAdmin, ROLES } from "@/core/roles";
+import { withUnit } from "@/core/scope";
+import { MODULES } from "@/modules/registry";
+import { ActiveToggle, CompanyForm, InviteForm, ReinviteButton } from "./forms";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).m.settings.title };
+}
+
+/** Inställningar: det egna kontot, och för den ansvariga företaget, modulerna, loggen och användarna. */
+export default async function SettingsPage() {
+  const user = await requireUser();
+  const { m } = await getT();
+  const s = m.settings;
+  const admin = isAdmin(user.role);
+  const users = admin
+    ? await withUnit(user.unitId, () =>
+        prisma.user.findMany({ select: { id: true, name: true, role: true, active: true, account: { select: { email: true, passwordHash: true } } }, orderBy: [{ active: "desc" }, { name: "asc" }] }),
+      )
+    : [];
+  const available = availableModules(MODULES, user).length;
+  const on = enabledModules(MODULES, user).length;
+  const roles = ROLES.map((r) => ({ value: r, label: `${m.roles[r]} (${m.roleHelp[r]})` }));
+
+  return (
+    <div className="flex flex-col gap-5">
+      <h1 className="h1">{s.title}</h1>
+
+      <section aria-labelledby="you" className="card flex flex-col gap-3 p-6">
+        <h2 id="you" className="h2">{s.you}</h2>
+        <p>{fmt(s.loggedInAs, { name: user.name, role: m.roles[user.role] })}</p>
+        <p className="id text-muted">{user.email}</p>
+        <form action="/logout" method="post">
+          <button type="submit" className="btn-secondary">{m.nav.logout}</button>
+        </form>
+      </section>
+
+      {admin && (
+        <section aria-labelledby="company" className="card flex flex-col gap-4 p-6">
+          <h2 id="company" className="h2">{s.company}</h2>
+          <CompanyForm s={s} save={m.common.save} name={user.companyName} unitName={user.unitName} language={user.lang === "en" ? "EN" : "SV"} />
+        </section>
+      )}
+
+      <div className="grid gap-5 md:grid-cols-2">
+        {admin && (
+          <section aria-labelledby="modules" className="card flex flex-col items-start gap-3 p-6">
+            <h2 id="modules" className="h2">{s.modules}</h2>
+            <p className="text-muted">{available ? fmt(s.modulesText, { n: on, total: available }) : s.modulesNone}</p>
+            <Link href="/settings/modules" className="btn-secondary mt-auto">{s.openModules}</Link>
+          </section>
+        )}
+        {canReadLog(user.role) && (
+          <section aria-labelledby="log" className="card flex flex-col items-start gap-3 p-6">
+            <h2 id="log" className="h2">{s.log}</h2>
+            <p className="text-muted">{s.logText}</p>
+            <Link href="/log" className="btn-secondary mt-auto">{s.openLog}</Link>
+          </section>
+        )}
+      </div>
+
+      {admin && (
+        <section aria-labelledby="users" className="card flex flex-col gap-4 p-6">
+          <h2 id="users" className="h2">{s.users}</h2>
+          <ul className="flex flex-col divide-y divide-line">
+            {users.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+                  <span className="font-semibold">{u.name}</span>
+                  <span className="id break-all text-muted">{u.account.email}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Chip tone="neutral">{m.roles[u.role]}</Chip>
+                  {!u.active && <Chip tone="danger">{s.inactive}</Chip>}
+                  {u.active && u.account.passwordHash === "" && <Chip tone="warn">{s.noPassword}</Chip>}
+                </div>
+                <div className="flex basis-full flex-wrap items-start gap-x-5 sm:basis-auto">
+                  {u.active && u.account.passwordHash === "" && <ReinviteButton userId={u.id} s={s} />}
+                  {u.id !== user.id && <ActiveToggle userId={u.id} active={u.active} s={s} />}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <details className="rounded-[10px] bg-sunken px-4">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-accent">+ {s.invite}</summary>
+            <div className="pb-4">
+              <InviteForm s={s} roles={roles} />
+            </div>
+          </details>
+        </section>
+      )}
+    </div>
+  );
+}

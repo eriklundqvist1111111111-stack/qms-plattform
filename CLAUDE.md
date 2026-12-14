@@ -5,6 +5,8 @@ passa företaget som bara vill ha ordning på sina dokument och företaget som v
 en certifiering. Den samlar det bästa ur förskoleappen, kök-appen, qms-appen och avvikelse-appen i en
 kodbas, i stället för en kopia per bransch.
 Planen: docs/plan.md. Byggklossar, moduler och branschpaket: docs/moduler.md. Beslut: docs/beslut.md.
+Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringsloggen: docs/andringslogg.md.
+Köra och testa: docs/drift.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -59,16 +61,23 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   enhets data hålls isär, och enheten kommer från inloggningen eller QR-koden, aldrig från det
   webbläsaren skickar. Ny tabell med företagets data: `unitId String @default("")` och lägg den i
   `src/core/scoped-models.ts` (ett test kontrollerar det).
-- **Alla ändringar går genom ändringsloggen:** skriv med `audited(...)`, aldrig med `prisma` direkt.
-  Loggen får aldrig kunna ändras eller tas bort. Ny tabell med företagets data får triggern `audit`.
+- **Alla ändringar går genom ändringsloggen** (docs/andringslogg.md): skriv med
+  `asUser(user, async (db) => ...)` (eller `audited(actor, ...)` i skript) och `db`, aldrig med `prisma`
+  direkt (databasen stoppar det). Loggen får aldrig kunna ändras eller tas bort. Ny tabell med
+  företagets data får triggern `audit` och läggs i `AUDITED_MODELS`.
+- **Rollen kontrolleras på servern** i varje åtgärd: `requireUser({ write: true })` för allt som ändrar
+  något, `requireUser({ admin: true })` för användare, moduler och inställningar (docs/grunden.md).
 - **En modul ligger i sin egen mapp** (`src/modules/<modul>`) och beskriver sig själv i `module.ts`:
-  nyckel, namn, menyval, vad den kräver och vad den kopplar till. Grunden (`src/core`) får inte
-  importera från en modul. En modul får aldrig kräva något annat än grunden för att fungera.
-- **Sidor, menyval och knappar kontrollerar att modulen är påslagen.** En koppling mellan två moduler
-  (t.ex. fältet Leverantör på en avvikelse) visas bara när båda är på.
+  nyckel, namn, menyval och vad den kopplar till. Den läggs i `src/modules/registry.ts`, och dess sidor
+  i `src/app/(app)/(<modul>)/<modul>/`. Grunden (`src/core`) får inte importera från en modul. En modul
+  får aldrig kräva något annat än grunden för att fungera.
+- **Varje sida och åtgärd i en modul börjar med `requireModule("<modul>")`** (ett test kontrollerar
+  det). En koppling mellan två moduler (t.ex. fältet Leverantör på en avvikelse) visas bara när båda är
+  på.
 - **Branschens innehåll ligger i paketet** (`src/packs/<paket>`): frågor, checklistor, mallar och ord.
   Ingen kod i en modul får fråga vilken bransch det är.
-- **Ny text i appen läggs på både svenska och engelska.**
+- **Ny text i appen läggs på både svenska och engelska:** grundens i `src/core/i18n/sv.ts` och `en.ts`,
+  modulens i dess egen `messages.ts`. Ingen text skrivs direkt i en sida.
 - **Inga onödiga personuppgifter.** Paketet säger vad som gäller i branschen (t.ex. barn utan namn i
   förskolan, gäster utan namn i köket). E-post innehåller aldrig rapporternas fritext.
 - **Ändra aldrig en migrering som är pushad.** Gör en ny migrering i stället.
@@ -88,12 +97,24 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 
 1. `npm run typecheck` och `npm test`.
 2. `npm run test:db` mot en lokal databas (spärren mellan enheter och ändringsloggen).
-3. Webbläsartesterna, dator och mobil: `bash scripts/e2e-local.sh` (bygger först). Allt ska vara grönt.
-   Testerna körs med olika moduler påslagna, så att en avstängd modul verkligen inte syns.
+3. Webbläsartesterna, dator och mobil: `bash scripts/e2e-local.sh` (bygger först; `NOBUILD=1` om appen
+   redan är byggd, `SPEC='e2e/plan.spec.ts'` för vissa tester). Allt ska vara grönt. En ny modul får ett
+   test som stänger av den och ser att den inte syns.
 4. Ändras databasen: ny migrering med `npx prisma migrate dev --name <namn>`, och kontrollera att
    `npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url <tom databas>`
    svarar "No difference detected".
 5. Ny modell eller nytt fält: uppdatera demoföretagen.
+
+## Lärdomar
+
+- Webbläsartesterna körs i bokstavsordning mot samma demo, som bara återställs mellan dator och mobil.
+  Ett test som ändrar något (språket, en användare, en modul) ställer tillbaka det.
+- Använd `exact: true` och `level: 1` i Playwright när samma text finns på flera ställen. Fält i
+  hopfällda formulär hittas också av `getByLabel`: peka ut raden eller fältets id.
+- Formulär som sparar via servern ska ha `aria-busy`, så att testerna kan vänta på dem.
+- Åtgärder kopplas till sin källa med `source` och `sourceKey`, så att inget hamnar två gånger.
+- Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
+  testerna skapar demoföretag för det som ska städas efteråt.
 
 ## Inte i appen
 

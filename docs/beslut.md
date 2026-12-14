@@ -2,6 +2,39 @@
 
 Nyaste överst.
 
+## December 2026 – steg 1, grunden
+
+- **Samma paket som förskoleappen**, i samma versioner. Inget nytt beroende för språken: texterna är
+  vanliga filer (`src/core/i18n`), och TypeScript stoppar bygget om en text saknas på engelska.
+- **Adresserna är på engelska** (`/overview`, `/plan`, `/settings`, `/log`), eftersom appen har två språk.
+- **Inloggning och roll är skilda åt från början** (`Account` och `User`), så att en person senare kan ha
+  roller på flera enheter utan att databasen byggs om. Förskoleappen fick göra den ändringen i efterhand.
+- **Modulerna sparas som en lista på företaget** (`Company.modules`), inte i en egen tabell. Det räcker
+  så länge en modul bara är på eller av, och ändringen hamnar i ändringsloggen med företaget.
+- **En moduls adress är dess nyckel** (`/example`), och dess sidor ligger i en egen mapp bland sidorna
+  (`src/app/(app)/(example)/example`). Varje sida börjar med `requireModule`; ett test kontrollerar det.
+- **En avstängd moduls sida svarar som en sida som inte finns** (404), inte med en text om att modulen
+  är avstängd.
+- **Exempelmodulen finns bara i demon.** Utan den går det inte att visa eller testa hur moduler slås på
+  och av. Den tas bort när Dokument och rutiner är byggd.
+- **Åtgärdens källa är en text** (`manual` eller modulens nyckel), inte en fast lista i databasen som i
+  förskoleappen. En ny modul behöver då ingen ändring av databasen för att lägga åtgärder i planen.
+- **Ändringsloggen har en kedja per företag**, och varje rad säger vilken enhet den gäller. En enhet ser
+  sina egna rader och företagets. Bara den ansvariga och läsaren läser loggen.
+- **En enhet i ett riktigt företag kan inte tas bort**, av samma skäl som företaget: det som hör till den
+  skulle försvinna utan att loggas.
+- **Det som redan står i loggens mening upprepas inte** bland fälten, och förvalda värden visas inte när
+  något läggs till.
+- **Läsaren kan inte bocka av eller lägga till något.** Servern stoppar det; att knapparna inte visas är
+  inte skyddet.
+- **Demon känns igen på sina inloggningar** när den återställs, så att den hittas även om någon har bytt
+  namn på företaget i demon.
+- **Demoföretaget är en verkstad** (*Lindqvist Mekaniska*), eftersom det är den bransch planen bygger för
+  först.
+- **På smal skärm ligger menyn överst** och valen radbryts, som Linje beskriver. Det får ses över när
+  modulerna blir fler än vad som ryms.
+- **Inte i steg 1:** fler enheter och att byta enhet, e-post, kundens egen logotyp och färg.
+
 ## December 2026 – start
 
 Bakgrunden: en genomgång av AeroClean, förskoleappen, kök-appen, qms-appen, avvikelse-appen och ett

@@ -1,0 +1,95 @@
+# Grunden
+
+Det som alltid finns, oavsett vilka moduler som är påslagna. Byggt i steg 1 (december 2026), med
+förskoleappens inloggning, spärr, handlingsplan och översikt och qms-appens ändringslogg som utgångspunkt.
+
+## Företag, enheter och personer
+
+- **Företaget** (`Company`) har ett namn, ett språk och en lista med de moduler som är påslagna.
+- **Enheten** (`Unit`) är en arbetsplats: en verkstad, ett kök eller en förskola. Allt företagets data
+  hör till en enhet. Ett litet företag har en enda enhet och märker inget av det. Heter enheten som
+  företaget visas bara företagets namn i menyn.
+- **Inloggningen** (`Account`) är e-post och lösenord, en per person.
+- **Användaren** (`User`) är personen på en enhet, med sin roll där. En person kan ha en rad per enhet,
+  alla i samma företag. En e-postadress kan bara höra till ett företag.
+
+I steg 1 går det inte att lägga till fler enheter i appen eller att byta enhet; det kommer i steg 12.
+Uppdelningen finns redan nu, så att inget behöver byggas om då.
+
+## Roller
+
+| Roll | Kan |
+| --- | --- |
+| **Ansvarig** | Allt: handlingsplanen, användarna, modulerna, företagets inställningar och ändringsloggen |
+| **Personal** | Arbetar med handlingsplanen (lägga till, ändra, bocka av) och senare modulerna |
+| **Skyddsombud** | Som personal. Får senare e-post om det som gäller arbetsmiljön |
+| **Läsare** | Ser allt, även ändringsloggen, men ändrar inget. Till exempel en revisor |
+
+- Bara den ansvariga kan ta bort en åtgärd, och bara en som lagts in för hand.
+- Ingen kan stänga av sig själv, så det finns alltid minst en ansvarig.
+- Reglerna finns i `src/core/roles.ts`. Varje åtgärd på servern kontrollerar rollen (`requireUser` med
+  `admin` eller `write`); att en knapp inte visas är inte skyddet.
+- Behörighet per roll och modul kommer i steg 12.
+
+## Inloggning och inbjudan
+
+- E-post och lösenord (minst 12 tecken). Lösenordet sparas bara som hash (Argon2).
+- Efter 5 felaktiga försök på 15 minuter är e-postadressen spärrad en stund.
+- **Inbjudan:** den ansvariga skriver namn, e-post och roll under *Inställningar*. En länk visas på
+  skärmen, som hen skickar vidare, till exempel i ett sms. Där väljer personen sitt lösenord. Länken
+  gäller i 7 dagar och en gång, och bara en hash av den sparas. *Ny länk* ersätter den gamla.
+- Appen skickar ingen e-post än (steg 5).
+- Ett nytt företag läggs upp med `scripts/create-company.ts` (docs/drift.md).
+
+## Spärren mellan enheter
+
+Allt som läser eller sparar i databasen går genom samma spärr (`src/core/scope.ts`):
+
+- läsa, räkna, ändra och ta bort gäller bara den aktuella enhetens rader;
+- nya rader får den aktuella enheten, och en rad kan inte flyttas till en annan;
+- vet spärren inte vilken enhet det gäller stoppas anropet, i stället för att gälla alla.
+
+Enheten kommer från inloggningen, aldrig från det webbläsaren skickar. Tabellerna med enhetens data
+står i `src/core/scoped-models.ts`; ett test stoppar en ny tabell som inte står i någon lista. Företaget,
+enheten och inloggningen är gemensamma tabeller, och koden som ändrar dem pekar alltid ut den inloggades
+eget företag och egen enhet.
+
+## Översikten
+
+`/overview`: **Gör det här först**, högst tre saker.
+
+1. Det modulerna vill ha överst (kommer med de första modulerna).
+2. Försenade åtgärder, märkta *Brådskar*. Flera försenade samlas på en rad.
+3. Resten efter vikt och sedan datum.
+
+Under det **Snart**: det som ska vara klart inom 30 dagar och inte redan står överst.
+Reglerna är rena funktioner i `src/core/overview.ts`.
+
+## Handlingsplanen
+
+`/plan`: Öppna, Mina, Försenade och Klara, med antal. Lägg till en åtgärd (vad, ansvarig, klar senast),
+ändra den, bocka av med en kommentar om hur det blev, ångra, ta bort och skriv ut.
+
+Varje åtgärd har en källa: *Egen* för det som läggs in för hand, annars modulens namn med en länk dit.
+Är modulen avstängd står namnet kvar utan länk.
+
+## Språk
+
+Svenska och engelska, valt per företag under *Inställningar*. Sidorna utan inloggning har ett eget
+språkval på startsidan. En inbjudan visas på företagets språk.
+
+Texterna finns i `src/core/i18n/sv.ts` och `en.ts`. Bygget stoppas om en text saknas på engelska, och ett
+test kontrollerar att platshållarna (`{name}`) är desamma. En modul har sina texter bredvid sin kod.
+
+## Utseendet
+
+Designsystemet Linje: mörk meny till vänster (överst på smal skärm), lime som enda signalfärg för det
+valda menyvalet och den viktigaste knappen, och statusfärger som alltid står med ett ord. Färgerna och
+typsnitten finns i `src/app/globals.css`. Kundens egen logotyp och färg kommer i steg 2.
+
+## Demon
+
+Demoföretaget *Lindqvist Mekaniska* är påhittat och återställs vid varje bygge (`prisma/seed.ts`). Det
+har en enhet, fyra personer (en per roll), åtta åtgärder och exempelmodulen påslagen. Knappen *Prova
+demon* loggar in som Anna Ek (ansvarig). Med `/demo?role=staff`, `safety` eller `reader` öppnas demon
+som en annan roll. I demon går det inte att bjuda in någon.

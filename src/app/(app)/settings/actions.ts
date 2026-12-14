@@ -1,0 +1,89 @@
+"use server";
+
+import { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { addPerson } from "@/core/accounts";
+import { actorOf, asUser } from "@/core/audit";
+import { requireUser } from "@/core/auth";
+import { baseUrl } from "@/core/base-url";
+import { prisma } from "@/core/db";
+import { getT } from "@/core/i18n/server";
+import { createInvitation } from "@/core/invitations";
+
+export type InviteState = { error?: string; link?: string; name?: string; added?: string };
+
+const NewUser = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.email().trim().toLowerCase().max(200),
+  role: z.enum(["ADMIN", "STAFF", "SAFETY_REP", "READER"]),
+});
+
+/**
+ * Bjuder in en ny användare. Länken visas för den ansvariga, som skickar den vidare. Har personen redan
+ * en inloggning i företaget får hen tillgång direkt, utan länk.
+ */
+export async function inviteUser(_prev: InviteState, form: FormData): Promise<InviteState> {
+  const admin = await requireUser({ admin: true });
+  const s = (await getT()).m.settings;
+  if (admin.isDemo) return { error: s.errDemoInvite };
+  const parsed = NewUser.safeParse({ name: form.get("name"), email: String(form.get("email") ?? "").trim(), role: form.get("role") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.path[0] === "email" ? s.errEmail : s.errName };
+  try {
+    const added = await addPerson(actorOf(admin), admin.unitId, parsed.data);
+    if (!added.ok) return { error: added.error === "email-used" ? s.errEmailUsed : s.errAlreadyHere };
+    revalidatePath("/settings");
+    if (!added.needsPassword) return { added: parsed.data.name };
+    // Inget lösenord ännu: användaren väljer det via länken.
+    const token = await asUser(admin, (db) => createInvitation(db, added.userId));
+    return { link: `${await baseUrl()}/invite/${token}`, name: parsed.data.name };
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { error: s.errEmailUsed };
+    throw e;
+  }
+}
+
+/** Ny länk till någon som inte har valt lösenord än. */
+export async function reinviteUser(userId: string, _prev: InviteState): Promise<InviteState> {
+  const admin = await requireUser({ admin: true });
+  const s = (await getT()).m.settings;
+  if (admin.isDemo) return { error: s.errDemoInvite };
+  const found = await asUser(admin, async (db) => {
+    const user = await db.user.findFirst({ where: { id: userId, account: { passwordHash: "" } }, select: { id: true, name: true } });
+    return user ? { token: await createInvitation(db, user.id), name: user.name } : null;
+  });
+  if (!found) return { error: s.errHasPassword };
+  return { link: `${await baseUrl()}/invite/${found.token}`, name: found.name };
+}
+
+/** Stänger av eller sätter på en användare på enheten. Ingen kan stänga av sig själv. */
+export async function setUserActive(userId: string, active: boolean): Promise<void> {
+  const admin = await requireUser({ admin: true });
+  if (userId === admin.id) return;
+  const n = await asUser(admin, (db) => db.user.updateMany({ where: { id: userId }, data: { active } }));
+  // Sessionerna är en gemensam tabell: ta bara bort dem när användaren fanns på enheten.
+  if (n.count && !active) await prisma.session.deleteMany({ where: { userId } });
+  revalidatePath("/settings");
+}
+
+export type SaveState = { error?: string; ok?: number };
+
+const CompanyFields = z.object({
+  name: z.string().trim().min(2).max(100),
+  unitName: z.string().trim().min(2).max(100),
+  language: z.enum(["SV", "EN"]),
+});
+
+/** Företagets namn, enhetens namn och språket i appen. */
+export async function saveCompany(_prev: SaveState, form: FormData): Promise<SaveState> {
+  const admin = await requireUser({ admin: true });
+  const parsed = CompanyFields.safeParse({ name: form.get("name"), unitName: form.get("unitName"), language: form.get("language") });
+  if (!parsed.success) return { error: (await getT()).m.settings.errName };
+  // Företaget och enheten är gemensamma tabeller: de pekas ut med den inloggades egna id:n.
+  await asUser(admin, async (db) => {
+    await db.company.update({ where: { id: admin.companyId }, data: { name: parsed.data.name, language: parsed.data.language } });
+    await db.unit.update({ where: { id: admin.unitId }, data: { name: parsed.data.unitName } });
+  });
+  revalidatePath("/", "layout");
+  return { ok: Date.now() };
+}

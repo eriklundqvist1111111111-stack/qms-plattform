@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+import { nav, openDemo } from "./helpers";
+
+test("startsidan och demon", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Ordning på kvalitet och arbetsmiljö, i den storlek ni behöver" })).toBeVisible();
+  await page.getByRole("link", { name: "Prova demon" }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByText("Det här är en demo med påhittade uppgifter.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Översikt", level: 1 })).toBeVisible();
+  // Högst tre saker överst: den försenade först, märkt Brådskar.
+  const todo = page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem");
+  await expect(todo).toHaveCount(3);
+  await expect(todo.first()).toContainText("Byt ut den trasiga stegen i lagret");
+  await expect(todo.first()).toContainText("Brådskar");
+  await expect(todo.first()).toContainText("Försenad, skulle vara klar");
+  await expect(todo.nth(1)).toContainText("Boka årlig service av brandsläckarna");
+  await expect(page.getByRole("region", { name: "Snart" })).toContainText("Beställ nya skyddsglasögon");
+});
+
+test("menyn leder till alla delar", async ({ page }) => {
+  await openDemo(page);
+  await nav(page).getByRole("link", { name: "Handlingsplan" }).click();
+  await expect(page.getByRole("heading", { name: "Handlingsplan", level: 1 })).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: "Handlingsplan" })).toHaveAttribute("aria-current", "page");
+  await nav(page).getByRole("link", { name: "Inställningar" }).click();
+  await expect(page.getByText("Inloggad som Anna Ek (Ansvarig).")).toBeVisible();
+  await nav(page).getByRole("link", { name: "Översikt" }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  // Från översikten till den försenade åtgärden i handlingsplanen.
+  await page.getByRole("region", { name: "Gör det här först" }).getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/plan\?show=late$/);
+  await expect(page.getByRole("link", { name: /^Försenade \(1\)$/ })).toHaveAttribute("aria-current", "page");
+  // Logga ut finns under Inställningar på alla skärmar.
+  await nav(page).getByRole("link", { name: "Inställningar" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Logga ut" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/overview");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("sidorna kräver inloggning", async ({ page }) => {
+  for (const path of ["/overview", "/plan", "/settings", "/settings/modules", "/log", "/example"]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(/\/login$/);
+  }
+  await page.getByLabel("E-post").fill("ingen@test.invalid");
+  await page.getByLabel("Lösenord").fill("fel-losenord-123");
+  await page.getByRole("button", { name: "Logga in" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Fel e-post eller lösenord.");
+});
+
+test("en adress som inte finns", async ({ page }) => {
+  await openDemo(page);
+  await page.goto("/finns-inte");
+  await expect(page.getByRole("heading", { name: "Sidan finns inte" })).toBeVisible();
+});
