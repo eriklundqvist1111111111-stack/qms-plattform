@@ -2,6 +2,27 @@
 
 Nyaste överst.
 
+## December 2026 – e-post
+
+- **Resend skickar e-posten,** som i de andra apparna. Gratisplanen (3 000 mejl i månaden, 100 per dag)
+  räcker länge, och domänen går att lägga i EU (Irland).
+- **Inget extra paket:** appen anropar Resend direkt.
+- **Mejlen är ren text.** De ska gå att läsa överallt och inte se ut som reklam.
+- **Mejlet om en ny avvikelse innehåller aldrig rapportens text,** bara nummer, plats och länk. Texten
+  kan innehålla personuppgifter, och e-post är inte rätt plats för dem.
+- **Allt är på från början, och var och en väljer bort själv.** En påminnelse som ingen har slagit på
+  hjälper ingen.
+- **Den dagliga påminnelsen kommer två gånger per sak:** tre dagar före och dagen efter. Det som är
+  försenat längre än så kommer i veckans sammanfattning, inte varje dag.
+- **Måndag: sammanfattningen i stället för den dagliga,** så att ingen får två mejl samma morgon.
+- **Demoföretag får aldrig e-post.** Adresserna där är påhittade.
+- **Grunden kör morgonkörningen, och modulerna lämnar sina datum genom en krok** (`due`). Grunden känner
+  fortfarande inte till någon modul.
+- **Morgonkörningen anropas av Vercel på en adress som skyddas av `CRON_SECRET`.** Vercel har ett nyare
+  sätt, en privat funktion utan nyckel, men paketet för det är i version 0.0.4. Vi byter när det är
+  stabilt.
+- **Mejlens text sparas inte.** Loggen har mottagare, ämnesrad och om mejlet skickades.
+
 ## December 2026 – kontroller och ronder
 
 - **En modul lämnar över en brist utan att känna till mottagaren.** Kontrollerna frågar efter *den

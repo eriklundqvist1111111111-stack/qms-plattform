@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
-import { fromIso } from "@/core/dates";
+import { fromIso, toIso } from "@/core/dates";
+import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
@@ -143,6 +144,13 @@ export const hooks: ModuleHooks = {
     const rows = await withUnit(user.unitId, async () => checklistRows(await warnDaysFor(user.unitId), m));
     if (rows.length === 0) return null;
     return { title: m.yearTitle, items: rows.map((r) => ({ key: r.id, name: r.name, detail: intervalLabel(r.interval, m), owner: r.owner, nextAt: r.nextAt, href: `/checks/${r.id}` })) };
+  },
+
+  /** Kontrollerna till påminnelserna, till den som ansvarar. Avstängda checklistor påminner inte. */
+  async due(lang) {
+    const m = messages[lang];
+    const list = await prisma.checklist.findMany({ where: { active: true }, select: { id: true, name: true, nextAt: true, ownerId: true } });
+    return list.map((c) => ({ key: `checklist:${c.id}`, ownerId: c.ownerId, title: c.name, due: toIso(c.nextAt), source: m.title }));
   },
 
   audit,

@@ -2,7 +2,7 @@
  * Tabellerna med en enhets data. Spärren (scope.ts) lägger alltid till enheten på dem.
  * En ny tabell med unitId ska läggas här; ett test kontrollerar att listan stämmer med schemat.
  */
-export const SCOPED_MODELS = new Set(["User", "Invitation", "Action", "DocumentArea", "DocumentType", "Document", "DocumentVersion", "Activity", "ActivityCompletion", "Place", "Report", "ReportPhoto", "ReportSettings", "ReportCounter", "Checklist", "CheckRun"]);
+export const SCOPED_MODELS = new Set(["User", "Invitation", "Action", "DocumentArea", "DocumentType", "Document", "DocumentVersion", "Activity", "ActivityCompletion", "Place", "Report", "ReportPhoto", "ReportSettings", "ReportCounter", "Checklist", "CheckRun", "EmailLog"]);
 
 /**
  * Gemensamma tabeller utan enhet. Koden som läser dem måste själv hålla sig till den inloggades företag.

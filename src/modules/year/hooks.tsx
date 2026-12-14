@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
-import { fromIso } from "@/core/dates";
+import { fromIso, toIso } from "@/core/dates";
+import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
@@ -114,6 +115,13 @@ export const hooks: ModuleHooks = {
         )}
       </section>
     );
+  },
+
+  /** Aktiviteterna till påminnelserna, till den som ansvarar. */
+  async due(lang) {
+    const m = messages[lang];
+    const list = await prisma.activity.findMany({ select: { id: true, name: true, nextAt: true, ownerId: true } });
+    return list.map((a) => ({ key: `activity:${a.id}`, ownerId: a.ownerId, title: a.name, due: toIso(a.nextAt), source: m.title }));
   },
 
   audit,

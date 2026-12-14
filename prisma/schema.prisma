@@ -77,6 +77,7 @@ model Unit {
   reportCounters ReportCounter[]
   checklists     Checklist[]
   checkRuns      CheckRun[]
+  emailLog       EmailLog[]
 
   @@index([companyId])
 }
@@ -118,6 +119,10 @@ model User {
   name      String
   role      UserRole @default(STAFF)
   active    Boolean  @default(true)
+  /// Vad personen vill ha via e-post (docs/paminnelser.md). Var och en väljer själv.
+  notifyReminders Boolean @default(true)
+  notifyWeekly    Boolean @default(true)
+  notifyReports   Boolean @default(true)
   createdAt DateTime @default(now())
 
   sessions       Session[]
@@ -526,4 +531,28 @@ model CheckRun {
   results       Json
 
   @@index([checklistId, doneAt])
+}
+
+enum EmailStatus {
+  SENT
+  SKIPPED
+  FAILED
+}
+
+/// Loggen över e-post som appen har skickat eller försökt skicka (docs/paminnelser.md). `key` säger
+/// vilket mejl det är (t.ex. daily:<användare>:<dag>), så att samma mejl aldrig skickas två gånger.
+/// Innehållet sparas inte, bara ämnesraden. Loggas inte i ändringsloggen: den är själv en logg.
+model EmailLog {
+  id        String      @id @default(cuid())
+  unitId    String      @default("")
+  unit      Unit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  key       String
+  to        String
+  subject   String
+  status    EmailStatus
+  error     String?
+  createdAt DateTime    @default(now())
+
+  @@unique([unitId, key])
+  @@index([unitId, createdAt])
 }

@@ -7,6 +7,10 @@ PGURL=${PGURL:-postgresql://postgres:postgres@localhost:5432}
 export DATABASE_URL="$PGURL/qms_e2e"
 # Ägarsidans nyckel i testerna (e2e/demo.spec.ts). Påhittad, används bara här.
 export OWNER_KEY="e2e-agarnyckel-0123456789"
+# Nyckeln till morgonkörningen (e2e/mail.spec.ts). Påhittad. Ingen e-posttjänst är kopplad i testerna:
+# det som skulle ha skickats loggas som "inte skickat".
+export CRON_SECRET="e2e-morgonkorning-0123456789"
+unset RESEND_API_KEY EMAIL_FROM
 LOG=${E2E_LOG_DIR:-/tmp/qms-e2e}
 mkdir -p "$LOG"
 fuser -k 3000/tcp >/dev/null 2>&1
