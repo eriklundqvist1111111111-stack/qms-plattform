@@ -5,6 +5,7 @@ import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
 import { requireUser } from "@/core/auth";
 import { dayKey, dayParts, formatToday } from "@/core/format";
+import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { loadOverview } from "@/core/overview-store";
 import { canWrite } from "@/core/roles";
@@ -26,7 +27,7 @@ export default async function OverviewPage() {
   const active = activeHooks(user);
   const first = (await Promise.all(active.map((a) => a.hooks.todo?.(ctx) ?? []))).flat();
   const sections = await Promise.all(active.map(async (a) => ({ key: a.key, node: await a.hooks.section?.(ctx) })));
-  const { todo, soon, summary } = await withUnit(user.unitId, () => loadOverview(o, lang, now, first));
+  const { todo, soon, summary, warnDays } = await withUnit(user.unitId, () => loadOverview(user.unitId, o, lang, now, first));
   return (
     <>
       <Hero eyebrow={formatToday(now, lang)} title={o.title} summary={summary}>
@@ -66,10 +67,10 @@ export default async function OverviewPage() {
         <section aria-labelledby="soon" className="bg-soft-card flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-2xl p-6">
           <div className="flex flex-col gap-0.5">
             <h2 id="soon" className="h2 text-brand-deep">{o.soonTitle}</h2>
-            <p className="text-sm text-muted">{o.soonText}</p>
+            <p className="text-sm text-muted">{fmt(o.soonText, { days: warnDays })}</p>
           </div>
           {soon.length === 0 ? (
-            <p className="text-sm text-muted">{o.soonEmpty}</p>
+            <p className="text-sm text-muted">{fmt(o.soonEmpty, { days: warnDays })}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {soon.map((a) => {

@@ -5,23 +5,21 @@ import { prisma } from "@/core/db";
 import { getT } from "@/core/i18n/server";
 import { withUnit } from "@/core/scope";
 import { messages } from "@/modules/documents/messages";
-import { warnDaysFor } from "@/modules/documents/store";
 import { requireModule } from "@/modules/guard";
-import { AddNameForm, NameRow, WarnDaysForm } from "../forms";
+import { AddNameForm, NameRow } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].settingsTitle };
 }
 
-/** Områden och typer som dokumenten sorteras under, och varningstiden. Bara den ansvariga. */
+/** Områden och typer som dokumenten sorteras under. Bara den ansvariga. */
 export default async function DocumentSettingsPage() {
   const user = await requireModule("documents", { admin: true });
   const { m: core } = await getT();
   const m = messages[user.lang];
-  const { areas, types, warnDays } = await withUnit(user.unitId, async () => ({
+  const { areas, types } = await withUnit(user.unitId, async () => ({
     areas: await prisma.documentArea.findMany({ select: { id: true, name: true, _count: { select: { documents: true } } }, orderBy: { name: "asc" } }),
     types: await prisma.documentType.findMany({ select: { id: true, name: true, _count: { select: { documents: true } } }, orderBy: { name: "asc" } }),
-    warnDays: await warnDaysFor(user.unitId),
   }));
   const c = { save: core.common.save, cancel: core.common.cancel, add: core.common.add, remove: core.common.remove, saved: core.settings.saved };
   const lists = [
@@ -44,10 +42,6 @@ export default async function DocumentSettingsPage() {
           </section>
         ))}
       </div>
-      <section aria-labelledby="warn" className="card flex flex-col gap-3 p-6">
-        <h2 id="warn" className="h2">{m.warnTitle}</h2>
-        <WarnDaysForm m={m} c={c} warnDays={warnDays} />
-      </section>
     </>
   );
 }

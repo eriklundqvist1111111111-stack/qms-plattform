@@ -9,7 +9,7 @@ import { prisma } from "@/core/db";
 import { fmt } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { messages } from "@/modules/documents/messages";
-import { compareVersions, documentSchema, firstError, formObject, nameSchema, versionSchema, warnDaysSchema } from "@/modules/documents/rules";
+import { compareVersions, documentSchema, firstError, formObject, nameSchema, versionSchema } from "@/modules/documents/rules";
 import { requireModule } from "@/modules/guard";
 
 export type FormState = { error: string | null; done?: number };
@@ -195,15 +195,4 @@ export async function removeName(kind: Kind, id: string): Promise<string | null>
   });
   revalidatePath("/documents", "layout");
   return removed ? null : m.errInUse;
-}
-
-/** Hur många dagar i förväg något visas som Snart. Gäller enheten. */
-export async function saveWarnDays(_prev: FormState, form: FormData): Promise<FormState> {
-  const { user, m } = await writer({ admin: true });
-  const days = warnDaysSchema.safeParse(form.get("warnDays"));
-  if (!days.success) return { error: firstError(days.error, m) };
-  // Enheten är en gemensam tabell: den pekas ut med den inloggades egen enhet.
-  await asUser(user, (db) => db.unit.update({ where: { id: user.unitId }, data: { warnDays: days.data } }));
-  revalidatePath("/", "layout");
-  return { error: null, done: Date.now() };
 }

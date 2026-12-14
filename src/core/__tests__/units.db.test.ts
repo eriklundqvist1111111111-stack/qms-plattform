@@ -14,6 +14,8 @@ import { seedModuleDemos } from "../../modules/demo";
 import { hooks } from "../../modules/documents/hooks";
 import { messages } from "../../modules/documents/messages";
 import { counts, registerRows } from "../../modules/documents/store";
+import { messages as yearMessages } from "../../modules/year/messages";
+import { activityRows, counts as yearCounts } from "../../modules/year/store";
 
 // Spärren mellan enheter och företag, mot en riktig databas. Körs med `npm run test:db`.
 const actor: Actor = { id: null, name: "Test", email: null };
@@ -140,7 +142,7 @@ describe("ändringsloggen per enhet", () => {
 
 describe("demon", () => {
   it("återställs utan att röra andra företag, med modulernas exempel", async () => {
-    const reset = () => resetDemo({ modules: ["documents"], seed: seedModuleDemos });
+    const reset = () => resetDemo({ modules: ["documents", "year"], seed: seedModuleDemos });
     await reset();
     const first = await prisma.company.findFirstOrThrow({ where: { name: "Lindqvist Mekaniska", isDemo: true }, include: { units: true } });
     const unitId = first.units[0]!.id;
@@ -153,13 +155,18 @@ describe("demon", () => {
     expect(await withUnit(newUnit, () => prisma.action.count())).toBe(8);
     expect(await withUnit(newUnit, () => prisma.action.count({ where: { title: "Ska försvinna" } }))).toBe(0);
     expect(await withUnit(newUnit, () => prisma.user.count())).toBe(4);
-    expect(again[0]!.modules).toEqual(["documents"]);
+    expect(again[0]!.modules).toEqual(["documents", "year"]);
     // Dokumenten: sex stycken, ett med en ersatt version, och två försenade för granskning.
     expect(await withUnit(newUnit, () => prisma.document.count())).toBe(6);
     expect(await withUnit(newUnit, () => prisma.documentVersion.count())).toBe(7);
     const rows = await withUnit(newUnit, () => registerRows(30, messages.sv));
     expect(counts(rows)).toEqual({ all: 6, late: 2, soon: 1, planned: 3 });
     expect(rows.map((r) => r.code).slice(0, 3)).toEqual(["RUT-012", "RUT-004", "INS-031"]);
+    // Året: fem aktiviteter, en försenad och en snart, och historik på dem som har gjorts förut.
+    const activities = await withUnit(newUnit, () => activityRows(30, yearMessages.sv));
+    expect(yearCounts(activities)).toEqual({ all: 5, late: 1, soon: 1, planned: 3 });
+    expect(activities.map((r) => r.name).slice(0, 2)).toEqual(["Skyddsrond", "Kontroll av brandskyddet"]);
+    expect(await withUnit(newUnit, () => prisma.activityCompletion.count())).toBe(4);
     // Den gamla demons logg är borta, och testföretagen finns kvar.
     expect(await prisma.auditLog.count({ where: { companyId: first.id } })).toBe(0);
     expect(await prisma.company.count({ where: { id: { in: [a.companyId, b.companyId] } } })).toBe(2);
@@ -185,6 +192,27 @@ describe("demon", () => {
     await expect(make(a.unitId)).rejects.toThrow();
     await make(a2);
     expect(await withUnit(a.unitId, () => prisma.documentType.count())).toBe(5);
+  });
+
+  it("aktiviteterna i Året hålls isär mellan enheter, och står i ändringsloggen med namn", async () => {
+    const demo = await prisma.company.findFirstOrThrow({ where: { name: "Lindqvist Mekaniska", isDemo: true }, include: { units: true } });
+    expect(await withUnit(a.unitId, () => activityRows(30, yearMessages.sv))).toEqual([]);
+    const other = (await withUnit(demo.units[0]!.id, () => prisma.activity.findFirstOrThrow())).id;
+    expect(await withUnit(a.unitId, () => prisma.activity.findFirst({ where: { id: other } }))).toBeNull();
+    // En annan enhet kan inte markera den som gjord: raden hittas inte.
+    expect((await withUnit(a.unitId, () => audited(actor, (db) => db.activity.updateMany({ where: { id: other }, data: { name: "Kapad" } })))).count).toBe(0);
+    const made = await withUnit(a.unitId, () =>
+      audited(actor, async (db) => {
+        const act = await db.activity.create({ data: { name: "Egen rond", intervalMonths: 3, nextAt: new Date("2027-01-10T00:00:00Z") } });
+        await db.activityCompletion.create({ data: { activityId: act.id, doneAt: new Date("2026-10-10T00:00:00Z"), note: "Klart" } });
+        return act.id;
+      }),
+    );
+    const log = await prisma.auditLog.findMany({ where: { companyId: a.companyId, tableName: { in: ["Activity", "ActivityCompletion"] } }, orderBy: { seq: "asc" } });
+    expect(log.map((l) => `${l.tableName} ${l.operation}`)).toEqual(["Activity INSERT", "ActivityCompletion INSERT"]);
+    expect(log[1]!.context).toMatchObject({ activity: "Egen rond" });
+    expect(log[0]!.unitId).toBe(a.unitId);
+    expect(await withUnit(a2, () => prisma.activity.findFirst({ where: { id: made } }))).toBeNull();
   });
 });
 

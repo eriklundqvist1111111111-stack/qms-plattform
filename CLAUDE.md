@@ -7,7 +7,7 @@ kodbas, i stället för en kopia per bransch.
 Planen: docs/plan.md. Byggklossar, moduler och branschpaket: docs/moduler.md. Beslut: docs/beslut.md.
 Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringsloggen: docs/andringslogg.md.
 Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
-Dokument och rutiner: docs/dokument.md.
+Dokument och rutiner: docs/dokument.md. Året: docs/aret.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -123,6 +123,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - Åtgärder kopplas till sin källa med `source` och `sourceKey`, så att inget hamnar två gånger.
 - Det som körs i skript (demon, `onEnable`) får inte importera `server-only` eller sidor: lägg det i
   modulens `setup.ts`.
+- Ett id i en sida får inte krocka med ett fält i ett formulär på samma sida (`act-next` var både en
+  rubrik och ett fält): rubrikernas id slutar på `-title`.
 - Tabeller på mobilen: göm kolumner med `hidden md:table-cell` och visa samma uppgift under titeln, så
   att läget alltid syns utan att dra i sidled.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så

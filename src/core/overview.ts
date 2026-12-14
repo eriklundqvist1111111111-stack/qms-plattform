@@ -10,6 +10,7 @@ export type OpenAction = { id: string; title: string; why: string | null; priori
 export type TodoItem = { key: string; title: string; text: string; href: string; urgent: boolean };
 
 export const MAX_TODO = 3;
+/** Varningstiden om enheten inte har någon egen (Unit.warnDays). */
 export const SOON_DAYS = 30;
 
 type Input = {
@@ -42,9 +43,9 @@ export function pickTodo({ open, first = [], now = new Date(), m, lang }: Input)
 }
 
 /** Det som ska vara klart de närmaste veckorna och inte redan står överst. */
-export function pickSoon<T extends OpenAction>(open: T[], shown: TodoItem[], now = new Date(), limit = 5): T[] {
+export function pickSoon<T extends OpenAction>(open: T[], shown: TodoItem[], now = new Date(), limit = 5, days = SOON_DAYS): T[] {
   const shownIds = new Set(shown.map((t) => t.key));
-  const until = new Date(now.getTime() + SOON_DAYS * 86_400_000);
+  const until = new Date(now.getTime() + days * 86_400_000);
   return open
     .filter((a) => a.dueDate && !isOverdue(a.dueDate, now) && a.dueDate <= until && !shownIds.has(a.id))
     .sort(byDue)
@@ -52,13 +53,13 @@ export function pickSoon<T extends OpenAction>(open: T[], shown: TodoItem[], now
 }
 
 /** Meningen i rubrikfältet: hur mycket som är försenat och hur mycket som ska vara klart snart. */
-export function summary(open: OpenAction[], m: Messages["overview"], now = new Date()): string {
-  const until = new Date(now.getTime() + SOON_DAYS * 86_400_000);
+export function summary(open: OpenAction[], m: Messages["overview"], now = new Date(), days = SOON_DAYS): string {
+  const until = new Date(now.getTime() + days * 86_400_000);
   const late = open.filter((a) => isOverdue(a.dueDate, now)).length;
   const soon = open.filter((a) => a.dueDate && !isOverdue(a.dueDate, now) && a.dueDate <= until).length;
   return fmt(m.summaryJoin, {
     late: late === 0 ? m.summaryLateNone : late === 1 ? m.summaryLateOne : fmt(m.summaryLateMany, { n: late }),
-    soon: soon === 0 ? m.summarySoonNone : soon === 1 ? m.summarySoonOne : fmt(m.summarySoonMany, { n: soon }),
+    soon: fmt(soon === 0 ? m.summarySoonNone : soon === 1 ? m.summarySoonOne : m.summarySoonMany, { n: soon, days }),
   });
 }
 

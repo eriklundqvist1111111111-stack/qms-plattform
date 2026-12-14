@@ -13,9 +13,10 @@ test("startsidan och demon", async ({ page }) => {
   await expect(todo).toHaveCount(3);
   await expect(todo.first()).toContainText("2 dokument är försenade för granskning");
   await expect(todo.first()).toContainText("Brådskar");
-  await expect(todo.nth(1)).toContainText("Byt ut den trasiga stegen i lagret");
-  await expect(todo.nth(1)).toContainText("Försenad, skulle vara klar");
-  await expect(todo.nth(2)).toContainText("Boka årlig service av brandsläckarna");
+  await expect(todo.nth(1)).toContainText("Skyddsrond är försenad");
+  await expect(todo.nth(1)).toContainText("Skulle ha gjorts");
+  await expect(todo.nth(2)).toContainText("Byt ut den trasiga stegen i lagret");
+  await expect(todo.nth(2)).toContainText("Försenad, skulle vara klar");
   await expect(page.getByRole("region", { name: "Snart" })).toContainText("Beställ nya skyddsglasögon");
 });
 
@@ -35,6 +36,9 @@ test("menyn leder till alla delar", async ({ page }) => {
   await expect(page.getByRole("link", { name: /^Försenade \(2\)$/ })).toHaveAttribute("aria-current", "page");
   await page.goto("/overview");
   await todo.nth(1).getByRole("link").click();
+  await expect(page.getByRole("heading", { name: "Skyddsrond", level: 1 })).toBeVisible();
+  await page.goto("/overview");
+  await todo.nth(2).getByRole("link").click();
   await expect(page).toHaveURL(/\/plan\?show=late$/);
   await expect(page.getByRole("link", { name: /^Försenade \(1\)$/ })).toHaveAttribute("aria-current", "page");
   // Logga ut finns under Inställningar på alla skärmar.
@@ -46,7 +50,7 @@ test("menyn leder till alla delar", async ({ page }) => {
 });
 
 test("sidorna kräver inloggning", async ({ page }) => {
-  for (const path of ["/overview", "/plan", "/settings", "/settings/modules", "/log", "/documents", "/documents/new", "/documents/settings"]) {
+  for (const path of ["/overview", "/plan", "/settings", "/settings/modules", "/log", "/documents", "/documents/new", "/documents/settings", "/year", "/year/new"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login$/);
   }

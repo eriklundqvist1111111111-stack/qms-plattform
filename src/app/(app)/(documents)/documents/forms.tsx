@@ -6,7 +6,7 @@ import { addMonths, isIsoDate } from "@/core/dates";
 import { fmt } from "@/core/i18n";
 import type { DocMessages } from "@/modules/documents/messages";
 import { monthsLabel, VALIDITY_MONTHS } from "@/modules/documents/rules";
-import { addName, addVersion, correctVersion, createDocument, deleteDocument, removeName, renameName, saveWarnDays, updateDocument, type FormState } from "./actions";
+import { addName, addVersion, correctVersion, createDocument, deleteDocument, removeName, renameName, updateDocument, type FormState } from "./actions";
 
 type Option = { id: string; name: string };
 type Common = { save: string; cancel: string; add: string; remove: string; saved: string };
@@ -181,20 +181,5 @@ export function NameRow({ m, c, kind, item, used }: { m: DocMessages; c: Common;
       </form>
       <Message state={error ? { error } : state} saved={c.saved} />
     </li>
-  );
-}
-
-export function WarnDaysForm({ m, c, warnDays }: { m: DocMessages; c: Common; warnDays: number }) {
-  const [state, action, pending] = useActionState(saveWarnDays, START);
-  return (
-    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-2">
-      <label htmlFor="warn-days" className="label mb-0">{m.warnDays}</label>
-      <div className="flex flex-wrap gap-2">
-        <input id="warn-days" name="warnDays" type="number" min={1} max={365} defaultValue={warnDays} required className="field w-28" />
-        <button type="submit" disabled={pending} className="btn-secondary">{c.save}</button>
-      </div>
-      <p className="text-[13px] text-muted">{m.warnDaysHelp}</p>
-      <Message state={state} saved={c.saved} />
-    </form>
   );
 }

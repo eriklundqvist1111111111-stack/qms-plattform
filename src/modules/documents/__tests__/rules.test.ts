@@ -3,7 +3,7 @@ import type { AuditEntry } from "@/core/audit-text";
 import { addMonths, dateStatus, daysBetween, isIsoDate, todayIso } from "@/core/dates";
 import { hooks } from "../hooks";
 import { messages } from "../messages";
-import { compareVersions, docStatus, documentSchema, firstError, monthsLabel, nextVersion, versionSchema, warnDaysSchema } from "../rules";
+import { compareVersions, docStatus, documentSchema, firstError, monthsLabel, nextVersion, versionSchema } from "../rules";
 
 const m = messages.sv;
 
@@ -76,8 +76,6 @@ describe("dokumentens regler", () => {
     const months = versionSchema.safeParse({ version: "1", signedAt: "2026-02-20", validMonths: "13" });
     expect(months.success ? "" : firstError(months.error, m)).toBe("Välj hur länge versionen gäller.");
     expect(versionSchema.parse({ version: "2", signedAt: "2026-02-20", validMonths: "24" }).validMonths).toBe(24);
-    expect(warnDaysSchema.safeParse("0").success).toBe(false);
-    expect(warnDaysSchema.parse("45")).toBe(45);
   });
 });
 

@@ -44,7 +44,7 @@ model Unit {
   companyId String
   company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   name      String
-  /// Hur många dagar i förväg något visas som "snart" (granskning av dokument, och senare aktiviteter).
+  /// Hur många dagar i förväg något visas som "snart": åtgärder, granskning av dokument och aktiviteter i Året.
   warnDays  Int      @default(30)
   createdAt DateTime @default(now())
 
@@ -55,6 +55,8 @@ model Unit {
   documentTypes    DocumentType[]
   documents        Document[]
   documentVersions DocumentVersion[]
+  activities          Activity[]
+  activityCompletions ActivityCompletion[]
 
   @@index([companyId])
 }
@@ -104,6 +106,8 @@ model User {
   completed      Action[]    @relation("actionDoneBy")
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
+  activitiesOwned  Activity[]
+  activitiesDone   ActivityCompletion[]
 
   @@unique([accountId, unitId])
   @@index([unitId])
@@ -277,4 +281,42 @@ model AuditLog {
   @@unique([companyId, seq])
   @@index([companyId, unitId, seq])
   @@index([companyId, tableName, rowId])
+}
+
+/// En återkommande aktivitet i Året, t.ex. skyddsrond, internrevision eller ledningens genomgång.
+/// När den markeras som gjord flyttas `nextAt` fram med intervallet.
+model Activity {
+  id             String   @id @default(cuid())
+  unitId         String   @default("")
+  unit           Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name           String
+  /// Vad som ska göras eller var underlaget finns.
+  note           String   @default("")
+  intervalMonths Int
+  nextAt         DateTime @db.Date
+  /// Den som ser till att aktiviteten blir gjord.
+  ownerId        String?
+  owner          User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  completions ActivityCompletion[]
+
+  @@index([unitId, nextAt])
+}
+
+/// När en aktivitet gjordes, av vem och hur det gick. Historiken som visas vid en revision.
+model ActivityCompletion {
+  id         String   @id @default(cuid())
+  unitId     String   @default("")
+  unit       Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  activityId String
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  doneAt     DateTime @db.Date
+  note       String   @default("")
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+
+  @@index([activityId, doneAt])
 }

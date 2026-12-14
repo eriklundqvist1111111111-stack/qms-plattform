@@ -73,8 +73,6 @@ export const versionSchema = z.object({
 
 export const nameSchema = z.string().trim().min(1, "errName").max(80, "errName");
 
-export const warnDaysSchema = z.coerce.number().int().min(1, "errWarnDays").max(365, "errWarnDays");
-
 type ErrorKey = Extract<keyof DocMessages, `err${string}`>;
 
 /** Första felet som text. */
@@ -83,9 +81,4 @@ export function firstError(e: z.ZodError, m: DocMessages): string {
   return (key && m[key]) || m.errTitle;
 }
 
-/** Formulärets fält som vanliga strängar. */
-export function formObject(form: FormData): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [k, v] of form.entries()) if (typeof v === "string") out[k] = v;
-  return out;
-}
+export { formObject } from "@/core/form";

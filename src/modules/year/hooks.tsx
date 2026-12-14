@@ -1,0 +1,122 @@
+/** Det Året hakar in i grunden: översikten, menyn, ändringsloggen och demon. */
+import Link from "next/link";
+import { Chip } from "@/components/app/chip";
+import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
+import { fromIso } from "@/core/dates";
+import { formatDay } from "@/core/format";
+import { fmt, type Lang } from "@/core/i18n";
+import { withUnit } from "@/core/scope";
+import type { ModuleHooks } from "../hooks";
+import { messages } from "./messages";
+import { intervalLabel } from "./rules";
+import { demo } from "./setup";
+import { activityRows, counts, warnDaysFor } from "./store";
+
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
+
+/** Meningen och fälten i ändringsloggen för modulens två tabeller. */
+function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
+  const m = messages[lang];
+  const o = obj(entry.oldData);
+  const n = obj(entry.newData);
+  const op = entry.operation;
+  const r = op === "DELETE" ? o : n;
+  const ctx = obj(entry.context);
+  const labels = { name: m.name, intervalMonths: m.interval, nextAt: m.nextAt, owner: m.owner, note: m.note, doneAt: m.doneAt, user: m.colBy };
+  const show = (field: string, value: unknown) =>
+    field === "intervalMonths" && typeof value === "number" ? intervalLabel(value, m) : ["nextAt", "doneAt"].includes(field) && typeof value === "string" ? value.slice(0, 10) : undefined;
+  switch (entry.tableName) {
+    case "Activity": {
+      // När aktiviteten markeras som gjord flyttas bara nästa datum.
+      const onlyNext = op === "UPDATE" && o.name === n.name && o.intervalMonths === n.intervalMonths && o.ownerId === n.ownerId && o.note === n.note;
+      const title = op === "INSERT" ? fmt(m.auditAdded, { name: s(r.name) }) : op === "DELETE" ? fmt(m.auditRemoved, { name: s(r.name) }) : fmt(onlyNext ? m.auditMoved : m.auditChanged, { name: s(n.name) });
+      return {
+        title, labels, show,
+        hidden: ["ownerId", "updatedAt", ...(op === "UPDATE" ? [] : ["name"])],
+        before: op === "UPDATE" ? { owner: ctx.oldOwner } : { owner: ctx.owner },
+        after: { owner: ctx.owner },
+      };
+    }
+    case "ActivityCompletion": {
+      const name = s(ctx.activity) || m.auditDeleted;
+      return {
+        title: fmt(op === "DELETE" ? m.auditDoneRemoved : m.auditDone, { name }),
+        labels, show,
+        hidden: ["activityId", "userId"],
+        before: { user: ctx.user },
+        after: { user: ctx.user },
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+export const hooks: ModuleHooks = {
+  /** Försenade aktiviteter hör hemma överst på översikten. */
+  async todo({ user, lang, now }) {
+    const m = messages[lang];
+    const rows = await withUnit(user.unitId, async () => activityRows(await warnDaysFor(user.unitId), m, "late"));
+    const first = rows[0];
+    if (!first) return [];
+    if (rows.length === 1) {
+      return [{ key: `year-${first.id}`, title: fmt(m.todoOne, { name: first.name }), text: fmt(m.todoOneText, { day: formatDay(fromIso(first.nextAt), now, lang) }), href: `/year/${first.id}`, urgent: true }];
+    }
+    return [{ key: "year-late", title: fmt(m.todoMany, { n: rows.length }), text: `${rows.slice(0, 3).map((r) => r.name).join(", ")}${rows.length > 3 ? " …" : ""}`, href: "/year?status=late", urgent: true }];
+  },
+
+  async badge({ user, lang }) {
+    const m = messages[lang];
+    const late = await withUnit(user.unitId, async () => counts(await activityRows(await warnDaysFor(user.unitId), m)).late);
+    return late ? { count: late, label: m.badgeLate, hot: true } : null;
+  },
+
+  /** Året på översikten: det försenade och det närmaste, högst fem rader. */
+  async section({ user, lang, now }) {
+    const m = messages[lang];
+    const rows = (await withUnit(user.unitId, async () => activityRows(await warnDaysFor(user.unitId), m))).slice(0, 5);
+    return (
+      <section aria-labelledby="year-upcoming" className="card flex min-w-0 flex-col gap-4 p-6">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="year-upcoming" className="h2">{m.sectionTitle}</h2>
+          <Link href="/year" className="text-sm font-semibold text-brand-text underline hover:text-brand-deep">{m.showAll}</Link>
+        </div>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted">{m.sectionEmpty}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm leading-5 md:min-w-[560px]">
+              <thead>
+                <tr className="bg-fade-soft text-left text-brand-deep">
+                  <th className="rounded-l-xl px-2 py-2.5 font-semibold md:px-3">{m.colActivity}</th>
+                  <th className="hidden px-2 py-2.5 font-semibold md:table-cell md:px-3">{m.colOwner}</th>
+                  <th className="px-2 py-2.5 font-semibold md:px-3">{m.colNext}</th>
+                  <th className="rounded-r-xl px-2 py-2.5 font-semibold md:px-3">{m.colStatus}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-t border-line first:border-t-0">
+                    <td className="px-2 py-3.5 md:px-3">
+                      <Link href={`/year/${r.id}`} className="block font-semibold hover:underline">{r.name}</Link>
+                      <small className="text-xs text-muted">{intervalLabel(r.intervalMonths, m)}</small>
+                      <small className="block text-xs text-muted md:hidden">{r.owner ?? m.noOwner}</small>
+                    </td>
+                    <td className="hidden px-2 py-3.5 md:table-cell md:px-3">{r.owner ?? m.noOwner}</td>
+                    <td className="px-2 py-3.5 whitespace-nowrap md:px-3">{formatDay(fromIso(r.nextAt), now, lang)}</td>
+                    <td className="px-2 py-3.5 md:px-3"><Chip tone={r.status.tone}>{r.status.label}</Chip></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    );
+  },
+
+  audit,
+
+  demo,
+};

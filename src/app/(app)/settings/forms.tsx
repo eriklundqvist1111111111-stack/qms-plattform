@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { fmt, type Messages } from "@/core/i18n";
 import type { Role } from "@/core/roles";
-import { inviteUser, reinviteUser, saveCompany, setUserActive, type InviteState } from "./actions";
+import { inviteUser, reinviteUser, saveCompany, saveWarnDays, setUserActive, type InviteState } from "./actions";
 
 type S = Messages["settings"];
 
@@ -94,6 +94,22 @@ export function CompanyForm({ s, save, name, unitName, language }: { s: S; save:
       {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       {state.ok && !pending && <p role="status" className="font-semibold text-ok">{s.saved}</p>}
       <button type="submit" disabled={pending} className="btn-secondary self-start">{save}</button>
+    </form>
+  );
+}
+
+export function WarnDaysForm({ s, warnDays }: { s: S; warnDays: number }) {
+  const [state, action, pending] = useActionState(saveWarnDays, {});
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-2">
+      <label htmlFor="warn-days" className="label mb-0">{s.warnDays}</label>
+      <div className="flex flex-wrap gap-2">
+        <input id="warn-days" name="warnDays" type="number" min={1} max={365} defaultValue={warnDays} required className="field w-28" />
+        <button type="submit" disabled={pending} className="btn-secondary">{s.saveWarn}</button>
+      </div>
+      <p className="max-w-[62ch] text-[13px] leading-[18px] text-muted">{s.warnDaysHelp}</p>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.ok && !pending && <p role="status" className="font-semibold text-ok">{s.saved}</p>}
     </form>
   );
 }

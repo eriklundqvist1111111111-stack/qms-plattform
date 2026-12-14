@@ -54,5 +54,8 @@ describe("meningen i rubrikfältet", () => {
     expect(summary([a("1", -2), a("2", -1), a("3", 3)], MESSAGES.sv.overview, now)).toBe("2 åtgärder är försenade och 1 åtgärd ska vara klar inom 30 dagar.");
     expect(summary([], MESSAGES.sv.overview, now)).toBe("Inget är försenat och inget ska vara klart de närmaste 30 dagarna.");
     expect(summary([a("1", -2)], MESSAGES.en.overview, now)).toBe("1 action is overdue and nothing is due in the next 30 days.");
+    // Enhetens egen varningstid styr vad som räknas som snart.
+    expect(summary([a("1", 3), a("2", 12), a("3", 45)], MESSAGES.sv.overview, now, 10)).toBe("Inget är försenat och 1 åtgärd ska vara klar inom 10 dagar.");
+    expect(pickSoon([a("1", 3), a("2", 12), a("3", 45)], [], now, 5, 60).map((x) => x.id)).toEqual(["1", "2", "3"]);
   });
 });

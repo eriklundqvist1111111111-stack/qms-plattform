@@ -5,5 +5,6 @@
  */
 import type { ModuleDef } from "@/core/modules";
 import { documents } from "./documents/module";
+import { year } from "./year/module";
 
-export const MODULES: ModuleDef[] = [documents];
+export const MODULES: ModuleDef[] = [documents, year];

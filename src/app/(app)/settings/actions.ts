@@ -89,6 +89,16 @@ export async function saveCompany(_prev: SaveState, form: FormData): Promise<Sav
   return { ok: Date.now() };
 }
 
+/** Hur många dagar i förväg något visas som Snart. Gäller enheten: åtgärderna och alla moduler med datum. */
+export async function saveWarnDays(_prev: SaveState, form: FormData): Promise<SaveState> {
+  const admin = await requireUser({ admin: true });
+  const days = z.coerce.number().int().min(1).max(365).safeParse(form.get("warnDays"));
+  if (!days.success) return { error: (await getT()).m.settings.errWarnDays };
+  await asUser(admin, (db) => db.unit.update({ where: { id: admin.unitId }, data: { warnDays: days.data } }));
+  revalidatePath("/", "layout");
+  return { ok: Date.now() };
+}
+
 /** Företagets utseende: huvudfärg, toning, accent och typsnitt, eller standarden. Färger som vit text inte går att läsa på sparas inte. */
 export async function saveTheme(_prev: SaveState, form: FormData): Promise<SaveState> {
   const admin = await requireUser({ admin: true });

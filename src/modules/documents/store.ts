@@ -27,10 +27,7 @@ export type RegisterFilter = { q?: string; areaId?: string; typeId?: string; sta
 
 const ORDER = { late: 0, soon: 1, planned: 2, obsolete: 3 } as const;
 
-/** Varningstiden för den aktuella enheten. */
-export async function warnDaysFor(unitId: string): Promise<number> {
-  return (await prisma.unit.findUnique({ where: { id: unitId }, select: { warnDays: true } }))?.warnDays ?? 30;
-}
+export { warnDaysFor } from "@/core/unit-store";
 
 /** Raderna i registret: en per gällande version, och de ersatta versionerna om `obsolete` är valt. */
 export async function registerRows(warnDays: number, m: DocMessages, filter: RegisterFilter = {}, today = todayIso()): Promise<DocRow[]> {

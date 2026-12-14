@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fmt, langOf, MESSAGES, placeholders } from "../i18n";
 import { messages as documentMessages } from "../../modules/documents/messages";
+import { messages as yearMessages, SUGGESTIONS } from "../../modules/year/messages";
 
 type Tree = { [key: string]: string | Tree };
 
@@ -26,6 +27,8 @@ describe("texterna", () => {
   it("finns på båda språken, med samma platshållare", () => {
     compare(MESSAGES.sv, MESSAGES.en);
     compare(documentMessages.sv, documentMessages.en);
+    compare(yearMessages.sv, yearMessages.en);
+    expect(SUGGESTIONS.en).toHaveLength(SUGGESTIONS.sv.length);
   });
 
   it("fyller i platshållare", () => {
