@@ -1,0 +1,106 @@
+# Byggklossar, moduler och branschpaket
+
+Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få delar som allt byggs av.
+**Modulerna** är det kunden slår på och av, och **branschpaketen** fyller dem med innehåll.
+
+## Grunden (alltid på)
+
+| Del | Vad den gör |
+| --- | --- |
+| Inloggning och roller | E-post och lösenord. Ansvarig, Personal, Skyddsombud och Läsare. |
+| Företag och enheter | Ett företag har en eller flera enheter. Varje enhets data hålls isär av spärren. |
+| Översikten | *Gör det här först*: högst tre saker, det försenade först. Läget per modul. |
+| Handlingsplanen | Alla åtgärder på ett ställe, med varifrån de kom. |
+| Påminnelser | I översikten, och med e-post från steg 5. |
+| QR-ingången | Sidor utan inloggning som fungerar utan täckning. |
+| Ändringsloggen | Databasen skriver vem, när, före och efter. Går inte att ändra. |
+| Export | Allt företaget har lagt in går att ta ut. |
+| Moduler | Sidan där den ansvariga slår på och av. |
+
+## Byggklossarna
+
+| Byggkloss | Vad den är | Används av |
+| --- | --- | --- |
+| **Åtgärd** | Vad, ansvarig, datum, klar med kommentar, och källan | Handlingsplanen. Alla moduler skapar åtgärder. |
+| **Rapport** | Något som kommer in via QR och går i steg till klart | Avvikelser, olyckor, kundreklamationer |
+| **Kontroll** | Checklista i mobilen: OK, Brist, Gäller inte. En brist blir en åtgärd. | Ronder, brandskydd, egenkontroll, städning |
+| **Logg** | Ett mätvärde med gräns, via QR | Temperaturer |
+| **Dokument** | Version, översyn, kvittens | Rutiner, policyer, planer |
+| **Register med datum** | En lista där varje sak har ett datum som går ut | Kompetens, leverantörer, utrustning, kemikalier, lokalen |
+| **Frågelista** | Frågor med svar, där ett Nej blir en åtgärd eller en risk | Guiden, riskbedömningen, kravlistor, årlig uppföljning |
+| **Årshjul** | Något som återkommer, med intervall och nästa datum | Året, kontrollernas schema, översyn |
+
+## Modulerna
+
+| Modul | Vad kunden får | Byggs av | Hämtas från | Steg |
+| --- | --- | --- | --- | --- |
+| Dokument och rutiner | Gällande version, översyn, historik | Dokument, Årshjul | qms-app | 2 |
+| Året och återkommande | Skyddsrond, internrevision, ledningens genomgång med nästa datum | Årshjul, Åtgärd | qms-app, forskola-app | 2 |
+| Avvikelser och rapporter | QR-rapport, steg till klart, kundreklamation | Rapport, Åtgärd | forskola-app, avvikelse-app | 3 |
+| Kontroller och ronder | Checklistor i mobilen, protokoll | Kontroll, Åtgärd, Årshjul | forskola-app, kok-app | 4 |
+| Risker | Riskbedömning, hög risk kräver åtgärd | Frågelista, Åtgärd | forskola-app, avvikelse-app | 7 |
+| Arbetsmiljö | Policy, uppgiftsfördelning, årlig uppföljning | Dokument, Frågelista | forskola-app, kok-app | 7 |
+| Brandskydd | Månadskontroll, övningar, ansvar | Kontroll, Årshjul | forskola-app, kok-app | 7 |
+| Kompetens och utbildning | Vem får göra vad, intyg som går ut | Register med datum | kok-app | 8 |
+| Leverantörer | Register, intyg, bedömning per år | Register med datum | kok-app | 8 |
+| Utrustning och kalibrering | Service och kalibrering, spärr när det gått ut | Register med datum, Rapport | ny | 8 |
+| Revision och tillsyn | Krav för krav med underlag, läslänk, revisionsmappen | Frågelista, Export | forskola-app | 9 |
+| Loggar | Temperaturer och andra mätvärden via QR | Logg, Åtgärd | kok-app | 10 |
+| Allergener och leveranser | Branschmodul för kök | Register, Kontroll | kok-app | 10 |
+| Flera enheter | Översikt över alla enheter, samlad lägesrapport | Översikten | forskola-app | 12 |
+
+Senare, när ett paket behöver dem: kemikalier, lokalen, personalenkäten, arbetsplatsträffen, krisplanen,
+och förskolans egna (kränkande behandling, utflykter, gården).
+
+## Så beskriver en modul sig själv
+
+Varje modul ligger i `src/modules/<modul>` och har en fil `module.ts` som säger:
+
+- **nyckel och namn**, på svenska och engelska;
+- **menyvalet** och vilka sidor som hör till modulen;
+- **vad den visar på översikten** (sina saker till *Gör det här först* och sitt läge);
+- **vad den kopplar till:** vad som visas extra när en annan modul också är på.
+
+Regler:
+
+- En modul kräver bara grunden. Den ska fungera ensam.
+- En koppling syns bara när båda modulerna är på. Exempel: fältet *Leverantör* på en avvikelse finns
+  bara när både Avvikelser och Leverantörer är på. Annars finns fältet inte alls.
+- När en modul vill lämna över något till en annan som inte är på, blir det en vanlig åtgärd i
+  handlingsplanen. Exempel: en brist i en kontroll blir en avvikelse om den modulen är på, annars en
+  åtgärd.
+- En avstängd modul syns inte någonstans utom på sidan *Moduler*. Det som är sparat ligger kvar.
+- Ett test går igenom alla moduler med modulen av och kontrollerar att inget av den syns.
+
+## Så ser ett branschpaket ut
+
+Ett paket ligger i `src/packs/<paket>` och är bara innehåll, ingen kod som gör något:
+
+- **vilka moduler** som slås på från början;
+- **guidens frågor**, med åtgärden som ett Nej ger;
+- **checklistorna** till kontrollerna, som kunden sedan kan ändra;
+- **riskbedömningens frågor**;
+- **mallarna** till policy, rutiner och planer;
+- **rapportens sorter** på QR-sidan (t.ex. *Ett barn har skadat sig* eller *Fel med maten*);
+- **orden:** vad en enhet kallas (förskola, kök, verkstad), och exempeltexterna;
+- **reglerna om personuppgifter** i branschen;
+- **demoföretaget** för paketet.
+
+Frågor och punkter har fasta nycklar som aldrig byts när de är i bruk. Ett test kontrollerar varje
+pakets form. Regler och gränsvärden i ett paket har sin källa i docs/.
+
+Planerade paket: *Bara dokumenten*, *Allmänt företag*, *Verkstad och tillverkning (ISO 9001)*, *Kök*
+och *Förskola*.
+
+## Ett nytt önskemål: så går det till
+
+1. **Idén beskrivs:** vad ska göras, av vem, hur ofta och vad som ska komma ut av det.
+2. **Jämförelse med det som finns.** Går det att lösa med:
+   - en **inställning** på en modul som finns?
+   - nytt **innehåll i ett paket** (en ny checklista, nya frågor, ett nytt register)?
+   - en **utbyggnad** av en byggkloss, som då kommer alla moduler till godo?
+   - eller behövs en **egen modul**?
+3. **Vi bollar och bestämmer.** Beslutet skrivs i docs/beslut.md.
+
+En egen modul är rätt när den har regler som inte går att ställa in, används ofta av många och behöver
+ett eget arbetssätt. Annars blir det en inställning eller innehåll.
