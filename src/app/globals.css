@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+/*
+ * Utseendet (designsystemet Skyld app workshop, december 2026): lila som grund, en glasmeny över mjuka
+ * former, och en toning från magenta via lila till blågrönt i rubrikfältet och det valda menyvalet.
+ * Läget visas alltid med ett ord, inte bara med färg.
+ *
+ * Färgerna är roller, inte färger (docs/utseende.md). Värdena här är standarden; ett företag med eget
+ * utseende får sina värden satta på sidan (src/core/theme.ts), och allt annat är samma kod.
+ */
+@theme {
+  /* Kundens roller: byts per företag. */
+  --color-brand: #6b3fd4;
+  --color-brand-deep: #4a2a9e;
+  --color-brand-soft: #ece4fb;
+  --color-on-brand: #ffffff;
+  --color-brand-text: #6b3fd4;
+  --color-deco: #6b3fd4;
+  --color-accent: #f2a65a;
+  --color-grad-1: #b0368f;
+  --color-grad-2: #6b3fd4;
+  --color-grad-3: #2a7184;
+  --color-surface: #fbf8f4;
+  --color-surface-2: #f3ede6;
+  --color-ink: #241b2f;
+  --color-muted: #5f5668;
+  --color-line: #e2d9cf;
+  --color-control: #8b8193;
+  /* Lika för alla: kort och statusfärger. */
+  --color-card: #ffffff;
+  --color-danger: #b23a0e;
+  --color-danger-bg: #fbe6dc;
+  --color-warn: #7a4100;
+  --color-warn-bg: #ffedbf;
+  --color-ok: #2d5a0b;
+  --color-ok-bg: #e3f4d0;
+  --color-info: #1f3a8c;
+  --color-info-bg: #e2eaff;
+  --font-sans: var(--font-space), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-surface text-ink font-sans text-base leading-normal antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-text);
+  outline-offset: 2px;
+}
+
+.on-fade :focus-visible {
+  outline-color: var(--color-on-brand);
+}
+
+@layer components {
+  /* Toningen: rubrikfältet, det valda menyvalet, märket och datumrutorna. Huvudfärgen ligger under. */
+  .bg-fade {
+    background-color: var(--color-brand);
+    background-image: linear-gradient(100deg, var(--color-grad-1), var(--color-grad-2) 55%, var(--color-grad-3));
+  }
+  /* Samma toning, urvattnad: ljusa rubrikrader. */
+  .bg-fade-soft {
+    background-color: var(--color-brand-soft);
+    background-image: linear-gradient(100deg, color-mix(in srgb, var(--color-grad-1) 16%, white), color-mix(in srgb, var(--color-grad-2) 16%, white) 55%, color-mix(in srgb, var(--color-grad-3) 16%, white));
+  }
+  /* Den ljusa sidoplattan. */
+  .bg-soft-card {
+    background-color: var(--color-brand-soft);
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-grad-1) 12%, white), color-mix(in srgb, var(--color-grad-3) 14%, white));
+  }
+  /* Glaset: menyn och rutorna på startsidan. */
+  .glass {
+    background: color-mix(in srgb, white 50%, transparent);
+    backdrop-filter: blur(26px) saturate(1.4);
+    -webkit-backdrop-filter: blur(26px) saturate(1.4);
+    border: 1px solid color-mix(in srgb, white 75%, transparent);
+    box-shadow: 0 24px 60px color-mix(in srgb, var(--color-ink) 16%, transparent), inset 0 1px 0 color-mix(in srgb, white 90%, transparent);
+  }
+  .shadow-brand {
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--color-brand) 35%, transparent);
+  }
+  .shadow-float {
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--color-ink) 18%, transparent);
+  }
+  .btn-primary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-5 text-[15px] font-semibold text-on-brand hover:bg-brand-deep disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-control bg-card px-5 text-[15px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60;
+  }
+  .btn-text {
+    @apply inline-flex min-h-12 items-center gap-1.5 font-semibold text-brand-text underline hover:text-brand-deep disabled:opacity-60;
+  }
+  /* Knapparna i rubrikfältet, på toningen. */
+  .btn-on-fade {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-on-brand/70 px-5 text-[15px] font-semibold text-on-brand hover:bg-on-brand/15;
+  }
+  .btn-light {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-card px-5 text-[15px] font-semibold text-brand-deep hover:bg-brand-soft;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-card;
+  }
+  .field {
+    @apply min-h-12 w-full rounded-lg border border-control bg-card px-3.5 text-base text-ink;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold;
+  }
+  .h1 {
+    @apply text-[32px] leading-[38px] font-bold tracking-[-0.02em] text-balance md:text-[40px] md:leading-[44px];
+  }
+  .h2 {
+    @apply text-2xl leading-[30px] font-semibold;
+  }
+  .caption {
+    @apply text-[13px] leading-[18px] font-semibold tracking-[0.02em] text-muted;
+  }
+  .id {
+    @apply text-sm tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  /* På papper skrivs toningen inte ut: rubrikfältet blir vanlig text. */
+  .bg-fade {
+    background: none !important;
+    padding: 0 !important;
+  }
+  .bg-fade,
+  .bg-fade * {
+    color: var(--color-ink) !important;
+  }
+}

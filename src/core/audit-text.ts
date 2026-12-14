@@ -1,0 +1,157 @@
+/**
+ * Gör en rad i ändringsloggen begriplig: en mening om vad som hände och vilka fält som ändrades,
+ * från → till. Ren funktion, så att den går att testa utan databas.
+ */
+import { dayKey, formatStamp } from "./format";
+import { fmt, type Messages } from "./i18n";
+import { FONTS, type FontKey } from "./theme";
+
+type Json = Record<string, unknown>;
+
+export type AuditEntry = {
+  tableName: string;
+  operation: string;
+  oldData: unknown;
+  newData: unknown;
+  context: unknown;
+};
+
+export type Change = { field: string; from: string; to: string };
+
+export type AuditText = { title: string; changes: Change[] };
+
+export type AuditWords = {
+  m: Messages["audit"];
+  roles: Messages["roles"];
+  languages: { SV: string; EN: string };
+  onOff: { on: string; off: string };
+  /** Modulens namn för en nyckel (registret ligger utanför grunden). */
+  moduleName: (key: string) => string;
+};
+
+/** Fält som inte visas: id:n och tekniska tidsstämplar. Ansvarig visas med namn (från context). */
+const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey"]);
+
+/** Ordningen fälten visas i. Övriga kommer sist. */
+const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
+
+/** Det som redan står i meningen visas inte en gång till när något läggs till eller tas bort. */
+const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], Action: ["title"] };
+
+/** Förvalda värden visas inte när något läggs till. */
+const DEFAULTS: Record<string, unknown> = { priority: 2, source: "manual", active: true };
+
+const NONE = "–";
+
+const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? { ...(v as Json) } : {});
+const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
+
+/** Databasen sparar tider utan tidszon, i UTC. */
+function asDate(v: string): Date {
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? v : `${v}Z`);
+}
+
+function label(field: string, m: Messages["audit"]): string {
+  const key = `field${field.charAt(0).toUpperCase()}${field.slice(1)}`;
+  return (m as Record<string, string>)[key] ?? field;
+}
+
+/** Ett värde i klartext. */
+export function show(field: string, v: unknown, w: AuditWords): string {
+  if (field === "modules" && Array.isArray(v)) return v.length ? v.map((k) => w.moduleName(String(k))).join(", ") : w.m.valueNone;
+  if (v === null || v === undefined || v === "") return NONE;
+  if (field === "role" && typeof v === "string") return (w.roles as Record<string, string>)[v] ?? v;
+  if (field === "language" && typeof v === "string") return (w.languages as Record<string, string>)[v] ?? v;
+  if (field === "active") return v ? w.onOff.on : w.onOff.off;
+  if (field === "password") return w.m.valueChanged;
+  if (field === "themeFont" && typeof v === "string") return FONTS[v as FontKey]?.label ?? v;
+  if (field === "source") return v === "manual" ? w.m.valueManual : w.moduleName(String(v));
+  if (field === "dueDate" && typeof v === "string") return dayKey(asDate(v));
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return formatStamp(asDate(v));
+  if (typeof v === "boolean") return v ? w.m.valueYes : w.m.valueNo;
+  return String(v);
+}
+
+/** Fälten som ändrades (eller alla fält, när något lades till eller togs bort). */
+export function changes(entry: AuditEntry, w: AuditWords): Change[] {
+  const before = obj(entry.oldData);
+  const after = obj(entry.newData);
+  const ctx = obj(entry.context);
+  const op = entry.operation;
+  // Företagets utseende sparas som en uppsättning: visa varje val för sig.
+  if (entry.tableName === "Company") {
+    for (const side of [before, after]) {
+      if (!("theme" in side)) continue;
+      const t = obj(side.theme);
+      Object.assign(side, { themeBrand: t.brand, themeFrom: t.from, themeTo: t.to, themeAccent: t.accent, themeFont: t.font });
+      delete side.theme;
+    }
+  }
+  if (entry.tableName === "Action") {
+    if (op === "UPDATE") before.responsible = ctx.oldResponsible;
+    if (op === "DELETE") before.responsible = ctx.responsible;
+    if (op !== "DELETE") after.responsible = ctx.responsible;
+  }
+  const rank = (k: string) => (ORDER.indexOf(k) + 1 || ORDER.length + 1);
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => !HIDDEN.has(k)).sort((a, b) => rank(a) - rank(b));
+  const inTitle = op === "UPDATE" ? [] : (IN_TITLE[entry.tableName] ?? []);
+  const out: Change[] = [];
+  for (const k of keys) {
+    if (inTitle.includes(k)) continue;
+    if (op === "INSERT" && k in DEFAULTS && after[k] === DEFAULTS[k]) continue;
+    const from = show(k, before[k], w);
+    const to = show(k, after[k], w);
+    if (op === "UPDATE" && from === to) continue;
+    // Något nytt eller borttaget: tomma fält visas inte.
+    if (op === "INSERT" && (to === NONE || (k === "modules" && to === w.m.valueNone))) continue;
+    if (op === "DELETE" && (from === NONE || (k === "modules" && from === w.m.valueNone))) continue;
+    out.push({ field: label(k, w.m), from: op === "INSERT" ? "" : from, to: op === "DELETE" ? "" : to });
+  }
+  return out;
+}
+
+/** En mening om vad som hände. */
+export function title(entry: AuditEntry, w: AuditWords): string {
+  const o = obj(entry.oldData);
+  const n = obj(entry.newData);
+  const op = entry.operation;
+  const r = op === "DELETE" ? o : n;
+  const ctx = obj(entry.context);
+  const m = w.m;
+  switch (entry.tableName) {
+    case "Company":
+      return op === "INSERT" ? fmt(m.companyCreated, { name: s(r.name) }) : op === "DELETE" ? fmt(m.companyRemoved, { name: s(r.name) }) : m.companyChanged;
+    case "Unit":
+      return fmt(op === "INSERT" ? m.unitCreated : op === "DELETE" ? m.unitRemoved : m.unitChanged, { name: s(r.name) });
+    case "Account": {
+      const email = s(r.email);
+      if (op === "INSERT") return fmt(m.accountCreated, { email });
+      if (op === "DELETE") return fmt(m.accountRemoved, { email });
+      return fmt(n.password === "changed" ? m.passwordChosen : m.accountChanged, { email });
+    }
+    case "User": {
+      const name = s(r.name);
+      if (op === "INSERT") return fmt(m.userAdded, { name, role: show("role", r.role, w) });
+      if (op === "DELETE") return fmt(m.userRemoved, { name });
+      if (o.active === true && n.active === false) return fmt(m.userOff, { name });
+      if (o.active === false && n.active === true) return fmt(m.userOn, { name });
+      return fmt(m.userChanged, { name });
+    }
+    case "Invitation":
+      return fmt(op === "INSERT" ? m.inviteCreated : m.inviteGone, { name: s(ctx.user) || m.someone });
+    case "Action": {
+      const t = `"${s(r.title)}"`;
+      if (op === "INSERT") return fmt(m.actionAdded, { title: t });
+      if (op === "DELETE") return fmt(m.actionRemoved, { title: t });
+      if (!o.doneAt && n.doneAt) return fmt(m.actionDone, { title: t });
+      if (o.doneAt && !n.doneAt) return fmt(m.actionReopened, { title: t });
+      return fmt(m.actionChanged, { title: t });
+    }
+    default:
+      return fmt(m.other, { op, table: entry.tableName });
+  }
+}
+
+export function describe(entry: AuditEntry, w: AuditWords): AuditText {
+  return { title: title(entry, w), changes: changes(entry, w) };
+}

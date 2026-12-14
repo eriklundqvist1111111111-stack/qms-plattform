@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Webbläsartesterna lokalt (dator och mobil), mot en ny databas med demoföretaget.
+# Kräver Postgres på localhost. NOBUILD=1 hoppar över bygget. SPEC väljer tester.
+set -u
+cd "$(dirname "$0")/.."
+PGURL=${PGURL:-postgresql://postgres:postgres@localhost:5432}
+export DATABASE_URL="$PGURL/qms_e2e"
+LOG=${E2E_LOG_DIR:-/tmp/qms-e2e}
+mkdir -p "$LOG"
+fuser -k 3000/tcp >/dev/null 2>&1
+pg_isready -q -h localhost || service postgresql start >/dev/null 2>&1
+psql "$PGURL/postgres" -q -c "DROP DATABASE IF EXISTS qms_e2e" -c "CREATE DATABASE qms_e2e" || exit 1
+npx prisma migrate deploy >/dev/null && npm run db:seed >/dev/null || { echo "Databasen kunde inte förberedas"; exit 1; }
+# Ett eget företag med en inbjudan, för testet av inbjudningar (ett per skärmstorlek).
+invite() { npx tsx scripts/create-company.ts --company "E2E $1" --name "E2E Ansvarig" --email "e2e-$1@test.invalid" | tail -1; }
+if [ -z "${NOBUILD:-}" ]; then npm run build > "$LOG/build.log" 2>&1 || { tail -30 "$LOG/build.log"; exit 1; }; fi
+(npm start > "$LOG/server.log" 2>&1 &)
+for _ in $(seq 30); do curl -sf -o /dev/null localhost:3000/login && break; sleep 1; done
+[ -z "${PW_CHROMIUM:-}" ] && [ -x /opt/pw-browsers/chromium ] && export PW_CHROMIUM=/opt/pw-browsers/chromium
+# shellcheck disable=SC2086
+E2E_INVITE_LINK=$(invite dator) npx playwright test ${SPEC:-} --project dator --trace off
+STATUS=$?
+# Demon återställs mellan skärmstorlekarna, så att båda börjar likadant.
+npm run db:seed >/dev/null
+# shellcheck disable=SC2086
+E2E_INVITE_LINK=$(invite mobil) npx playwright test ${SPEC:-} --project mobil --trace off || STATUS=1
+fuser -k 3000/tcp >/dev/null 2>&1
+exit $STATUS

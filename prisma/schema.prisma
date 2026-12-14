@@ -1,0 +1,195 @@
+// Databasens upplägg. Allt som hör till en enhet har unitId och går genom spärren (src/core/scope.ts).
+// Nya tabeller med företagets data läggs också i src/core/scoped-models.ts och får triggern `audit`
+// (docs/andringslogg.md).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Language {
+  SV
+  EN
+}
+
+/// Företaget: en eller flera enheter (docs/grunden.md). Ett litet företag har en enda enhet.
+/// Demoföretaget återställs vid varje bygge (isDemo). Ett riktigt företag kan inte tas bort, eftersom
+/// dess ändringslogg då skulle försvinna.
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  isDemo    Boolean  @default(false)
+  /// Språket i appen för alla i företaget.
+  language  Language @default(SV)
+  /// Nycklarna för de moduler som är påslagna (src/modules/registry.ts).
+  modules   String[] @default([])
+  /// Företagets eget utseende (docs/utseende.md): huvudfärg, toning, accent och typsnitt. Tomt = standarden.
+  /// Formen kontrolleras av src/core/theme.ts varje gång den läses och sparas.
+  theme     Json?
+  createdAt DateTime @default(now())
+
+  units    Unit[]
+  accounts Account[]
+  audit    AuditLog[]
+}
+
+/// En enhet: en arbetsplats, t.ex. en verkstad, ett kök eller en förskola. Allt företagets data hör
+/// till en enhet.
+model Unit {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
+
+  users       User[]
+  invitations Invitation[]
+  actions     Action[]
+
+  @@index([companyId])
+}
+
+/// Inloggningen för en person: e-post och lösenord. Personen har en User-rad (roll) på varje enhet hen
+/// arbetar på, alla i samma företag.
+model Account {
+  id           String   @id @default(cuid())
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  email        String   @unique
+  /// Tomt tills personen har valt lösenord via inbjudan.
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  users User[]
+
+  @@index([companyId])
+}
+
+enum UserRole {
+  /// Ansvarig: ser och ändrar allt, även användare, moduler och inställningar.
+  ADMIN
+  /// Personal: arbetar med handlingsplanen och modulerna.
+  STAFF
+  /// Skyddsombud: som personal. Får senare e-post om det som gäller arbetsmiljön.
+  SAFETY_REP
+  /// Läsare: ser allt, även ändringsloggen, men ändrar inget. Till exempel en revisor.
+  READER
+}
+
+/// En person på en enhet, med sin roll där. Inloggningen (e-post och lösenord) ligger i Account.
+model User {
+  id        String   @id @default(cuid())
+  unitId    String   @default("") // sätts av spärren
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name      String
+  role      UserRole @default(STAFF)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  sessions       Session[]
+  invitation     Invitation?
+  responsibleFor Action[]    @relation("actionResponsible")
+  completed      Action[]    @relation("actionDoneBy")
+
+  @@unique([accountId, unitId])
+  @@index([unitId])
+}
+
+/// Inloggningen. Id är en hash av nyckeln i kakan.
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Misslyckade inloggningar, för att stoppa gissning av lösenord.
+model LoginFailure {
+  id        String   @id @default(cuid())
+  email     String
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+/// En länk där en ny användare väljer sitt lösenord. Bara en hash av nyckeln sparas.
+model Invitation {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([unitId])
+}
+
+/// En åtgärd i handlingsplanen. Alla moduler lägger sina åtgärder här.
+model Action {
+  id            String    @id @default(cuid())
+  unitId        String    @default("")
+  unit          Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  title         String
+  /// Varför åtgärden behövs, kort.
+  why           String?
+  /// Var åtgärden kom ifrån: "manual" (lagd för hand) eller modulens nyckel.
+  source        String    @default("manual")
+  /// Vad i modulen åtgärden hör till, t.ex. en frågas nyckel. En öppen åtgärd per källa och nyckel.
+  sourceKey     String?
+  /// Lägre siffra = viktigare. Används för att välja vad översikten visar först.
+  priority      Int       @default(2)
+  responsibleId String?
+  responsible   User?     @relation("actionResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
+  dueDate       DateTime?
+  doneAt        DateTime?
+  doneComment   String?
+  doneById      String?
+  doneBy        User?     @relation("actionDoneBy", fields: [doneById], references: [id], onDelete: SetNull)
+  createdAt     DateTime  @default(now())
+
+  @@index([unitId, doneAt])
+  @@index([unitId, source, sourceKey])
+}
+
+/// Ändringsloggen. Skrivs av databasen själv (triggern `audit`) och kan inte ändras eller tas bort.
+/// En kedja per företag: varje rad har ett fingeravtryck som bygger på raden före.
+model AuditLog {
+  id         String   @id
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Enheten ändringen gäller. Tomt när den gäller hela företaget (företaget självt eller en inloggning).
+  unitId     String?
+  /// Löpnummer inom företaget: 1, 2, 3 …
+  seq        Int
+  at         DateTime
+  actorId    String?
+  actorName  String
+  actorEmail String?
+  /// Tabellen som ändrades, t.ex. Action.
+  tableName  String
+  /// INSERT, UPDATE eller DELETE.
+  operation  String
+  rowId      String
+  oldData    Json?
+  newData    Json?
+  /// Namn som gör raden begriplig även om det den pekar på har tagits bort.
+  context    Json?
+  demo       Boolean  @default(false)
+  prevHash   String
+  hash       String
+
+  @@unique([companyId, seq])
+  @@index([companyId, unitId, seq])
+  @@index([companyId, tableName, rowId])
+}

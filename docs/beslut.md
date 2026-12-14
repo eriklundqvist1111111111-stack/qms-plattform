@@ -2,6 +2,102 @@
 
 Nyaste överst.
 
+## December 2026 – designuppdateringen
+
+Bakgrunden: en ny design från designen (*QMS – Översikt*, designsystemet Skyld app workshop), som
+ersätter Linje.
+
+- **Skyld app workshop är appens utseende**, med lila som standard. Linje används inte längre.
+- **Designen gäller alla sidor**, inte bara översikten som skissen visade: glasmenyn, formerna i
+  bakgrunden, rubrikfältet med toning, korten och plattorna.
+- **Skissens innehåll byggs inte nu.** Den visade granskningar av dokument och återkommande
+  aktiviteter, som hör till steg 2. Översikten visar samma saker som förut (*Gör det här först* och
+  *Snart*) i den nya formen: listan i huvudkortet och datumrutorna i den ljusa sidoplattan.
+- **Sökfältet i menyn väntar till steg 2**, när det finns dokument att söka i. Ett fält som inte gör
+  något är sämre än inget.
+- **Kundens val följer designens roller:** huvudfärg, toning (början och slut), accent och typsnitt.
+  Det ersätter de två färgerna (huvudfärg och menyns färg) från tidigare samma dag: menyn är nu av
+  glas och har ingen egen färg.
+- **Vit text på huvudfärgen och hela toningen**, som i designen. En för ljus färg stoppas. Ett företag
+  med en ljus profilfärg (gult, orange) väljer en mörkare ton som huvudfärg och den ljusa som accent.
+- **Övriga roller räknas fram** ur huvudfärgen: ytor, text, linjer och länkfärg. Designen angav dem
+  för hand per kund; formeln hamnar nära de värdena, och ingen kan välja något oläsligt.
+- **Kundens värden ligger i databasen**, inte i ett block per kund i CSS-filen som i skissen. Samma
+  princip, men en ny kund kräver ingen ny version av appen.
+- **Valen sparas som en uppsättning på företaget** (`Company.theme`) i stället för en kolumn per val,
+  så att en ny roll inte kräver en ändring av databasen. Ny migrering; de två kolumnerna från tidigare
+  samma dag togs bort (de hann aldrig användas).
+- **Två typsnitt att välja mellan:** Space Grotesk (standard) och Poppins, som i designen.
+- **Knappar är 48 px höga** även där skissen hade 44, enligt regeln för appen.
+- **Menyn fälls ihop på datorn**, och valet sparas i en kaka så att sidan ritas rätt direkt. På smal
+  skärm ligger menyn överst med menyvalen i rader, i stället för en hel kolumn som i skissen, så att
+  innehållet inte hamnar en hel skärm ner.
+- **Siffran vid handlingsplanen** i menyn visar det som är försenat.
+- **Rubrikfältet finns på alla sidor**, med en mening om läget där det finns något att säga.
+- **Utskrift:** toningen skrivs inte ut, och menyn och formerna är dolda.
+- **Appen heter QMS i menyn**, som i designen, med företagets namn under.
+
+## December 2026 – kundens färger
+
+Bakgrunden: önskemålet att kunna anpassa appen efter kunden, enklast med kundens egna färger, och ett
+råd från designen om att bygga med färgroller från början.
+
+- **Sidorna pekar på roller, inte på färger** (`brand`, `nav` med flera, docs/utseende.md). Standarden
+  är Linje. Ett test stoppar färgkoder i sidor och komponenter.
+- **Ett företag väljer två färger**, huvudfärgen och menyns färg, och appen räknar fram resten. Designens
+  råd var en kontrollerad uppsättning på fyra–fem värden per kund; med två val och resten framräknat
+  kan ingen välja en kombination där texten inte går att läsa.
+- **Färgerna sparas på företaget i databasen**, inte som en fil per kund i koden. En ny kund behöver då
+  ingen ny version av appen.
+- **Den ansvariga ändrar färgerna själv** under Inställningar, med förhandsvisning. Det går också att
+  sätta dem när kunden läggs upp.
+- **Färger som inte går att läsa på sparas inte**: för lika varandra, eller mitt emellan ljust och mörkt.
+- **Statusfärgerna och de neutrala färgerna är desamma för alla.** Med en grön kund står *Klar* ändå
+  alltid som ett ord.
+- **Menyn får vara ljus.** Då blir texten i den mörk av sig själv. Det gör att förslag som *Gröna
+  nyanser* och *Lila* (från designens exempel) fungerar utan egen kod.
+- **Rollerna sätts av servern på hela sidan**, så att sidan aldrig visas i fel färg först.
+- **Startsidan och inloggningen har alltid standarden**, eftersom ingen kund är känd där. En inbjudan
+  visas i företagets färger.
+- **Det valda filtret i handlingsplanen är neutralt mörkt**, inte i menyns färg, så att det syns lika
+  bra med en ljus meny.
+- **Fem färdiga förslag** till att börja med. Ett nytt läggs till som en rad i koden.
+- **Inte nu:** kundens logotyp (steg 2), ljusa tonplattor i kundens färg, och olika färger per enhet.
+- Ersatt samma dag av designuppdateringen (ovan): menyn blev av glas och valen följer designens roller.
+
+## December 2026 – steg 1, grunden
+
+- **Samma paket som förskoleappen**, i samma versioner. Inget nytt beroende för språken: texterna är
+  vanliga filer (`src/core/i18n`), och TypeScript stoppar bygget om en text saknas på engelska.
+- **Adresserna är på engelska** (`/overview`, `/plan`, `/settings`, `/log`), eftersom appen har två språk.
+- **Inloggning och roll är skilda åt från början** (`Account` och `User`), så att en person senare kan ha
+  roller på flera enheter utan att databasen byggs om. Förskoleappen fick göra den ändringen i efterhand.
+- **Modulerna sparas som en lista på företaget** (`Company.modules`), inte i en egen tabell. Det räcker
+  så länge en modul bara är på eller av, och ändringen hamnar i ändringsloggen med företaget.
+- **En moduls adress är dess nyckel** (`/example`), och dess sidor ligger i en egen mapp bland sidorna
+  (`src/app/(app)/(example)/example`). Varje sida börjar med `requireModule`; ett test kontrollerar det.
+- **En avstängd moduls sida svarar som en sida som inte finns** (404), inte med en text om att modulen
+  är avstängd.
+- **Exempelmodulen finns bara i demon.** Utan den går det inte att visa eller testa hur moduler slås på
+  och av. Den tas bort när Dokument och rutiner är byggd.
+- **Åtgärdens källa är en text** (`manual` eller modulens nyckel), inte en fast lista i databasen som i
+  förskoleappen. En ny modul behöver då ingen ändring av databasen för att lägga åtgärder i planen.
+- **Ändringsloggen har en kedja per företag**, och varje rad säger vilken enhet den gäller. En enhet ser
+  sina egna rader och företagets. Bara den ansvariga och läsaren läser loggen.
+- **En enhet i ett riktigt företag kan inte tas bort**, av samma skäl som företaget: det som hör till den
+  skulle försvinna utan att loggas.
+- **Det som redan står i loggens mening upprepas inte** bland fälten, och förvalda värden visas inte när
+  något läggs till.
+- **Läsaren kan inte bocka av eller lägga till något.** Servern stoppar det; att knapparna inte visas är
+  inte skyddet.
+- **Demon känns igen på sina inloggningar** när den återställs, så att den hittas även om någon har bytt
+  namn på företaget i demon.
+- **Demoföretaget är en verkstad** (*Lindqvist Mekaniska*), eftersom det är den bransch planen bygger för
+  först.
+- **På smal skärm ligger menyn överst** och valen radbryts, som Linje beskriver. Det får ses över när
+  modulerna blir fler än vad som ryms.
+- **Inte i steg 1:** fler enheter och att byta enhet, e-post och kundens logotyp.
+
 ## December 2026 – start
 
 Bakgrunden: en genomgång av AeroClean, förskoleappen, kök-appen, qms-appen, avvikelse-appen och ett

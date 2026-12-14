@@ -1,0 +1,87 @@
+import { expect, test } from "@playwright/test";
+import { nav } from "./helpers";
+
+// Ett eget företag (inte demon) som scripts/e2e-local.sh skapar, med en inbjudan till den ansvariga.
+const link = process.env.E2E_INVITE_LINK ?? "";
+
+test("inbjudan, första inloggningen och att bjuda in en kollega", async ({ page, browser }) => {
+  test.skip(!link, "E2E_INVITE_LINK saknas (körs via scripts/e2e-local.sh)");
+  const path = new URL(link).pathname;
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: "Välkommen, E2E Ansvarig!" })).toBeVisible();
+  const email = (await page.getByText(/Du loggar in med/).textContent())!.match(/e2e-\w+@test\.invalid/)![0];
+
+  // Lösenordet måste vara långt nog och lika i båda fälten.
+  await page.getByLabel("Lösenord (minst 12 tecken)").fill("kort");
+  await page.getByLabel("Samma lösenord igen").fill("kort");
+  await page.getByRole("button", { name: "Spara och logga in" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Lösenordet måste ha minst 12 tecken.");
+  await page.getByLabel("Lösenord (minst 12 tecken)").fill("ett-langt-losenord-1");
+  await page.getByLabel("Samma lösenord igen").fill("ett-annat-losenord-2");
+  await page.getByRole("button", { name: "Spara och logga in" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Lösenorden är inte lika.");
+  await page.getByLabel("Samma lösenord igen").fill("ett-langt-losenord-1");
+  await page.getByRole("button", { name: "Spara och logga in" }).click();
+
+  // Ett nytt företag börjar tomt, utan demons banderoll och utan exempelmodulen.
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByText("Inget att göra just nu")).toBeVisible();
+  await expect(page.getByText("Det här är en demo")).toHaveCount(0);
+  await expect(nav(page).getByRole("link", { name: "Exempel" })).toHaveCount(0);
+  await page.goto("/example");
+  await expect(page.getByRole("heading", { name: "Sidan finns inte" })).toBeVisible();
+  await page.goto("/settings/modules");
+  await expect(page.getByText("Det finns inga moduler att slå på än.")).toBeVisible();
+
+  // Bjud in en kollega: länken visas på skärmen.
+  await page.goto("/settings");
+  await page.getByText("+ Bjud in en användare").click();
+  await page.getByLabel("Namn", { exact: true }).fill("Kim Kollega");
+  await page.getByLabel("E-post", { exact: true }).fill(`kollega-${email}`);
+  await page.getByLabel("Roll").selectOption("READER");
+  await page.getByRole("button", { name: "Skapa inbjudan" }).click();
+  const invite = await page.getByLabel("Länk till inbjudan").inputValue();
+  expect(invite).toMatch(/\/invite\/[\w-]{20,}$/);
+  const kim = page.getByRole("region", { name: "Användare" }).getByRole("listitem").filter({ hasText: "Kim Kollega" });
+  await expect(kim).toContainText("Läsare");
+  await expect(kim).toContainText("Har inte valt lösenord");
+  // Samma e-post kan inte bjudas in två gånger.
+  await page.getByLabel("Namn", { exact: true }).fill("Kim Kollega");
+  await page.getByLabel("E-post", { exact: true }).fill(`kollega-${email}`);
+  await page.getByRole("button", { name: "Skapa inbjudan" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Personen finns redan på enheten.");
+
+  // Kollegan öppnar länken i en egen webbläsare.
+  const other = await browser.newContext();
+  const p2 = await other.newPage();
+  await p2.goto(new URL(invite).pathname);
+  await expect(p2.getByRole("heading", { name: "Välkommen, Kim Kollega!" })).toBeVisible();
+  await p2.getByLabel("Lösenord (minst 12 tecken)").fill("kollegans-losenord-3");
+  await p2.getByLabel("Samma lösenord igen").fill("kollegans-losenord-3");
+  await p2.getByRole("button", { name: "Spara och logga in" }).click();
+  await expect(p2).toHaveURL(/\/overview$/);
+  await expect(p2.getByText("Du har läsbehörighet")).toBeVisible();
+  // Länken fungerar bara en gång.
+  await p2.goto(new URL(invite).pathname);
+  await expect(p2.getByRole("heading", { name: "Länken gäller inte längre" })).toBeVisible();
+  await other.close();
+
+  // Logga ut och in igen med lösenordet. Den första länken gäller inte längre.
+  await page.goto("/settings");
+  await page.getByRole("main").getByRole("button", { name: "Logga ut" }).click();
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: "Länken gäller inte längre" })).toBeVisible();
+  await page.goto("/login");
+  await page.getByLabel("E-post").fill(email);
+  await page.getByLabel("Lösenord").fill("fel-losenord-123");
+  await page.getByRole("button", { name: "Logga in" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Fel e-post eller lösenord.");
+  await page.getByLabel("Lösenord").fill("ett-langt-losenord-1");
+  await page.getByRole("button", { name: "Logga in" }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  // Allt står i företagets egen ändringslogg.
+  await page.goto("/log");
+  await expect(page.getByText(`${email} valde ett lösenord`, { exact: true })).toBeVisible();
+  await expect(page.getByText("Skapade en inbjudan till Kim Kollega")).toBeVisible();
+  await expect(page.getByText("Lindqvist Mekaniska")).toHaveCount(0);
+});

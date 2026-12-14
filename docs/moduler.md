@@ -54,15 +54,19 @@ och förskolans egna (kränkande behandling, utflykter, gården).
 
 ## Så beskriver en modul sig själv
 
-Varje modul ligger i `src/modules/<modul>` och har en fil `module.ts` som säger:
+En modul består av tre delar:
 
-- **nyckel och namn**, på svenska och engelska;
-- **menyvalet** och vilka sidor som hör till modulen;
-- **vad den visar på översikten** (sina saker till *Gör det här först* och sitt läge);
-- **vad den kopplar till:** vad som visas extra när en annan modul också är på.
+- **`src/modules/<nyckel>/module.ts`** säger vad modulen är: nyckeln, namnet och en rad om vad den gör
+  (på svenska och engelska), menyvalet med ikon, och kopplingarna till andra moduler. Modulens egna
+  texter ligger bredvid (`messages.ts`).
+- **`src/modules/registry.ts`** är listan över alla moduler, i den ordning de står i menyn.
+- **`src/app/(app)/(<nyckel>)/<nyckel>/`** är modulens sidor. Adressen är nyckeln (`/<nyckel>`).
 
-Regler:
+Reglerna, som finns i `src/core/modules.ts` och kontrolleras av tester:
 
+- Nyckeln byts aldrig: den sparas på företaget och på åtgärderna modulen skapar.
+- Varje sida och åtgärd i modulen börjar med `requireModule("<nyckel>")`. Är modulen avstängd finns
+  sidan inte.
 - En modul kräver bara grunden. Den ska fungera ensam.
 - En koppling syns bara när båda modulerna är på. Exempel: fältet *Leverantör* på en avvikelse finns
   bara när både Avvikelser och Leverantörer är på. Annars finns fältet inte alls.
@@ -70,7 +74,10 @@ Regler:
   handlingsplanen. Exempel: en brist i en kontroll blir en avvikelse om den modulen är på, annars en
   åtgärd.
 - En avstängd modul syns inte någonstans utom på sidan *Moduler*. Det som är sparat ligger kvar.
-- Ett test går igenom alla moduler med modulen av och kontrollerar att inget av den syns.
+- Grunden (`src/core`) importerar aldrig från en modul.
+
+Kommer med den första riktiga modulen (steg 2): att en modul lägger sina egna saker överst på
+översikten och visar sitt läge där.
 
 ## Så ser ett branschpaket ut
 
