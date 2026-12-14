@@ -1,0 +1,212 @@
+# Planen i steg
+
+Förslag december 2026. Varje steg blir något som går att visa och använda, och en egen PR.
+Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
+
+## Bakgrund
+
+Det finns redan fem appar som löser samma sorts problem: AeroClean, förskoleappen, kök-appen, qms-appen
+och avvikelse-appen. Kök-appen och qms-appen är kopior av förskoleappen som har anpassats. Det gick
+fort att komma igång, men varje förbättring måste nu göras på flera ställen, och en ny bransch betyder
+en ny app att sköta.
+
+Den här appen samlar det bästa i en kodbas. Det som skiljer kunderna åt är vilka **moduler** som är
+påslagna och vilket **branschpaket** de valde, inte vilken app de har.
+
+## Målet
+
+Ett kvalitetssystem som ett litet företag faktiskt använder varje vecka utan att någon tjatar, och där
+det som en revisor eller inspektör frågar efter uppstår av sig själv.
+
+Det som ska göra appen bättre än de som finns:
+
+1. **Den säger vad som ska göras.** Inget tomt arkiv: högst tre saker att göra först.
+2. **Den växer med företaget.** Från två moduler till alla, utan att byta system.
+3. **Rapport på 20 sekunder** via QR-kod, utan inloggning och utan täckning.
+4. **Revisionsklar utan extra arbete.** Varje krav visar sitt underlag, och loggen går inte att ändra.
+5. **Färdigt innehåll per bransch.** Ingen börjar med tomma mappar.
+
+## Tre företag som appen ska passa
+
+| Företag | Påslaget | Vad de ser |
+| --- | --- | --- |
+| Labbet med 12 anställda som i dag har en Excel-fil | Dokument och rutiner, Året | Fyra menyval. Vilka dokument som ska ses över, och när internrevisionen är. På engelska. |
+| Kaféet med 8 anställda | Paketet Kök: loggar, rapporter, kontroller, risker, arbetsmiljö, brandskydd, kompetens, leverantörer, allergener, tillsyn | Det kommunens inspektör frågar efter, och temperaturer via QR-kod. |
+| Verkstaden med 25 anställda inför ISO 9001 | Dokument, avvikelser, kontroller, risker, arbetsmiljö, brandskydd, kompetens, leverantörer, utrustning, revision | Kundreklamationer, kalibrering och krav för krav med underlag. |
+
+Störst: ett företag med flera enheter har allt ovan plus en översikt över alla enheter.
+
+## Tre lager
+
+1. **Grunden** är alltid på: inloggning och roller, företag och enheter, översikten, handlingsplanen,
+   påminnelser, QR-ingången, ändringsloggen och export.
+2. **Byggklossarna** är de få delar som allt byggs av: åtgärd, rapport, kontroll, logg, dokument,
+   register med datum, frågelista och årshjul.
+3. **Moduler och branschpaket.** En modul är byggklossar med ett syfte. Ett branschpaket väljer moduler
+   och fyller dem med färdiga frågor, checklistor, mallar och ord.
+
+Mer om klossarna, modulerna och paketen: docs/moduler.md.
+
+## Byggordning
+
+### Steg 1 – Grunden
+
+Hämtas från förskoleappen (inloggning, spärren, handlingsplanen, översikten, demon och testerna) och
+qms-appen (ändringsloggen).
+
+- Inloggning med e-post och lösenord, inbjudan med länk, spärr efter fem fel.
+- **Företag och enheter.** Ett litet företag har en enhet och märker inget av det.
+- **Roller:** Ansvarig, Personal, Skyddsombud och Läsare (ser allt men ändrar inget).
+- **Spärren** som håller isär varje enhets data, med tester.
+- **Ändringsloggen** som databasen skriver själv och som inte går att ändra, på alla tabeller från början.
+- **Modulerna:** sidan *Moduler* under inställningarna, där den ansvariga slår på och av. Menyn visar
+  bara det som är på. I det här steget finns inga moduler än, bara platsen för dem.
+- **Översikten** (*Gör det här först*, högst tre saker) och **handlingsplanen** (öppna, mina, försenade,
+  klara).
+- Svenska och engelska, valt per företag.
+- Utseendet Linje, och ett påhittat demoföretag.
+- Tester på dator och mobil, och kontrollen på GitHub.
+
+Kunden märker: det går att logga in, lägga till åtgärder och bjuda in en kollega.
+
+### Steg 2 – Dokument och rutiner, och Året
+
+Hämtas från qms-appen.
+
+- **Dokumentregistret:** ID, titel, område, typ, version, signerat datum och datum för översyn. En ny
+  version gör den förra ogiltig men tar aldrig bort den.
+- **Året:** återkommande aktiviteter (skyddsrond, internrevision, ledningens genomgång) med intervall
+  och nästa datum.
+- Översikten visar det som är försenat och det som ska ses över inom varningstiden.
+- Läsa in en Excel-fil med befintliga dokument, och export till Excel.
+- Kundens egen logotyp och färg i toppen.
+
+Kunden märker: labbet kan lämna sin Excel-fil. **Efter det här steget kan den första kunden flytta in.**
+
+### Steg 3 – Avvikelser och rapporter
+
+Hämtas från förskoleappen (QR-sidan, kön utan täckning, bilderna) och avvikelse-appen (riskmatrisen,
+engångslänken).
+
+- En QR-kod per plats. Fota, skriv en mening och skicka, utan inloggning och utan täckning.
+- Ärendet går i steg: ny, pågår, väntar på kontroll och klar. Grundorsak och kontroll krävs först när
+  ärendet stängs. Företaget väljer om en annan person än den som åtgärdade ska stänga.
+- **Kundreklamation** som egen ingång, med kund och ordernummer.
+- Åtgärderna hamnar i handlingsplanen.
+- Engångslänk till den som åtgärdar, till exempel en hantverkare utan inloggning.
+- Skylt att skriva ut, och gräns för hur ofta något kan skickas in.
+
+### Steg 4 – Kontroller och ronder
+
+Hämtas från förskoleappen och kök-appen (kontrollerna) och avvikelse-appen (protokollet som PDF).
+
+- Checklistor i mobilen: OK, Brist eller Gäller inte. En brist blir en åtgärd, eller en avvikelse med
+  bild om den modulen är på.
+- Kontrollerna läggs i Året och påminner när det är dags.
+- Vissa kontroller kan göras via QR-koden utan inloggning.
+- Protokoll att skriva ut.
+
+**Efter steg 4 finns det som Geminis förslag kallade första versionen:** dokument, avvikelser och
+kontroller på en gemensam grund.
+
+### Steg 5 – Påminnelser med e-post
+
+Hämtas från förskoleappen.
+
+- Mejl tre dagar innan något ska vara klart och dagen efter att det blev försenat.
+- Veckans sammanfattning på måndag morgon, och ett mejl när en rapport kommer in (utan rapportens text).
+- Var och en väljer själv vad den vill ha. Allt loggas, så att inget skickas två gånger.
+
+### Steg 6 – Branschpaket och Kom igång-guiden
+
+Hämtas från förskoleappen och kök-appen (guiden).
+
+- **Paketets form:** vilka moduler som slås på, guidens frågor, checklistor, riskfrågor, mallar och ord.
+- **Kom igång-guiden:** frågor med Ja, Nej och Vet inte. Nej och Vet inte blir åtgärder. Frågor som
+  appen själv kan se svaret på besvaras av sig själva.
+- Ett nytt företag väljer paket när det läggs upp.
+- Första paketen: *Allmänt företag* och *Bara dokumenten*.
+
+### Steg 7 – Risker, arbetsmiljö och brandskydd
+
+Hämtas från förskoleappen och kök-appen.
+
+- **Risker:** riskbedömning med paketets frågor. Hög risk kräver åtgärd, ansvarig och datum.
+- **Arbetsmiljö:** policy, uppgiftsfördelning med underskrift, skyddsombud och årlig uppföljning.
+- **Brandskydd:** kontroll varje månad, brandövningar och vem som ansvarar för vad.
+- Allvarliga olyckor och tillbud markeras som anmälda till Arbetsmiljöverket.
+
+### Steg 8 – Kompetens, leverantörer och utrustning
+
+Delvis nytt. Alla tre byggs på samma kloss: ett register där varje sak har ett datum som går ut.
+
+- **Kompetens:** vem får göra vad, kurser och intyg som går ut, introduktion för nyanställda.
+- **Leverantörer:** register, intyg med slutdatum och en enkel bedömning per år. Avvikelser räknas per
+  leverantör.
+- **Utrustning och kalibrering:** mätverktyg och maskiner med datum för service och kalibrering. Det
+  som har gått ut spärras.
+
+### Steg 9 – Revision och tillsyn
+
+Hämtas från förskoleappen (Tillsynsklar). Idén att varje krav visar sitt underlag kommer från AeroClean.
+
+- **Kravlistor** som ligger ovanpå modulerna: ISO 9001, arbetsmiljöföreskrifterna och det kommunen
+  frågar efter. Varje krav visar underlaget från modulerna: i ordning, se över eller brist.
+- **Läslänk till revisorn** som gäller en viss tid.
+- **Revisionsmappen:** allt för en period som en mapp att ladda ner.
+- **Ledningens genomgång:** dagordningen fylls med siffrorna från modulerna, och besluten blir åtgärder.
+
+### Steg 10 – Loggar och paketet Kök
+
+Hämtas från kök-appen.
+
+- **Loggar:** mätvärden med gränser via QR-kod. Utanför gränsen blir det en åtgärd.
+- **Allergener och leveranser** som branschmodul.
+- Paketet Kök med guidens frågor, checklistorna och krisplanens rutiner.
+
+### Steg 11 – Paketet Förskola
+
+Hämtas från förskoleappen: kränkande behandling, utflykter, gården, spärren mot barns namn, krisplanen
+och vikarierna.
+
+### Steg 12 – Flera enheter och behörighet per roll
+
+Hämtas från förskoleappen (flera förskolor). Behörighet per roll och modul är en idé från AeroClean.
+
+- En översikt med en rad per enhet, de som behöver hjälp först, och en samlad lägesrapport.
+- Gemensamma underlag som skickas ut till enheterna (policy, dokument, egna punkter i kontrollerna).
+- Vad varje roll får se och göra i varje modul.
+
+## Senare
+
+- Pris och betalning i appen, och att prova en modul gratis i 30 dagar.
+- Flytt av kundernas uppgifter från de gamla apparna.
+- Dokumentens text eller filer i appen, med kvittens på att personalen har läst.
+- Moduler som redan finns i förskoleappen: kemikalier, lokalen, personalenkäten, arbetsplatsträffen.
+- QR-sidan på fler språk.
+- AI som hjälper till att renskriva en rapport (finns i avvikelse-appen).
+- Kopplingar till andra system, om en kund ber om det.
+
+## De gamla apparna
+
+Förskoleappen, kök-appen, qms-appen och avvikelse-appen lever kvar som de är tills deras paket finns
+här och kunderna har flyttat. Inget ändras i dem för den här appens skull. AeroClean är Sodexos eget
+system och berörs inte alls.
+
+## Pris (förslag, inte bestämt)
+
+- Pris per företag i storleksband (upp till 15, 16–35, 36–75 anställda), inte per användare. Alla
+  anställda ingår, annars tvekar chefen att bjuda in dem som ska rapportera.
+- Tre nivåer plus lösa moduler. Geminis riktpriser: 590, 1 190 och 1 890 kr i månaden för det minsta
+  bandet. Som jämförelse tar SAMkollen från 795 kr i månaden för 1–9 anställda.
+- Revisorns läslänk kostar inget.
+
+## Frågor att bestämma
+
+1. **Namnet** på appen (repot heter `qms-plattform` tills vidare).
+2. **Första kunden:** ska labbet (qms-appens kund) flytta in efter steg 2, eller prova bredvid först?
+3. **Andra paketet:** Kök (finns färdigt att hämta) eller verkstaden mot ISO 9001 (nytt, men närmast
+   det Gemini beskrev)? Planen ovan bygger verkstadens moduler först och hämtar Kök i steg 10.
+4. **Dokumenten:** räcker registret (filerna ligger kvar hos kunden, som i qms-appen), eller ska texten
+   och filerna in i appen tidigt?
+5. **Moduler per företag eller per enhet?** Planen börjar med per företag och tar ställning i steg 12.
