@@ -22,9 +22,12 @@ type Input = {
   lang: Lang;
 };
 
-/** Viktigast först: modulernas egna saker, försenade åtgärder, sedan efter vikt och datum. */
+/**
+ * Viktigast först: det som brådskar (modulernas brådskande saker och försenade åtgärder), sedan det
+ * modulerna vill visa utan att det brådskar, och sist åtgärderna efter vikt och datum.
+ */
 export function pickTodo({ open, first = [], now = new Date(), m, lang }: Input): TodoItem[] {
-  const out: TodoItem[] = [...first];
+  const out: TodoItem[] = first.filter((t) => t.urgent);
   const overdue = open.filter((a) => isOverdue(a.dueDate, now)).sort(byDue);
   const one = overdue[0];
   if (overdue.length === 1 && one) {
@@ -33,6 +36,7 @@ export function pickTodo({ open, first = [], now = new Date(), m, lang }: Input)
     const titles = `${overdue.slice(0, 2).map((a) => a.title).join(` ${m.and} `)}${overdue.length > 2 ? ` ${m.more}` : ""}.`;
     out.push({ key: "late", title: fmt(m.lateMany, { n: overdue.length }), text: titles, href: "/plan?show=late", urgent: true });
   }
+  out.push(...first.filter((t) => !t.urgent));
   const rest = open.filter((a) => !isOverdue(a.dueDate, now)).sort((a, b) => a.priority - b.priority || byDue(a, b));
   for (const a of rest) {
     if (out.length >= MAX_TODO) break;

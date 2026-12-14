@@ -8,7 +8,7 @@ Planen: docs/plan.md. Byggklossar, moduler och branschpaket: docs/moduler.md. Be
 Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringsloggen: docs/andringslogg.md.
 Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
 Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och ägarsidan: docs/demo.md.
-Excel in och ut: docs/excel.md.
+Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelser: docs/avvikelser.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -78,6 +78,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   känner till modulen.
 - **Filer ligger kvar hos kunden.** Registret säger var filen finns. Uppladdning är ett val per kund
   och avstängt från början (docs/beslut.md).
+- **Sidor utan inloggning får enheten från platsens kod** (`placeByCode`, docs/platser.md), aldrig från
+  det mobilen skickar, och kontrollerar själva att modulen är på (`isModuleOn`). QR-kodens adress
+  (`/p/<kod>`) och koden byts aldrig.
 - **Varje sida och åtgärd i en modul börjar med `requireModule("<modul>")`** (ett test kontrollerar
   det). En koppling mellan två moduler (t.ex. fältet Leverantör på en avvikelse) visas bara när båda är
   på.
@@ -129,6 +132,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   modulens `setup.ts`.
 - Ett id i en sida får inte krocka med ett fält i ett formulär på samma sida (`act-next` var både en
   rubrik och ett fält): rubrikernas id slutar på `-title`.
+- En modul som lägger åtgärder i handlingsplanen tar också bort dem när det de hör till tas bort: de
+  går inte att ta bort från handlingsplanen.
+- Exemplen i demon ska inte ändra handlingsplanens antal: testerna räknar med åtta åtgärder.
 - Tabeller på mobilen: göm kolumner med `hidden md:table-cell` och visa samma uppgift under titeln, så
   att läget alltid syns utan att dra i sidled.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så

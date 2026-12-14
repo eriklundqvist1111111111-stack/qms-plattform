@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fmt, langOf, MESSAGES, placeholders } from "../i18n";
 import { messages as documentMessages } from "../../modules/documents/messages";
+import { messages as reportMessages } from "../../modules/reports/messages";
 import { messages as yearMessages, SUGGESTIONS } from "../../modules/year/messages";
 
 type Tree = { [key: string]: string | Tree };
@@ -28,6 +29,7 @@ describe("texterna", () => {
     compare(MESSAGES.sv, MESSAGES.en);
     compare(documentMessages.sv, documentMessages.en);
     compare(yearMessages.sv, yearMessages.en);
+    compare(reportMessages.sv, reportMessages.en);
     expect(SUGGESTIONS.en).toHaveLength(SUGGESTIONS.sv.length);
   });
 

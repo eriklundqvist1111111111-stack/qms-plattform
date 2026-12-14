@@ -13,14 +13,14 @@ inställningar, inte egna appar.
 - Året: `docs/aret.md`
 - Demon, anmälan och ägarsidan: `docs/demo.md`
 - Excel in och ut: `docs/excel.md`
+- Platser och QR-koder: `docs/platser.md`
+- Avvikelser och rapporter: `docs/avvikelser.md`
 - Köra och testa: `docs/drift.md`
 - Hur projektet arbetar: `CLAUDE.md`
 - Klickbar skiss: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
-Steg 1, grunden, är byggt: inloggning, enheter, roller, översikt, handlingsplan, moduler som slås på
-och av, kundens eget utseende och ändringsloggen. Av steg 2 är två moduler byggda: Dokument och
-rutiner (registret, versioner och granskningar) och Året (det som återkommer, med nästa datum och
-historik), och Excel in och ut. Nästa del är uppladdning av filer som val per kund och kundens
-logotyp (docs/plan.md, steg 2d).
+Byggt hittills: grunden (inloggning, enheter, roller, översikt, handlingsplan, moduler som slås på och
+av, kundens eget utseende och logotyp, ändringsloggen), Dokument och rutiner med Excel in och ut, Året,
+och Avvikelser och rapporter via QR-kod. Nästa del är resten av steg 3 (docs/plan.md, steg 3b).
 
 Next.js, Prisma och PostgreSQL.

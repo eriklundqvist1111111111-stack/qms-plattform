@@ -70,6 +70,9 @@ model Unit {
   documentVersions DocumentVersion[]
   activities          Activity[]
   activityCompletions ActivityCompletion[]
+  places       Place[]
+  reports      Report[]
+  reportPhotos ReportPhoto[]
 
   @@index([companyId])
 }
@@ -121,6 +124,9 @@ model User {
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
   activitiesDone   ActivityCompletion[]
+  reportsOwned     Report[] @relation("reportResponsible")
+  reportsFixed     Report[] @relation("reportFixedBy")
+  reportsClosed    Report[] @relation("reportClosedBy")
 
   @@unique([accountId, unitId])
   @@index([unitId])
@@ -350,4 +356,85 @@ model ActivityCompletion {
   createdAt  DateTime @default(now())
 
   @@index([activityId, doneAt])
+}
+
+/// En plats med egen QR-kod (docs/platser.md), t.ex. Verkstaden eller Lagret. Koden står i QR-kodens
+/// adress (/p/<kod>) och säger vilken enhet det gäller. Den är slumpad och byts aldrig, så att en
+/// uppsatt skylt fortsätter fungera. En plats som inte används längre stängs av i stället för att tas bort.
+model Place {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name      String
+  code      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  reports Report[]
+
+  @@unique([unitId, name])
+}
+
+enum ReportStatus {
+  NEW
+  ONGOING
+  VERIFY
+  DONE
+}
+
+/// Ett ärende: en avvikelse eller något annat som har rapporterats, via QR-kod eller i appen
+/// (docs/avvikelser.md). Går i steg: ny, pågår, väntar på kontroll och klar.
+model Report {
+  id            String       @id @default(cuid())
+  unitId        String       @default("")
+  unit          Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Löpnummer inom enheten: 1, 2, 3 …
+  number        Int
+  /// Id som mobilen sätter, så att samma rapport inte blir två ärenden om den skickas om.
+  clientId      String?
+  /// "qr" (utan inloggning) eller "app".
+  source        String       @default("app")
+  placeId       String?
+  place         Place?       @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  /// Platsens namn när ärendet kom in. Står kvar även om platsen byter namn eller tas bort.
+  placeName     String       @default("")
+  text          String
+  /// Den som rapporterade, om hen skrev sitt namn. Frivilligt.
+  reporterName  String       @default("")
+  status        ReportStatus @default(NEW)
+  responsibleId String?
+  responsible   User?        @relation("reportResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
+  /// Varför det hände (grundorsaken) och vad som gjordes. Krävs först när ärendet lämnas till kontroll.
+  cause         String       @default("")
+  fix           String       @default("")
+  fixedById     String?
+  fixedBy       User?        @relation("reportFixedBy", fields: [fixedById], references: [id], onDelete: SetNull)
+  fixedAt       DateTime?
+  /// Kontrollen: att åtgärden fungerade.
+  verifyNote    String       @default("")
+  closedById    String?
+  closedBy      User?        @relation("reportClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  closedAt      DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  photos ReportPhoto[]
+
+  @@unique([unitId, number])
+  @@unique([unitId, clientId])
+  @@index([unitId, status])
+}
+
+/// En bild till ett ärende, förminskad i mobilen. Ligger i databasen tills vidare och loggas inte.
+model ReportPhoto {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  reportId  String
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  type      String
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([reportId])
 }

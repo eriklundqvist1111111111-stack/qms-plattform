@@ -1,0 +1,116 @@
+/** Det avvikelsemodulen hakar in i grunden: översikten, menyn, ändringsloggen och demon. */
+import Link from "next/link";
+import { Chip } from "@/components/app/chip";
+import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
+import { formatDay } from "@/core/format";
+import { fmt, type Lang } from "@/core/i18n";
+import { withUnit } from "@/core/scope";
+import type { ModuleHooks } from "../hooks";
+import { messages } from "./messages";
+import { excerpt, statusLabel, statusTone, STATUSES, type Status } from "./rules";
+import { demo } from "./setup";
+import { reportCounts, reportRows } from "./store";
+
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
+
+/** Meningen och fälten i ändringsloggen för ärenden. */
+function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
+  if (entry.tableName !== "Report") return null;
+  const m = messages[lang];
+  const o = obj(entry.oldData);
+  const n = obj(entry.newData);
+  const op = entry.operation;
+  const r = op === "DELETE" ? o : n;
+  const ctx = obj(entry.context);
+  const no = s(r.number);
+  const moved = op === "UPDATE" && o.status !== n.status;
+  const title =
+    op === "INSERT" ? fmt(m.auditReported, { n: no })
+    : op === "DELETE" ? fmt(m.auditRemoved, { n: no })
+    : !moved ? fmt(m.auditChanged, { n: no })
+    : n.status === "VERIFY" ? fmt(m.auditFixed, { n: no })
+    : n.status === "DONE" ? fmt(m.auditClosed, { n: no })
+    : o.status === "NEW" ? fmt(m.auditTaken, { n: no })
+    : fmt(m.auditReopened, { n: no });
+  return {
+    title,
+    labels: {
+      text: m.text, placeName: m.colPlace, reporterName: m.reportedBy, status: m.colStatus, source: m.fieldSource, responsible: m.responsible,
+      cause: m.cause, fix: m.fix, verifyNote: m.verifyNote, fixedBy: m.fieldFixedBy, fixedAt: m.fieldFixedAt, closedBy: m.fieldClosedBy, closedAt: m.fieldClosedAt,
+    },
+    hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt"],
+    before: op === "UPDATE" ? { responsible: ctx.oldResponsible } : { responsible: ctx.responsible },
+    after: { responsible: ctx.responsible, fixedBy: n.fixedById ? ctx.fixedBy : undefined, closedBy: n.closedById ? ctx.closedBy : undefined },
+    show: (field, value) => {
+      if (field === "status" && (STATUSES as readonly string[]).includes(s(value))) return statusLabel(value as Status, m);
+      if (field === "source" && value) return value === "qr" ? m.viaQr : m.viaApp;
+      return undefined;
+    },
+  };
+}
+
+export const hooks: ModuleHooks = {
+  /** Nya ärenden som ingen har tagit hand om. De brådskar inte som något försenat, men ska synas. */
+  async todo({ user, lang }) {
+    const m = messages[lang];
+    const rows = await withUnit(user.unitId, () => reportRows("NEW", 20));
+    const first = rows[0];
+    if (!first) return [];
+    if (rows.length === 1) return [{ key: `report-${first.id}`, title: m.todoOne, text: excerpt(first.text, 80), href: `/reports/${first.id}`, urgent: false }];
+    return [{ key: "reports-new", title: fmt(m.todoMany, { n: rows.length }), text: excerpt(first.text, 80), href: "/reports?status=new", urgent: false }];
+  },
+
+  async badge({ user, lang }) {
+    const fresh = (await withUnit(user.unitId, () => reportCounts())).NEW;
+    return fresh ? { count: fresh, label: messages[lang].badgeNew, hot: true } : null;
+  },
+
+  /** Öppna avvikelser på översikten: de nya först, högst fem rader. */
+  async section({ user, lang, now }) {
+    const m = messages[lang];
+    const rows = (await withUnit(user.unitId, () => reportRows("open", 50))).slice(0, 5);
+    return (
+      <section aria-labelledby="reports-open" className="card flex min-w-0 flex-col gap-4 p-6">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="reports-open" className="h2">{m.sectionTitle}</h2>
+          <Link href="/reports" className="text-sm font-semibold text-brand-text underline hover:text-brand-deep">{m.showAll}</Link>
+        </div>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted">{m.sectionEmpty}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm leading-5 md:min-w-[560px]">
+              <thead>
+                <tr className="bg-fade-soft text-left text-brand-deep">
+                  <th className="rounded-l-xl px-2 py-2.5 font-semibold md:px-3">{m.colCase}</th>
+                  <th className="hidden px-2 py-2.5 font-semibold md:table-cell md:px-3">{m.colResponsible}</th>
+                  <th className="px-2 py-2.5 font-semibold md:px-3">{m.colCame}</th>
+                  <th className="rounded-r-xl px-2 py-2.5 font-semibold md:px-3">{m.colStatus}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-t border-line first:border-t-0">
+                    <td className="px-2 py-3.5 md:px-3">
+                      <Link href={`/reports/${r.id}`} className="block font-semibold hover:underline">{excerpt(r.text, 70)}</Link>
+                      <small className="text-xs text-muted">{fmt(m.caseNo, { n: r.number })}{r.placeName ? ` · ${r.placeName}` : ""}</small>
+                      <small className="block text-xs text-muted md:hidden">{r.responsible ?? m.noResponsible}</small>
+                    </td>
+                    <td className="hidden px-2 py-3.5 md:table-cell md:px-3">{r.responsible ?? m.noResponsible}</td>
+                    <td className="px-2 py-3.5 whitespace-nowrap md:px-3">{formatDay(r.createdAt, now, lang)}</td>
+                    <td className="px-2 py-3.5 md:px-3"><Chip tone={statusTone(r.status)}>{statusLabel(r.status, m)}</Chip></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    );
+  },
+
+  audit,
+
+  demo,
+};
