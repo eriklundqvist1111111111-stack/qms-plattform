@@ -8,6 +8,7 @@ import { getT } from "@/core/i18n/server";
 import { availableModules, isModuleOn, linkStatus } from "@/core/modules";
 import { isAdmin } from "@/core/roles";
 import { MODULES } from "@/modules/registry";
+import { packOf } from "@/packs/registry";
 import { ModuleToggle } from "./toggle";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,6 +29,11 @@ export default async function ModulesPage() {
       <section className="bg-soft-card flex flex-col gap-2 rounded-2xl p-6">
         <h2 className="h2 text-brand-deep">{t.coreTitle}</h2>
         <p className="text-sm text-muted">{t.coreText}</p>
+      </section>
+
+      <section className="card flex flex-col gap-2 p-6">
+        <h2 className="h2">{fmt(t.packTitle, { name: packOf(user.pack).name[lang] })}</h2>
+        <p className="text-sm text-muted">{t.packText}</p>
       </section>
 
       {mods.length === 0 ? (

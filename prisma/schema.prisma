@@ -27,6 +27,8 @@ model Company {
   language  Language @default(SV)
   /// Nycklarna för de moduler som är påslagna (src/modules/registry.ts).
   modules   String[] @default([])
+  /// Branschpaketet företaget valde när det lades upp (src/packs/registry.ts): guidens frågor och förslagen.
+  pack      String   @default("general")
   /// Företagets eget utseende (docs/utseende.md): huvudfärg, toning, accent och typsnitt. Tomt = standarden.
   /// Formen kontrolleras av src/core/theme.ts varje gång den läses och sparas.
   theme     Json?
@@ -64,6 +66,7 @@ model Unit {
   users       User[]
   invitations Invitation[]
   actions     Action[]
+  guideAnswers GuideAnswer[]
   documentAreas    DocumentArea[]
   documentTypes    DocumentType[]
   documents        Document[]
@@ -129,6 +132,7 @@ model User {
   invitation     Invitation?
   responsibleFor Action[]    @relation("actionResponsible")
   completed      Action[]    @relation("actionDoneBy")
+  guideAnswers   GuideAnswer[] @relation("guideAnsweredBy")
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -220,6 +224,29 @@ model Action {
 
   @@index([unitId, doneAt])
   @@index([unitId, source, sourceKey])
+}
+
+/// Ett svar i Kom igång-guiden (docs/guiden.md). Frågorna finns i företagets paket; här sparas bara svaret
+/// per enhet. Ett Nej eller Vet inte ger en åtgärd i handlingsplanen (Action.source "guide").
+model GuideAnswer {
+  id           String     @id @default(cuid())
+  unitId       String     @default("")
+  unit         Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Frågans fasta nyckel i paketet, t.ex. "arbetsmiljo.policy".
+  questionKey  String
+  value        GuideValue
+  answeredById String?
+  answeredBy   User?      @relation("guideAnsweredBy", fields: [answeredById], references: [id], onDelete: SetNull)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([unitId, questionKey])
+}
+
+enum GuideValue {
+  YES
+  NO
+  UNSURE
 }
 
 // ---------------------------------------------------------------------------------------------

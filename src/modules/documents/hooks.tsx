@@ -142,5 +142,10 @@ export const hooks: ModuleHooks = {
 
   audit,
 
+  /** Guiden kan se om det finns något inlagt. */
+  async facts() {
+    return (await prisma.document.count()) > 0 ? ["documents.any"] : [];
+  },
+
   demo,
 };

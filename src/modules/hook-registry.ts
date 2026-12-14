@@ -44,6 +44,12 @@ export async function dueItems(unit: { company: { isDemo: boolean; modules: stri
   return lists.flat();
 }
 
+/** Det de påslagna modulerna ser själva, till Kom igång-guiden. Körs inom enheten (`withUnit`). */
+export async function moduleFacts(company: { isDemo: boolean; modules: string[] }): Promise<string[]> {
+  const lists = await Promise.all(enabledModules(MODULES, company).map((m) => HOOKS[m.key]?.facts?.() ?? []));
+  return lists.flat();
+}
+
 /** Ändringsloggens mening för en moduls tabell. Gäller även avstängda moduler: det som har hänt står kvar. */
 export function describeModule(entry: AuditEntry, lang: Lang): ModuleAudit | null {
   for (const h of Object.values(HOOKS)) {

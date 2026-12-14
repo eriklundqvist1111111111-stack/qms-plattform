@@ -10,6 +10,7 @@ Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
 Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och ägarsidan: docs/demo.md.
 Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelser: docs/avvikelser.md.
 Kontroller och ronder: docs/kontroller.md. Påminnelser med e-post: docs/paminnelser.md.
+Kom igång-guiden och paketens frågor: docs/guiden.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -91,7 +92,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   det). En koppling mellan två moduler (t.ex. fältet Leverantör på en avvikelse) visas bara när båda är
   på.
 - **Branschens innehåll ligger i paketet** (`src/packs/<paket>`): frågor, checklistor, mallar och ord.
-  Ingen kod i en modul får fråga vilken bransch det är.
+  Ingen kod i en modul får fråga vilken bransch det är: modulen läser bara sin egen del
+  (`packOf(user.pack).content.<modul>`) och fungerar även när paketet inte har någon. Grunden importerar
+  aldrig från `src/packs`. Nycklarna på frågor och förslag byts aldrig (docs/guiden.md).
 - **Ny text i appen läggs på både svenska och engelska:** grundens i `src/core/i18n/sv.ts` och `en.ts`,
   modulens i dess egen `messages.ts`. Ingen text skrivs direkt i en sida.
 - **Inga onödiga personuppgifter.** Paketet säger vad som gäller i branschen (t.ex. barn utan namn i
@@ -105,7 +108,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   `bg-brand`, `text-brand-deep`, `bg-brand-soft`, `bg-fade` och `text-brand-text` för det som ska ha
   kundens färg, och statusfärgerna för det som betyder ett läge. Skriv aldrig en färgkod i en sida eller
   komponent (ett test stoppar det). Varje företag kan ha eget utseende; statusfärgerna är desamma för alla.
-- Demoföretagen är påhittade, ett per paket, och återställs vid varje bygge. De skickar aldrig e-post.
+- Demoföretagen är påhittade, ett per paket med eget innehåll, och återställs vid varje bygge. De
+  skickar aldrig e-post. (I dag finns en demo, för Allmänt företag.)
 - **E-post innehåller aldrig fritext från en rapport,** bara titlar, nummer, plats och datum
   (docs/paminnelser.md). Varje mejl har en nyckel i `EmailLog`, så att det aldrig skickas två gånger.
 - **Demon är inte öppen för alla** (docs/demo.md). Den öppnas bara med en personlig länk som ägaren har
@@ -153,6 +157,15 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - Exemplen i demon ska inte ändra handlingsplanens antal: testerna räknar med åtta åtgärder.
 - Tabeller på mobilen: göm kolumner med `hidden md:table-cell` och visa samma uppgift under titeln, så
   att läget alltid syns utan att dra i sidled.
+- Ett test som behöver ändra handlingsplanen eller guiden lägger upp ett eget företag på ägarsidan
+  (e2e/guide.spec.ts), i stället för att ändra i demon.
+- Spara inte om en rad som inte har ändrats: varje sparning ger en rad i ändringsloggen.
+- Skriptet som lägger upp testföretaget (scripts/e2e-local.sh) använder paketet Bara dokumenten: ett
+  nytt företag börjar aldrig helt utan moduler.
+- Webbläsartesterna räknar dagar från när demon lades in (*Inom 4 dagar*). Körs de över midnatt svensk
+  tid faller ett par av dem utan att något är fel: kör om.
+- En ny rubrik eller ett nytt fält på en sida kan krocka med `getByLabel` i äldre tester (*Företag* på
+  ägarsidan): kör hela sviten när en sida som andra tester använder får nya delar.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

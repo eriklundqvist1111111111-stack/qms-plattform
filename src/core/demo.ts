@@ -31,16 +31,17 @@ function days(now: Date, n: number): Date {
 export type DemoIds = { unitId: string; companyId: string; people: Record<DemoPerson, string>; now: Date };
 
 /**
- * Återställer demon. `modules` är modulerna som ska vara påslagna, och `seed` lägger in modulernas egna
- * exempel i samma ändring (grunden känner inte till modulerna: prisma/seed.ts skickar in dem).
+ * Återställer demon. `modules` är modulerna som ska vara påslagna, `pack` företagets branschpaket, och
+ * `seed` lägger in modulernas egna exempel och guidens svar i samma ändring (grunden känner inte till
+ * modulerna eller paketen: prisma/seed.ts skickar in dem).
  */
-export async function resetDemo(opts: { now?: Date; modules?: string[]; seed?: (db: Db, ids: DemoIds) => Promise<void> } = {}): Promise<void> {
+export async function resetDemo(opts: { now?: Date; modules?: string[]; pack?: string; seed?: (db: Db, ids: DemoIds) => Promise<void> } = {}): Promise<void> {
   const now = opts.now ?? new Date();
   // Tar bort den gamla demon. Allt som hör till den försvinner med den, även dess ändringslogg. Demon
   // känns igen på sina inloggningar, så att den hittas även om någon har bytt namn på företaget.
   const emails = Object.values(DEMO_PEOPLE).map((p) => p.email);
   await audited(DEMO_ACTOR, (db) => db.company.deleteMany({ where: { isDemo: true, accounts: { some: { email: { in: emails } } } } }));
-  const { unit } = await createCompany(DEMO_ACTOR, "Lindqvist Mekaniska", "Verkstaden", { isDemo: true, modules: opts.modules ?? [] });
+  const { unit } = await createCompany(DEMO_ACTOR, "Lindqvist Mekaniska", "Verkstaden", { isDemo: true, modules: opts.modules ?? [], pack: opts.pack });
   // Ingen kan logga in med lösenord: demon öppnas med en personlig länk (docs/demo.md).
   const passwordHash = await hashPassword(newToken());
   await withUnit(unit.id, () =>

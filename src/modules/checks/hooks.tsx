@@ -155,5 +155,10 @@ export const hooks: ModuleHooks = {
 
   audit,
 
+  /** Guiden kan se om det finns något inlagt. */
+  async facts() {
+    return (await prisma.checklist.count({ where: { active: true } })) > 0 ? ["checks.any"] : [];
+  },
+
   demo,
 };

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { baseUrl } from "@/core/base-url";
 import { addDemoRequest, createDemoLink, deleteDemoRequest } from "@/core/demo-request-store";
 import { demoRequestSchema } from "@/core/demo-requests";
@@ -8,10 +9,13 @@ import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { WINDOW_MINUTES } from "@/core/login-limit";
 import { ownerLogin, ownerLogout, requireOwner } from "@/core/owner";
+import { PACKS } from "@/packs/registry";
+import { setUpCompany } from "@/packs/setup";
 
 export type KeyState = { error?: string };
 export type LinkState = { error?: string; link?: string; name?: string; email?: string };
 export type AddState = { error?: string; ok?: number };
+export type CompanyState = { error?: string; link?: string; name?: string; email?: string; company?: string };
 
 /** Öppnar ägarsidan med nyckeln. Fem fel på en kvart låser den en stund. */
 export async function openOwner(_prev: KeyState, form: FormData): Promise<KeyState> {
@@ -53,4 +57,29 @@ export async function addByOwner(_prev: AddState, form: FormData): Promise<AddSt
   await addDemoRequest(parsed.data, { language: lang === "en" ? "EN" : "SV", limit: false });
   revalidatePath("/owner");
   return { ok: Date.now() };
+}
+
+const NewCompany = z.object({
+  company: z.string().trim().min(2).max(120),
+  name: z.string().trim().min(2).max(100),
+  // Mellanslag runt om tas bort före kontrollen, så att en inklistrad adress går igenom.
+  email: z.string().trim().toLowerCase().max(200).pipe(z.email()),
+  pack: z.string().refine((k) => PACKS.some((p) => p.key === k)),
+  language: z.enum(["sv", "en"]),
+});
+
+/**
+ * Lägger upp ett nytt företag med sitt paket (docs/moduler.md). Länken där den ansvariga väljer sitt
+ * lösenord visas bara nu: i databasen finns bara en hash.
+ */
+export async function createCompanyByOwner(_prev: CompanyState, form: FormData): Promise<CompanyState> {
+  await requireOwner();
+  const o = (await getT()).m.owner;
+  const parsed = NewCompany.safeParse({ company: form.get("company"), name: form.get("name"), email: form.get("email"), pack: form.get("pack"), language: form.get("language") });
+  if (!parsed.success) return { error: o.errCompany };
+  const d = parsed.data;
+  const made = await setUpCompany({ company: d.company, name: d.name, email: d.email, pack: d.pack, language: d.language === "en" ? "EN" : "SV" });
+  if (!made.ok) return { error: o.errEmailUsed };
+  revalidatePath("/owner");
+  return { link: `${await baseUrl()}/invite/${made.token}`, name: d.name, email: d.email, company: d.company };
 }

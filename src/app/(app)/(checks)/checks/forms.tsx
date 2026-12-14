@@ -11,7 +11,7 @@ type Checklist = { name: string; note: string; items: string[]; interval: string
 const START: FormState = { error: null };
 
 /** Fälten om en checklista: vad, hur ofta, nästa gång, ansvarig, plats och punkterna. */
-function Fields({ m, people, places, today, checklist }: { m: CheckMessages; people: Option[]; places: Option[]; today: string; checklist?: Checklist }) {
+function Fields({ m, people, places, today, checklist }: { m: CheckMessages; people: Option[]; places: Option[]; today: string; checklist?: Partial<Checklist> }) {
   return (
     <>
       <div>
@@ -21,7 +21,7 @@ function Fields({ m, people, places, today, checklist }: { m: CheckMessages; peo
       </div>
       <div>
         <label htmlFor="chk-items" className="label">{m.items}</label>
-        <textarea id="chk-items" name="items" defaultValue={checklist?.items.join("\n")} required rows={8} className="field" />
+        <textarea id="chk-items" name="items" defaultValue={checklist?.items?.join("\n")} required rows={8} className="field" />
         <p className="pt-1.5 text-[13px] text-muted">{m.itemsHelp}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -66,11 +66,12 @@ function Fields({ m, people, places, today, checklist }: { m: CheckMessages; peo
   );
 }
 
-export function NewChecklistForm({ m, people, places, today }: { m: CheckMessages; people: Option[]; places: Option[]; today: string }) {
+/** `prefill`: ett förslag från företagets paket, som går att ändra innan det sparas. */
+export function NewChecklistForm({ m, people, places, today, prefill }: { m: CheckMessages; people: Option[]; places: Option[]; today: string; prefill?: Pick<Checklist, "name" | "note" | "items" | "interval"> }) {
   const [state, action, pending] = useActionState(createChecklist, START);
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-4">
-      <Fields m={m} people={people} places={places} today={today} />
+      <Fields m={m} people={people} places={places} today={today} checklist={prefill} />
       {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       <button type="submit" disabled={pending} className="btn-primary self-start">{m.create}</button>
     </form>

@@ -27,6 +27,9 @@ export type AuditWords = {
   onOff: { on: string; off: string };
   /** Modulens namn för en nyckel (registret ligger utanför grunden). */
   moduleName: (key: string) => string;
+  /** Paketets namn och guidens fråga för en nyckel (paketen ligger utanför grunden). Utan dem visas nyckeln. */
+  packName?: (key: string) => string;
+  guideQuestion?: (key: string) => string;
   /** Modulernas egna tabeller: meningen, fältens namn och hur ett värde visas. Null = inte modulens tabell. */
   describeModule?: (entry: AuditEntry) => ModuleAudit | null;
 };
@@ -44,13 +47,13 @@ export type ModuleAudit = {
 };
 
 /** Fält som inte visas: id:n och tekniska tidsstämplar. Ansvarig visas med namn (från context). */
-const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey"]);
+const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey", "questionKey", "answeredById"]);
 
 /** Ordningen fälten visas i. Övriga kommer sist. */
 const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "logoAt", "notifyReminders", "notifyWeekly", "notifyReports", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
 
 /** Det som redan står i meningen visas inte en gång till när något läggs till eller tas bort. */
-const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], Action: ["title"], Place: ["name"] };
+const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], Action: ["title"], Place: ["name"], GuideAnswer: ["value"] };
 
 /** Förvalda värden visas inte när något läggs till. */
 const DEFAULTS: Record<string, unknown> = { priority: 2, source: "manual", active: true };
@@ -79,7 +82,9 @@ export function show(field: string, v: unknown, w: AuditWords): string {
   if (field === "active") return v ? w.onOff.on : w.onOff.off;
   if (field === "password") return w.m.valueChanged;
   if (field === "themeFont" && typeof v === "string") return FONTS[v as FontKey]?.label ?? v;
-  if (field === "source") return v === "manual" ? w.m.valueManual : w.moduleName(String(v));
+  if (field === "source") return v === "manual" ? w.m.valueManual : v === "guide" ? w.m.valueGuide : w.moduleName(String(v));
+  if (field === "pack" && typeof v === "string") return w.packName?.(v) ?? v;
+  if (field === "value" && typeof v === "string" && ["YES", "NO", "UNSURE"].includes(v)) return v === "YES" ? w.m.valueYes : v === "NO" ? w.m.valueNo : w.m.valueUnsure;
   if (field === "dueDate" && typeof v === "string") return dayKey(asDate(v));
   if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return formatStamp(asDate(v));
   if (typeof v === "boolean") return v ? w.m.valueYes : w.m.valueNo;
@@ -108,7 +113,7 @@ export function changes(entry: AuditEntry, w: AuditWords): Change[] {
     if (op !== "DELETE") after.responsible = ctx.responsible;
   }
   const rank = (k: string) => (ORDER.indexOf(k) + 1 || ORDER.length + 1);
-  const hidden = new Set([...HIDDEN, ...(mod?.hidden ?? [])]);
+  const hidden = new Set([...HIDDEN, ...(mod?.hidden ?? []), ...(entry.tableName === "GuideAnswer" ? ["updatedAt"] : [])]);
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => !hidden.has(k)).sort((a, b) => rank(a) - rank(b));
   const display = (k: string, v: unknown) => mod?.show?.(k, v) ?? show(k, v, w);
   const inTitle = op === "UPDATE" ? [] : (IN_TITLE[entry.tableName] ?? []);
@@ -173,6 +178,11 @@ export function title(entry: AuditEntry, w: AuditWords): string {
       if (o.active === true && n.active === false) return fmt(m.placeOff, { name });
       if (o.active === false && n.active === true) return fmt(m.placeOn, { name });
       return fmt(m.placeChanged, { name });
+    }
+    case "GuideAnswer": {
+      const question = `"${w.guideQuestion?.(s(r.questionKey)) ?? s(r.questionKey)}"`;
+      if (op === "INSERT") return fmt(m.guideAnswered, { value: show("value", r.value, w), question });
+      return fmt(op === "DELETE" ? m.guideRemoved : m.guideChanged, { question });
     }
     default:
       return fmt(m.other, { op, table: entry.tableName });

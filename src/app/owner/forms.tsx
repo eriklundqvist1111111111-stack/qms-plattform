@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { addByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest } from "./actions";
+import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest } from "./actions";
 
 type O = Messages["owner"];
 
@@ -80,5 +80,66 @@ export function AddForm({ o, s, add }: { o: O; s: Messages["start"]; add: string
       {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       <button type="submit" disabled={pending} className="btn-secondary self-start">{add}</button>
     </form>
+  );
+}
+
+/**
+ * Nytt företag: namn, den ansvariga, paket och språk. Länken där den ansvariga väljer sitt lösenord visas
+ * en gång, med ett färdigt e-brev.
+ */
+export function CompanyForm({ o, app, packs, languages, days }: { o: O; app: string; packs: { key: string; name: string; short: string }[]; languages: { sv: string; en: string }; days: number }) {
+  const [state, action, pending] = useActionState(createCompanyByOwner, {});
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.link) ref.current?.reset();
+  }, [state.link]);
+  const mail = state.link
+    ? `mailto:${state.email ?? ""}?subject=${encodeURIComponent(fmt(o.inviteMailSubject, { app }))}&body=${encodeURIComponent(fmt(o.inviteMailBody, { name: state.name ?? "", company: state.company ?? "", app, days, link: state.link }))}`
+    : "";
+  return (
+    <div className="flex flex-col gap-3 pb-4">
+      <form ref={ref} onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+        <p className="text-sm text-muted">{o.newCompanyLead}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="co-company" className="label">{o.companyName}</label>
+            <input id="co-company" name="company" required minLength={2} maxLength={120} className="field" />
+          </div>
+          <div>
+            <label htmlFor="co-name" className="label">{o.adminName}</label>
+            <input id="co-name" name="name" required minLength={2} maxLength={100} className="field" />
+          </div>
+          <div>
+            <label htmlFor="co-email" className="label">{o.adminEmail}</label>
+            <input id="co-email" name="email" type="email" required maxLength={200} className="field" />
+          </div>
+          <div>
+            <label htmlFor="co-pack" className="label">{o.pack}</label>
+            <select id="co-pack" name="pack" defaultValue={packs[0]?.key} className="field">
+              {packs.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="co-language" className="label">{o.language}</label>
+            <select id="co-language" name="language" defaultValue="sv" className="field">
+              <option value="sv">{languages.sv}</option>
+              <option value="en">{languages.en}</option>
+            </select>
+          </div>
+        </div>
+        <ul className="flex flex-col gap-1 text-[13px] leading-[18px] text-muted">
+          {packs.map((p) => <li key={p.key}><b className="font-semibold">{p.name}:</b> {p.short}</li>)}
+        </ul>
+        {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+        <button type="submit" disabled={pending} className="btn-primary self-start">{o.createCompany}</button>
+      </form>
+      {state.link && (
+        <div role="status" className="flex flex-col gap-2 rounded-xl bg-info-bg p-3">
+          <p className="text-sm font-semibold text-info">{fmt(o.inviteText, { name: state.name ?? "", days })}</p>
+          <input readOnly value={state.link} aria-label={fmt(o.inviteLabel, { company: state.company ?? "" })} className="field id" onFocus={(e) => e.currentTarget.select()} />
+          <a href={mail} className="btn-secondary self-start">{o.mail}</a>
+        </div>
+      )}
+    </div>
   );
 }

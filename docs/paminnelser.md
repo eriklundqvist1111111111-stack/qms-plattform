@@ -52,6 +52,8 @@ kräver `CRON_SECRET`, som Vercel skickar med. Utan den, eller med fel nyckel, s
 tillåtet*.
 
 Körningen går igenom varje enhet i varje riktigt företag, och varje enhet för sig (inom spärren).
+Innan påminnelserna samlas in bockar Kom igång-guiden av de åtgärder som appen ser är gjorda
+(docs/guiden.md), så att ingen påminns om dem.
 
 ## Sätta upp e-posten
 

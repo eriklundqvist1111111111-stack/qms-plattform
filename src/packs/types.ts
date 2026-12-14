@@ -1,0 +1,16 @@
+/** Formen på appens branschpaket: grundens form, med det varje modul kan fyllas med (docs/moduler.md). */
+import type { Text } from "@/core/modules";
+import type { Pack } from "@/core/packs";
+import type { ChecksContent } from "@/modules/checks/content";
+import type { DocumentsContent } from "@/modules/documents/content";
+import type { YearContent } from "@/modules/year/content";
+
+/** Modulernas delar av ett paket, per modulens nyckel. Ett paket importerar bara typer från modulerna. */
+export type PackContent = { documents?: DocumentsContent; year?: YearContent; checks?: ChecksContent };
+
+export type AppPack = Pack<PackContent>;
+
+/** En text på båda språken: t("Ja", "Yes"). */
+export function t(sv: string, en: string): Text {
+  return { sv, en };
+}

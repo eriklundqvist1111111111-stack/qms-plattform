@@ -38,8 +38,8 @@ Uppdelningen finns redan nu, så att inget behöver byggas om då.
 - **Inbjudan:** den ansvariga skriver namn, e-post och roll under *Inställningar*. En länk visas på
   skärmen, som hen skickar vidare, till exempel i ett sms. Där väljer personen sitt lösenord. Länken
   gäller i 7 dagar och en gång, och bara en hash av den sparas. *Ny länk* ersätter den gamla.
-- Appen skickar ingen e-post än (steg 5).
-- Ett nytt företag läggs upp med `scripts/create-company.ts` (docs/drift.md).
+- Ett nytt företag läggs upp på ägarsidan (docs/demo.md) eller med `scripts/create-company.ts`
+  (docs/drift.md), och får då sitt branschpaket (docs/moduler.md).
 
 ## Spärren mellan enheter
 

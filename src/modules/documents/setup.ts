@@ -6,12 +6,19 @@ import type { Db } from "@/core/audit";
 import { addMonths, fromIso, todayIso } from "@/core/dates";
 import type { DemoIds } from "@/core/demo";
 import type { Lang } from "@/core/i18n";
+import type { DocumentsContent } from "./content";
 import { DEFAULTS } from "./messages";
 
-/** Ett nytt företag börjar med förslag på områden och typer. Finns det redan något rörs inget. */
-export async function onEnable(db: Db, lang: Lang): Promise<void> {
-  if ((await db.documentArea.count()) === 0) for (const name of DEFAULTS[lang].areas) await db.documentArea.create({ data: { name } });
-  if ((await db.documentType.count()) === 0) for (const name of DEFAULTS[lang].types) await db.documentType.create({ data: { name } });
+/**
+ * Ett nytt företag börjar med förslag på områden och typer: paketets, eller modulens egna när paketet
+ * inte har några. Finns det redan något rörs inget.
+ */
+export async function onEnable(db: Db, lang: Lang, content?: unknown): Promise<void> {
+  const pack = content as DocumentsContent | undefined;
+  const areas = pack?.areas.map((t) => t[lang]) ?? DEFAULTS[lang].areas;
+  const types = pack?.types.map((t) => t[lang]) ?? DEFAULTS[lang].types;
+  if ((await db.documentArea.count()) === 0) for (const name of areas) await db.documentArea.create({ data: { name } });
+  if ((await db.documentType.count()) === 0) for (const name of types) await db.documentType.create({ data: { name } });
 }
 
 /** Demons dokument: två försenade, ett snart och några planerade, och ett med en ersatt version. */

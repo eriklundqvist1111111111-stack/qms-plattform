@@ -24,8 +24,11 @@ export type IssueRef = { kind: string; id: string; label: string };
 export type ScheduledItem = { key: string; name: string; detail: string; owner: string | null; nextAt: string; href: string };
 
 export type ModuleHooks = {
-  /** Körs i samma ändring när modulen slås på: lägger in det modulen behöver för att börja (t.ex. förslag på typer). */
-  onEnable?: (db: Db, lang: Lang) => Promise<void>;
+  /**
+   * Körs i samma ändring när modulen slås på: lägger in det modulen behöver för att börja (t.ex. förslag
+   * på typer). `content` är modulens del av företagets branschpaket, om paketet har någon.
+   */
+  onEnable?: (db: Db, lang: Lang, content?: unknown) => Promise<void>;
   /** Det modulen vill ha överst på översikten (högst ett par saker; översikten visar tre totalt). */
   todo?: (ctx: HookContext) => Promise<TodoItem[]>;
   /** Siffran vid modulens menyval. */
@@ -48,6 +51,11 @@ export type ModuleHooks = {
    * (docs/paminnelser.md). Körs inom enheten. Bara titlar och datum, aldrig fritext från en rapport.
    */
   due?: (lang: Lang) => Promise<DueItem[]>;
+  /**
+   * Vilka av modulens uppgifter (`facts` i module.ts) som stämmer just nu, till Kom igång-guiden
+   * (docs/guiden.md). Körs inom enheten.
+   */
+  facts?: () => Promise<string[]>;
   /** Modulens exempel i demoföretaget. */
   demo?: (db: Db, ids: DemoIds) => Promise<void>;
 };

@@ -7,4 +7,5 @@ export const documents: ModuleDef = {
   short: { sv: "Registret över era dokument: gällande version, och när de ska granskas.", en: "The register of your documents: the current version, and when they are due for review." },
   menu: { label: { sv: "Dokument", en: "Documents" }, icon: "file-text" },
   search: { sv: "Sök dokument", en: "Search documents" },
+  facts: ["documents.any"],
 };
