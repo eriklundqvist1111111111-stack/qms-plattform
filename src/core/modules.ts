@@ -35,12 +35,17 @@ export type ModuleDef = {
   /** Finns bara för demoföretaget (för något som bara ska visas och testas, inte säljas). */
   demoOnly?: boolean;
   links?: ModuleLink[];
+  /**
+   * Modulen har något att göra på en plats, utan inloggning (docs/platser.md). Platsens QR-kod leder till
+   * `path`/<kod>. `label` är knappen när flera moduler delar på koden, och `sign` raden på skylten.
+   */
+  place?: { path: string; label: Text; sign: Text };
 };
 
 type CompanyModules = { isDemo: boolean; modules: string[] };
 
 /** Adresser som grunden använder. En modul får inte ha en sådan nyckel. */
-export const RESERVED_KEYS = new Set(["overview", "plan", "settings", "log", "login", "logout", "demo", "invite", "lang", "api", "manual"]);
+export const RESERVED_KEYS = new Set(["overview", "plan", "settings", "log", "login", "logout", "demo", "invite", "lang", "api", "manual", "owner", "logo", "p", "r"]);
 
 /** Modulerna företaget kan slå på. */
 export function availableModules(all: ModuleDef[], company: { isDemo: boolean }): ModuleDef[] {
@@ -88,6 +93,13 @@ export function linkStatus(all: ModuleDef[], company: CompanyModules, mod: Modul
   });
 }
 
+export type PlaceLink = { key: string; href: string; label: string; sign: string };
+
+/** Det som går att göra på en plats: de påslagna modulerna som har något där, i registrets ordning. */
+export function placeLinks(all: ModuleDef[], company: CompanyModules, code: string, lang: Lang): PlaceLink[] {
+  return enabledModules(all, company).flatMap((m) => (m.place ? [{ key: m.key, href: `${m.place.path}/${code}`, label: m.place.label[lang], sign: m.place.sign[lang] }] : []));
+}
+
 /** Var en åtgärd kom ifrån: modulens namn och adress, eller null för en åtgärd som lagts in för hand. */
 export function actionSource(all: ModuleDef[], company: CompanyModules, source: string, lang: Lang): { label: string; href: string | null } | null {
   if (source === "manual") return null;
@@ -106,7 +118,7 @@ export function registryProblems(all: ModuleDef[]): string[] {
     if (RESERVED_KEYS.has(m.key)) out.push(`${m.key}: nyckeln används av grunden.`);
     if (seen.has(m.key)) out.push(`${m.key}: nyckeln finns två gånger.`);
     seen.add(m.key);
-    for (const t of [m.name, m.short, m.menu.label, ...(m.search ? [m.search] : []), ...(m.links ?? []).map((l) => l.text)]) {
+    for (const t of [m.name, m.short, m.menu.label, ...(m.search ? [m.search] : []), ...(m.place ? [m.place.label, m.place.sign] : []), ...(m.links ?? []).map((l) => l.text)]) {
       if (!t.sv.trim() || !t.en.trim()) out.push(`${m.key}: en text saknas på svenska eller engelska.`);
     }
   }

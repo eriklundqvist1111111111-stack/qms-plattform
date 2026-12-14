@@ -47,10 +47,10 @@ export type ModuleAudit = {
 const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey"]);
 
 /** Ordningen fälten visas i. Övriga kommer sist. */
-const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
+const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "logoAt", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
 
 /** Det som redan står i meningen visas inte en gång till när något läggs till eller tas bort. */
-const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], Action: ["title"] };
+const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], Action: ["title"], Place: ["name"] };
 
 /** Förvalda värden visas inte när något läggs till. */
 const DEFAULTS: Record<string, unknown> = { priority: 2, source: "manual", active: true };
@@ -165,6 +165,14 @@ export function title(entry: AuditEntry, w: AuditWords): string {
       if (!o.doneAt && n.doneAt) return fmt(m.actionDone, { title: t });
       if (o.doneAt && !n.doneAt) return fmt(m.actionReopened, { title: t });
       return fmt(m.actionChanged, { title: t });
+    }
+    case "Place": {
+      const name = s(r.name);
+      if (op === "INSERT") return fmt(m.placeAdded, { name });
+      if (op === "DELETE") return fmt(m.placeRemoved, { name });
+      if (o.active === true && n.active === false) return fmt(m.placeOff, { name });
+      if (o.active === false && n.active === true) return fmt(m.placeOn, { name });
+      return fmt(m.placeChanged, { name });
     }
     default:
       return fmt(m.other, { op, table: entry.tableName });

@@ -36,7 +36,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | --- | --- | --- | --- | --- |
 | Dokument och rutiner | Gällande version, granskning, historik (docs/dokument.md) | Dokument, Årshjul | qms-app | 2a, klar |
 | Året | Skyddsrond, internrevision, ledningens genomgång med nästa datum och historik (docs/aret.md) | Årshjul | qms-app, forskola-app | 2b, klar |
-| Avvikelser och rapporter | QR-rapport, steg till klart, kundreklamation | Rapport, Åtgärd | forskola-app, avvikelse-app | 3 |
+| Avvikelser och rapporter | QR-rapport, steg till klart (docs/avvikelser.md), kundreklamation | Rapport, Åtgärd | forskola-app, avvikelse-app | 3a klar |
 | Kontroller och ronder | Checklistor i mobilen, protokoll | Kontroll, Åtgärd, Årshjul | forskola-app, kok-app | 4 |
 | Risker | Riskbedömning, hög risk kräver åtgärd | Frågelista, Åtgärd | forskola-app, avvikelse-app | 7 |
 | Arbetsmiljö | Policy, uppgiftsfördelning, årlig uppföljning | Dokument, Frågelista | forskola-app, kok-app | 7 |
@@ -94,6 +94,9 @@ Exemplen är från Dokument och rutiner. Året använder samma krokar utom `onEn
 | `search` (i `module.ts`) | Sökfältet i menyn, som leder till `/<nyckel>?q=` | *Sök dokument* |
 | `audit` | Meningen och fältens namn i ändringsloggen | *Registrerade version 4 av RUT-012* |
 | `demo` | Modulens exempel i demoföretaget | Sex dokument |
+
+En modul som har något att göra på en plats, utan inloggning, säger det med `place` i `module.ts`
+(docs/platser.md). Platsens QR-kod leder då dit.
 
 Det som behövs utan inloggning eller i skript (`onEnable` och `demo`) ligger i modulens `setup.ts`, som
 inte får importera något som bara fungerar på servern i en sida.

@@ -6,12 +6,14 @@ import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { logoUrl } from "@/core/logo";
 import { availableModules, enabledModules } from "@/core/modules";
 import { canReadLog, isAdmin, ROLES } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
 import { warnDaysFor } from "@/core/unit-store";
 import { ActiveToggle, CompanyForm, InviteForm, ReinviteButton, WarnDaysForm } from "./forms";
+import { LogoForm } from "./logo-form";
 import { ThemeForm } from "./theme-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,6 +32,9 @@ export default async function SettingsPage() {
       )
     : [];
   const warnDays = admin ? await warnDaysFor(user.unitId) : 0;
+  // Platser med QR-kod finns när någon påslagen modul har något att göra på en plats.
+  const usesPlaces = admin && enabledModules(MODULES, user).some((mod) => mod.place);
+  const placeCount = usesPlaces ? await withUnit(user.unitId, () => prisma.place.count({ where: { active: true } })) : 0;
   const available = availableModules(MODULES, user).length;
   const on = enabledModules(MODULES, user).length;
   const roles = ROLES.map((r) => ({ value: r, label: `${m.roles[r]} (${m.roleHelp[r]})` }));
@@ -68,6 +73,7 @@ export default async function SettingsPage() {
             <p className="max-w-[62ch] text-sm leading-5 text-muted">{s.lookLead}</p>
           </div>
           <ThemeForm s={s} lang={lang} current={user.theme} />
+          <LogoForm s={s} logo={logoUrl(user.logoAt)} company={user.companyName} />
         </section>
       )}
 
@@ -77,6 +83,13 @@ export default async function SettingsPage() {
             <h2 id="modules" className="h2">{s.modules}</h2>
             <p className="text-muted">{available ? fmt(s.modulesText, { n: on, total: available }) : s.modulesNone}</p>
             <Link href="/settings/modules" className="btn-secondary mt-auto">{s.openModules}</Link>
+          </section>
+        )}
+        {usesPlaces && (
+          <section aria-labelledby="places" className="card flex flex-col items-start gap-3 p-6">
+            <h2 id="places" className="h2">{s.places}</h2>
+            <p className="text-muted">{placeCount ? fmt(s.placesText, { n: placeCount }) : s.placesNone}</p>
+            <Link href="/settings/places" className="btn-secondary mt-auto">{s.openPlaces}</Link>
           </section>
         )}
         {canReadLog(user.role) && (

@@ -5,6 +5,7 @@ import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { isOverdue } from "@/core/format";
 import { getT } from "@/core/i18n/server";
+import { logoUrl } from "@/core/logo";
 import { enabledModules, moduleMenu } from "@/core/modules";
 import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
@@ -35,6 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar
         appName={m.app.short}
         company={user.companyName}
+        logo={logoUrl(user.logoAt)}
         unit={user.unitName === user.companyName ? null : user.unitName}
         items={items}
         search={searchable ? { action: `/${searchable.key}`, label: searchable.search![lang] } : null}

@@ -1,0 +1,178 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Chip } from "@/components/app/chip";
+import { Hero } from "@/components/app/hero";
+import { prisma } from "@/core/db";
+import { dayKey, formatStamp } from "@/core/format";
+import { fmt } from "@/core/i18n";
+import { getT } from "@/core/i18n/server";
+import { canWrite, isAdmin } from "@/core/roles";
+import { withUnit } from "@/core/scope";
+import { requireModule } from "@/modules/guard";
+import { messages } from "@/modules/reports/messages";
+import { excerpt, statusLabel, statusTone, stepsFrom, type Status } from "@/modules/reports/rules";
+import { ActionForm, CloseForm, DeleteForm, FixForm, ReopenButton, TakeForm } from "../forms";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: messages[(await getT()).lang].title };
+}
+
+/** Ett ärende: rapporten med bilder, läget, nästa steg och åtgärderna i handlingsplanen. */
+export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireModule("reports");
+  const m = messages[user.lang];
+  const { id } = await params;
+  const data = await withUnit(user.unitId, async () => {
+    const report = await prisma.report.findFirst({
+      where: { id },
+      include: { responsible: { select: { name: true } }, fixedBy: { select: { name: true } }, closedBy: { select: { name: true } }, photos: { select: { id: true }, orderBy: { createdAt: "asc" } } },
+    });
+    if (!report) return null;
+    return {
+      report,
+      actions: await prisma.action.findMany({ where: { source: "reports", sourceKey: id }, select: { id: true, title: true, doneAt: true, dueDate: true, responsible: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
+      people: await prisma.user.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    };
+  });
+  if (!data) notFound();
+  const { report, actions, people } = data;
+  const status = report.status as Status;
+  const steps = canWrite(user.role) ? stepsFrom(status) : [];
+  const facts: [string, string][] = [
+    [m.colPlace, report.placeName || m.noPlace],
+    [m.reportedBy, report.reporterName || m.unknownReporter],
+    [m.cameIn, formatStamp(report.createdAt)],
+    [m.howItCame, report.source === "qr" ? m.viaQr : m.viaApp],
+  ];
+
+  return (
+    <>
+      <Hero eyebrow={m.eyebrow} title={fmt(m.caseNo, { n: report.number })} summary={excerpt(report.text, 140)}>
+        <Link href="/reports" className="btn-on-fade">{m.back}</Link>
+      </Hero>
+
+      <div className="flex flex-wrap items-start gap-6">
+        <section aria-labelledby="rep-report-title" className="card flex min-w-0 flex-[999_1_420px] flex-col gap-4 p-6">
+          <h2 id="rep-report-title" className="h2">{m.theReport}</h2>
+          <p className="text-lg leading-7 break-words whitespace-pre-line">{report.text}</p>
+          {report.photos.length > 0 && (
+            <ul className="flex flex-wrap gap-3">
+              {report.photos.map((p, i) => (
+                <li key={p.id}>
+                  <a href={`/reports/photo/${p.id}`} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/reports/photo/${p.id}`} alt={fmt(m.photoAlt, { n: i + 1 })} loading="lazy" className="size-32 rounded-2xl border border-line object-cover sm:size-40" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+            {facts.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="min-w-0 font-medium break-words">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section aria-labelledby="rep-state-title" className="bg-soft-card flex min-w-0 flex-[1_1_280px] flex-col gap-3 rounded-2xl p-6">
+          <h2 id="rep-state-title" className="h2 text-brand-deep">{m.state}</h2>
+          <div><Chip tone={statusTone(status)}>{statusLabel(status, m)}</Chip></div>
+          <p className="text-sm"><span className="text-muted">{m.responsible}:</span> <b className="font-semibold">{report.responsible?.name ?? m.noResponsible}</b></p>
+          {report.fixedAt && <p className="text-sm text-muted">{fmt(m.fixedBy, { name: report.fixedBy?.name ?? m.someone, date: dayKey(report.fixedAt) })}</p>}
+          {report.closedAt && <p className="text-sm text-muted">{fmt(m.closedBy, { name: report.closedBy?.name ?? m.someone, date: dayKey(report.closedAt) })}</p>}
+        </section>
+      </div>
+
+      {(report.cause || report.fix || report.verifyNote) && (
+        <section aria-labelledby="rep-done-title" className="card flex flex-col gap-3 p-6">
+          <h2 id="rep-done-title" className="h2">{m.fixTitle}</h2>
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">
+            {([[m.cause, report.cause], [m.fix, report.fix], [m.verifyNote, report.verifyNote]] as const).filter(([, v]) => v).map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="min-w-0 break-words whitespace-pre-line">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {steps.includes("take") && status === "NEW" && (
+        <section aria-labelledby="rep-take-title" className="no-print card flex flex-col gap-3 p-6">
+          <h2 id="rep-take-title" className="h2">{m.takeTitle}</h2>
+          <p className="text-sm text-muted">{m.takeHelp}</p>
+          <TakeForm m={m} id={report.id} people={people} me={user.id} current={null} />
+        </section>
+      )}
+
+      {steps.includes("fix") && (
+        <section aria-labelledby="rep-fix-title" className="no-print card flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="rep-fix-title" className="h2">{m.markFixed}</h2>
+            <p className="text-sm text-muted">{m.fixHelp}</p>
+          </div>
+          <FixForm m={m} id={report.id} cause={report.cause} fix={report.fix} />
+          <details className="border-t border-line pt-1">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.changeResponsible}</summary>
+            <TakeForm m={m} id={report.id} people={people} me={user.id} current={report.responsibleId} />
+          </details>
+        </section>
+      )}
+
+      {steps.includes("close") && (
+        <section aria-labelledby="rep-close-title" className="no-print card flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="rep-close-title" className="h2">{m.verifyTitle}</h2>
+            <p className="text-sm text-muted">{m.verifyHelp}</p>
+          </div>
+          <CloseForm m={m} id={report.id} />
+        </section>
+      )}
+
+      <section aria-labelledby="rep-actions-title" className="card flex flex-col gap-3 p-6">
+        <div className="flex flex-col gap-1">
+          <h2 id="rep-actions-title" className="h2">{m.actionsTitle}</h2>
+          <p className="text-sm text-muted">{m.actionsHelp}</p>
+        </div>
+        {actions.length === 0 ? (
+          <p className="text-sm text-muted">{m.actionsNone}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line">
+            {actions.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <Link href={`/plan#a-${a.id}`} className="min-w-0 flex-1 basis-56 font-semibold break-words hover:underline">{a.title}</Link>
+                <span className="text-sm text-muted">{a.responsible?.name ?? m.noResponsible}{a.dueDate ? ` · ${dayKey(a.dueDate)}` : ""}</span>
+                <Chip tone={a.doneAt ? "ok" : "brand"}>{a.doneAt ? m.actionDone : m.actionOpen}</Chip>
+              </li>
+            ))}
+          </ul>
+        )}
+        {canWrite(user.role) && (
+          <details className="no-print rounded-2xl bg-surface-2 px-4">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {m.actionAdd}</summary>
+            <ActionForm m={m} id={report.id} people={people} />
+          </details>
+        )}
+      </section>
+
+      {steps.includes("reopen") && (
+        <section className="no-print card p-6">
+          <ReopenButton m={m} id={report.id} />
+        </section>
+      )}
+
+      {isAdmin(user.role) && (
+        <section className="no-print card p-6">
+          <details>
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-danger">{m.remove}</summary>
+            <DeleteForm m={m} id={report.id} />
+          </details>
+        </section>
+      )}
+    </>
+  );
+}

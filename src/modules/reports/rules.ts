@@ -1,0 +1,73 @@
+/**
+ * Ärendenas regler, som rena funktioner: stegen, vad som krävs för varje steg, och det som skickas in.
+ * Hämtat från förskoleappen och avvikelse-appen.
+ */
+import { z } from "zod";
+import type { ReportMessages } from "./messages";
+
+export const STATUSES = ["NEW", "ONGOING", "VERIFY", "DONE"] as const;
+export type Status = (typeof STATUSES)[number];
+
+export const MAX_PHOTOS = 3;
+/** En bild är redan förminskad i mobilen (längsta sidan 1200 punkter), så gränsen nås sällan. */
+export const PHOTO_MAX_BYTES = 1_500_000;
+export const PHOTO_MAX_SIDE = 1200;
+/** Fler rapporter än så via QR på tio minuter stoppas, så att koden inte kan användas för att fylla listan. */
+export const MAX_QR_REPORTS_PER_10_MIN = 20;
+
+export function statusLabel(status: Status, m: ReportMessages): string {
+  return { NEW: m.statusNew, ONGOING: m.statusOngoing, VERIFY: m.statusVerify, DONE: m.statusDone }[status];
+}
+
+/** Färgen på läget. Nytt ska synas, klart ska vara lugnt. Ordet bär alltid betydelsen. */
+export function statusTone(status: Status): "warn" | "brand" | "info" | "ok" {
+  return ({ NEW: "warn", ONGOING: "brand", VERIFY: "info", DONE: "ok" } as const)[status];
+}
+
+/** Stegen som går att ta från ett läge. */
+export type Step = "take" | "fix" | "close" | "reopen";
+export function stepsFrom(status: Status): Step[] {
+  if (status === "NEW") return ["take"];
+  if (status === "ONGOING") return ["fix", "take"];
+  if (status === "VERIFY") return ["close", "reopen"];
+  return ["reopen"];
+}
+
+/** En kort rad av texten, för listor. */
+export function excerpt(text: string, max = 90): string {
+  const one = text.replace(/\s+/g, " ").trim();
+  return one.length <= max ? one : `${one.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Det som skickas in när något rapporteras. Felen är nycklar till modulens texter. */
+export const reportSchema = z.object({
+  text: z.string().trim().min(3, "errText").max(2000, "errText"),
+  reporterName: z.string().trim().max(100).default(""),
+  placeId: z.string().max(40).default(""),
+  // Id som mobilen sätter, så att en omsändning inte blir två ärenden.
+  clientId: z.string().regex(/^[0-9a-f-]{36}$/).optional(),
+});
+
+export const takeSchema = z.object({ responsibleId: z.string().min(1, "errResponsible").max(40, "errResponsible") });
+
+/** Grundorsak och åtgärd krävs först här, när ärendet lämnas till kontroll. */
+export const fixSchema = z.object({
+  cause: z.string().trim().min(1, "errCause").max(2000, "errCause"),
+  fix: z.string().trim().min(1, "errFix").max(2000, "errFix"),
+});
+
+export const closeSchema = z.object({ verifyNote: z.string().trim().max(2000).default("") });
+
+export const actionSchema = z.object({
+  title: z.string().trim().min(1, "errActionTitle").max(200, "errActionTitle"),
+  responsibleId: z.string().max(40).default(""),
+  dueDate: z.string().trim().max(10).default(""),
+});
+
+type ErrorKey = Extract<keyof ReportMessages, `err${string}`>;
+
+/** Första felet som text. */
+export function firstError(e: z.ZodError, m: ReportMessages): string {
+  const key = e.issues[0]?.message as ErrorKey | undefined;
+  return (key && m[key]) || m.errText;
+}

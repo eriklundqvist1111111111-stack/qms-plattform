@@ -58,10 +58,11 @@ eget företag och egen enhet.
 
 `/overview`: **Gör det här först**, högst tre saker.
 
-1. Det modulerna vill ha överst (kroken `todo`, docs/moduler.md), t.ex. försenade granskningar av dokument
-   och försenade aktiviteter i Året, i modulernas ordning.
+1. Det som brådskar hos modulerna (kroken `todo`, docs/moduler.md), t.ex. försenade granskningar av
+   dokument och försenade aktiviteter i Året, i modulernas ordning.
 2. Försenade åtgärder, märkta *Brådskar*. Flera försenade samlas på en rad.
-3. Resten efter vikt och sedan datum.
+3. Det modulerna vill visa utan att det brådskar, t.ex. nya avvikelser.
+4. Resten efter vikt och sedan datum.
 
 Under det **Snart**: det som ska vara klart inom varningstiden och inte redan står överst. Sist kommer
 modulernas egna delar (kroken `section`), t.ex. *Kommande granskningar* och *Året*.
@@ -93,14 +94,14 @@ test kontrollerar att platshållarna (`{name}`) är desamma. En modul har sina t
 
 Designsystemet Skyld app workshop: en glasmeny till vänster (överst på smal skärm), ett rubrikfält med
 toning överst på varje sida, och statusfärger som alltid står med ett ord. Varje företag kan ha sina egna
-färger och sitt eget typsnitt med samma layout: docs/utseende.md. Kundens logotyp kommer i steg 2d.
+färger, sitt eget typsnitt och sin egen logotyp i menyn, med samma layout: docs/utseende.md.
 Menyn har ett sökfält när en påslagen modul har något att söka i.
 
 ## Demon
 
 Demoföretaget *Lindqvist Mekaniska* är påhittat och återställs vid varje bygge (`prisma/seed.ts`). Det
 har en enhet, fyra personer (en per roll), åtta åtgärder och alla moduler påslagna, med modulernas egna
-exempel (`src/modules/demo.ts`): sex dokument och fem aktiviteter i Året. Demon är
+exempel (`src/modules/demo.ts`): tre platser, fem ärenden, sex dokument och fem aktiviteter i Året. Demon är
 inte öppen för alla: den öppnas med en personlig länk som loggar in som Anna Ek (ansvarig), och med
 `?role=staff`, `safety` eller `reader` efter länken som en annan roll (docs/demo.md). I demon går det
 inte att bjuda in någon.

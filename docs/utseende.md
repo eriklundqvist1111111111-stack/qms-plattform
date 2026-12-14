@@ -106,7 +106,25 @@ att ändra i efterhand, under *Inställningar › Utseende*.
 
 ## Inte än
 
-- Sökfältet i menyn från designens skiss. Det kommer med Dokument och rutiner (steg 2), när det finns
-  något att söka i.
-- Kundens logotyp (steg 2). Märket i menyn är appens första bokstav.
 - Olika utseende per enhet. Utseendet gäller hela företaget.
+
+## Logotypen
+
+Den ansvariga laddar upp företagets logotyp under *Inställningar → Utseende*. Den visas i menyn i
+stället för märket, för alla i företaget. En kvadratisk bild eller symbol blir bäst, eftersom platsen
+är 48 gånger 48 punkter.
+
+- **PNG, JPG eller WebP.** SVG tas inte emot, eftersom en SVG kan innehålla skript. Vad filen är läses
+  ur dess första byte, inte ur namnet (`src/core/logo.ts`).
+- **Bilden förminskas i webbläsaren** så att den längsta sidan blir högst 512 punkter, och får sedan
+  vara högst 300 kB. En bild från en kamera eller en tryckfil går därför bra att välja.
+- **Den ligger i databasen** (`CompanyLogo`), inte i någon fillagring. Den är liten, och då behövs
+  ingen tjänst till.
+- **Bara inloggade i företaget ser den** (`/logo`). Företaget kommer från inloggningen, aldrig från
+  adressen.
+- **Ändringsloggen** visar att logotypen byttes och när, men inte själva bilden: den ligger i en egen
+  tabell som inte loggas, och tidpunkten står på företaget (`Company.logoAt`).
+
+Inte med än: logotypen på sidor utan inloggning (inbjudan, och senare QR-sidorna) och i utskrifter.
+Tester: `src/core/__tests__/logo.test.ts` och `e2e/logo.spec.ts`.
+

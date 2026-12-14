@@ -2,6 +2,42 @@
 
 Nyaste överst.
 
+## December 2026 – avvikelser och platser
+
+- **Uppladdning av dokument väntar.** Registret fungerar utan filer, och de flesta kunder väntas behålla
+  dem själva. Steg 3 går före.
+- **Platserna hör till grunden,** inte till avvikelsemodulen. Kontroller (steg 4) och loggar (steg 10)
+  ska använda samma skyltar, och moduler får inte bero på varandra.
+- **QR-kodens adress är `/p/<kod>` och ändras aldrig.** Den leder till det de påslagna modulerna har på
+  platsen. En skylt som sitter uppe ska aldrig behöva bytas för att en modul slås på.
+- **Koden är slumpad och går inte att välja eller byta.** I avvikelse-appen skrivs koden för hand och
+  går att gissa. Här ska ingen kunna rapportera till en plats utan att ha sett skylten.
+- **En plats stängs av, den tas inte bort.** Ärendena som hör till den ska inte tappa sin plats.
+- **Stegen är ny, pågår, väntar på kontroll och klar.** Grundorsak och åtgärd krävs när ärendet lämnas
+  till kontroll, inte när det rapporteras: den som rapporterar ska bara behöva en mening.
+- **Nya ärenden brådskar inte på översikten.** De visas, men något som är försenat går före. Annars
+  trängs handlingsplanens försenade åtgärder undan så fort flera moduler är på.
+- **Löpnumret är nästa lediga i enheten,** räknat när ärendet sparas. Ett räkneverk på enheten hade
+  gett en rad i ändringsloggen för varje rapport.
+- **Bilderna ligger i databasen tills vidare,** förminskade i mobilen, som i de andra apparna. De flyttas
+  om de växer. De loggas inte i ändringsloggen.
+- **Ärendets åtgärder i handlingsplanen följer med om ärendet tas bort.** De går inte att ta bort från
+  handlingsplanen, och ska inte bli kvar utan sitt ärende.
+- **Steg 3 byggs i två delar.** Kön utan täckning, kundreklamation, engångslänken och kravet på en
+  annan person vid stängning kommer i 3b.
+- **Engelskt namn: *Deviations*.** På svenska *Avvikelser*.
+
+## December 2026 – logotypen
+
+- **Logotypen ligger i databasen,** inte i en fillagring. Den är liten (förminskas till högst 512
+  punkter), och då behövs ingen tjänst till. Det säger inget om var kundernas dokument ska ligga om
+  uppladdning slås på: det är större filer och ett annat beslut.
+- **Ingen SVG.** En SVG kan innehålla skript. PNG, JPG och WebP räcker.
+- **Bilden loggas inte, men bytet gör det.** Annars hade varje byte lagt hela bilden i ändringsloggen,
+  som aldrig går att rensa.
+- **Logotypen visas i menyn, i märkets ruta.** Appens namn står kvar bredvid. En bred ordbild blir
+  liten där, så rådet till kunden är en kvadratisk symbol.
+
 ## December 2026 – Excel
 
 - **Förhandsvisning före inläsning.** Kunden ser vad som kommer in och vad som är fel innan något

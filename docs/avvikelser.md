@@ -1,0 +1,91 @@
+# Avvikelser och rapporter
+
+Modulen `reports` (steg 3a i planen). Hämtad från förskoleappen (QR-sidan, bilderna) och avvikelse-appen
+(stegen), och byggd om för platserna, modulerna, språken och utseendet här. Koden:
+`src/modules/reports`, `src/app/(app)/(reports)/reports`, `src/app/r/[code]` och `src/app/api/report`.
+
+## Rapportera
+
+**Via QR-kod** (`/r/<kod>`, docs/platser.md), utan inloggning:
+
+- En mening om vad som har hänt (minst tre tecken). Det är det enda som krävs.
+- Upp till tre bilder. På mobilen öppnas kameran. Bilden förminskas i mobilen (längsta sidan 1200
+  punkter, JPEG) innan den skickas, så att det går fort även med dålig täckning.
+- Namn, om man vill. Det finns kvar i mobilen till nästa gång.
+- Efteråt visas ärendets nummer.
+
+**I appen** (`/reports/new`), för den som är inloggad och får skriva: samma sak, med plats att välja.
+
+## Ärendet går i steg
+
+| Läge | Vad som händer | Vad som krävs |
+| --- | --- | --- |
+| **Ny** | Ingen har tagit hand om det. Syns på översikten och som siffra i menyn. | |
+| **Pågår** | Någon ansvarar. | En ansvarig |
+| **Väntar på kontroll** | Det är åtgärdat. | Varför det hände (grundorsaken) och vad som gjordes |
+| **Klar** | Någon har kontrollerat att åtgärden fungerade. | Kontrollen får vara en rad, eller tom |
+
+**Få fält när något rapporteras; grundorsak och kontroll krävs först när ärendet stängs.** Ett klart
+ärende går att öppna igen, och det som skrevs står kvar.
+
+Varje steg tas bara från rätt läge. Har någon annan hunnit före ändras inget, och den som tryckte får
+veta det.
+
+## Åtgärder i handlingsplanen
+
+Från ärendet läggs åtgärder i den vanliga handlingsplanen, med ansvarig och datum. De står där med
+*Avvikelser och rapporter* som källa och *Från ärende 12*, och på ärendet syns om de är klara. Tas
+ärendet bort följer dess åtgärder med.
+
+## På översikten och i menyn
+
+- **Gör det här först:** nya ärenden att ta hand om. De räknas inte som brådskande, så något försenat
+  går före (docs/grunden.md).
+- **Öppna avvikelser:** de fem som väntar mest, de nya först.
+- **Siffran vid *Avvikelser* i menyn:** antalet nya.
+
+## Vem får göra vad
+
+| | Ansvarig | Personal, skyddsombud | Läsare | Utan inloggning |
+| --- | --- | --- | --- | --- |
+| Rapportera via QR-kod | ja | ja | ja | ja |
+| Se ärenden och bilder | ja | ja | ja | nej |
+| Rapportera i appen, ta stegen, lägga åtgärder | ja | ja | nej | nej |
+| Ta bort ett ärende, sköta platserna | ja | nej | nej | nej |
+
+## Skydd
+
+- **Enheten kommer från platsens kod**, aldrig från det mobilen skickar.
+- **Högst 20 rapporter via QR på tio minuter per enhet.** Sedan får den som skickar be vänta en stund.
+- **Ett dolt fält** sorterar bort robotar: de får ett vanligt svar, men inget sparas.
+- **Samma rapport två gånger blir ett ärende.** Mobilen sätter ett id på rapporten, och servern känner
+  igen det.
+- **Bilder:** högst tre, högst 1,5 MB var, och bara PNG, JPEG och WebP. Vad filen är läses ur dess första
+  byte. De visas bara för inloggade på enheten.
+- **Ändringsloggen** visar varje steg i ord, och en rapport via QR står i den som rapporterades namn
+  (*Kim (via QR-kod)*). Bilderna loggas inte.
+
+## Personuppgifter
+
+Namnet på den som rapporterar är frivilligt. Texten och bilderna kan innehålla vad som helst, så
+branschpaketet ska senare kunna påminna om vad som inte får skrivas (t.ex. barns namn i förskolan).
+
+## Demon
+
+Tre platser (Verkstaden, Lagret, Kontoret) och fem ärenden: två nya, ett som pågår, ett som väntar på
+kontroll och ett klart.
+
+## Inte med än (steg 3b)
+
+- **Kön i mobilen** när det saknas täckning: rapporten sparas och skickas när nätet är tillbaka.
+- **Kundreklamation** som egen ingång, med kund och ordernummer.
+- **Engångslänk** till den som åtgärdar, t.ex. en hantverkare utan inloggning.
+- Att företaget kan kräva att **en annan person** än den som åtgärdade stänger ärendet.
+- Allvarlighet eller risk på ärendet (kommer med riskerna i steg 7), och e-post när något kommer in
+  (steg 5).
+
+## Tester
+
+`src/modules/reports/__tests__/rules.test.ts` (stegen, indata, ändringsloggens meningar),
+`src/core/__tests__/reports.db.test.ts` (löpnummer, dubbletter, bilder, spärren och gränsen) och
+`e2e/reports.spec.ts` (hela vägen från QR-koden till ett stängt ärende, rollerna och platserna).
