@@ -2,6 +2,25 @@
 
 Nyaste överst.
 
+## December 2026 – resten av steg 3
+
+- **Kön utan täckning är förskoleappens,** med samma regler: rapporten räknas som inte skickad när den
+  inte kom fram, kön ligger i IndexedDB (som rymmer bilder), och mobilens id på rapporten gör att en
+  omsändning aldrig blir två ärenden.
+- **En kundreklamation läggs in i appen,** av någon som är inloggad. Kunden ringer eller mejlar, och
+  ska inte behöva skanna något. En länk till kunden kan komma senare.
+- **Kundreklamationen är en sort av ärende,** inte en egen modul. Den går i samma steg och syns i samma
+  lista.
+- **Engångslänken fungerar en gång och bara medan ärendet är öppet,** i 14 dagar. Den som åtgärdar
+  behöver inte skriva grundorsaken: den krävs i stället när någon på företaget stänger ärendet.
+- **Länkens nyckel finns aldrig i ändringsloggen,** inte heller som hash. Loggen visar bara att ärendet
+  har en länk.
+- **Att en annan person ska stänga är ett val per enhet, avstängt från början.** I ett företag med två
+  eller tre personer går det ofta inte att följa.
+- **Ärendets nummer kommer från ett räkneverk per enhet och återanvänds aldrig.** Först var numret
+  nästa lediga, men då fick ett nytt ärende samma nummer som ett som just tagits bort, och i
+  ändringsloggen såg de ut som samma ärende. Räkneverket ligger i en egen tabell som inte loggas.
+
 ## December 2026 – avvikelser och platser
 
 - **Uppladdning av dokument väntar.** Registret fungerar utan filer, och de flesta kunder väntas behålla

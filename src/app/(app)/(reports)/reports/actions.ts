@@ -11,7 +11,10 @@ import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
 import { messages } from "@/modules/reports/messages";
 import { createReport, readPhotos, withRetry } from "@/modules/reports/report-write";
-import { actionSchema, closeSchema, firstError, fixSchema, reportSchema, takeSchema, type Status } from "@/modules/reports/rules";
+import { baseUrl } from "@/core/base-url";
+import { createFixLink, removeFixLink } from "@/modules/reports/fix-link";
+import { actionSchema, closeSchema, complaintSchema, firstError, fixSchema, reportSchema, takeSchema, type Status } from "@/modules/reports/rules";
+import { reportSettings } from "@/modules/reports/store";
 
 export type FormState = { error: string | null; done?: number };
 
@@ -31,15 +34,19 @@ function changed() {
   revalidatePath("/", "layout");
 }
 
-/** Ett ärende som läggs in i appen, av någon som är inloggad. */
+/** Ett ärende som läggs in i appen, av någon som är inloggad: en avvikelse eller en kundreklamation. */
 export async function createInApp(_prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer();
   const parsed = reportSchema.safeParse({ text: form.get("text"), placeId: form.get("placeId") ?? "" });
   if (!parsed.success) return { error: firstError(parsed.error, m) };
+  const isComplaint = form.get("kind") === "complaint";
+  const complaint = isComplaint ? complaintSchema.safeParse({ customer: form.get("customer"), orderNo: form.get("orderNo") ?? "" }) : null;
+  if (complaint && !complaint.success) return { error: firstError(complaint.error, m) };
+  const extra = complaint?.success ? { kind: "complaint" as const, ...complaint.data } : {};
   const photos = await readPhotos(form.getAll("photo"));
   if (typeof photos === "string") return { error: m[photos] };
   const place = parsed.data.placeId ? await withUnit(user.unitId, () => prisma.place.findFirst({ where: { id: parsed.data.placeId }, select: { id: true, name: true } })) : null;
-  const report = await withRetry(() => asUser(user, (db) => createReport(db, { text: parsed.data.text, reporterName: user.name, source: "app", place, photos })));
+  const report = await withRetry(() => asUser(user, (db) => createReport(db, { text: parsed.data.text, reporterName: user.name, source: "app", place, photos, ...extra })));
   changed();
   redirect(`/reports/${report.id}`);
 }
@@ -80,11 +87,52 @@ export async function fixReport(id: string, _prev: FormState, form: FormData): P
   return step(id, ["NEW", "ONGOING"], async () => ({ status: "VERIFY", cause: parsed.data.cause, fix: parsed.data.fix, fixedById: user.id, fixedAt: new Date() }));
 }
 
-/** Kontrollerat: ärendet stängs. */
+/**
+ * Kontrollerat: ärendet stängs. Grundorsaken krävs senast nu (den kan saknas när någon åtgärdade via en
+ * länk). Har företaget valt det ska en annan person än den som åtgärdade stänga.
+ */
 export async function closeReport(id: string, _prev: FormState, form: FormData): Promise<FormState> {
-  const { user } = await writer();
+  const { user, m } = await writer();
   const parsed = closeSchema.safeParse(formObject(form));
-  return step(id, ["VERIFY"], async () => ({ status: "DONE", verifyNote: parsed.success ? parsed.data.verifyNote : "", closedById: user.id, closedAt: new Date() }));
+  if (!parsed.success) return { error: m.errCause };
+  const { report, settings } = await withUnit(user.unitId, async () => ({
+    report: await prisma.report.findFirst({ where: { id }, select: { cause: true, fixedById: true } }),
+    settings: await reportSettings(),
+  }));
+  if (!report) return { error: m.errNotFound };
+  if (settings.verifyByOther && report.fixedById === user.id) return { error: m.errSamePerson };
+  if (!report.cause && !parsed.data.cause) return { error: m.errCause };
+  return step(id, ["VERIFY"], async () => ({ status: "DONE", verifyNote: parsed.data.verifyNote, ...(parsed.data.cause ? { cause: parsed.data.cause } : {}), closedById: user.id, closedAt: new Date() }));
+}
+
+export type LinkState = { error?: string; link?: string };
+
+/** En engångslänk till den som åtgärdar, t.ex. en hantverkare utan inloggning. Länken visas bara nu. */
+export async function makeFixLink(id: string, _prev: LinkState): Promise<LinkState> {
+  const { user, m } = await writer();
+  const token = await asUser(user, (db) => createFixLink(db, id));
+  if (!token) return { error: m.errStep };
+  changed();
+  return { link: `${await baseUrl()}/fix/${token}` };
+}
+
+export async function dropFixLink(id: string): Promise<void> {
+  const { user } = await writer();
+  await asUser(user, (db) => removeFixLink(db, id));
+  changed();
+}
+
+/** Enhetens inställningar för avvikelser. Bara den ansvariga. */
+export async function saveSettings(_prev: FormState, form: FormData): Promise<FormState> {
+  const { user } = await writer({ admin: true });
+  const verifyByOther = form.get("verifyByOther") === "1";
+  await asUser(user, async (db) => {
+    const row = await db.reportSettings.findFirst({ select: { id: true } });
+    if (row) await db.reportSettings.update({ where: { id: row.id }, data: { verifyByOther } });
+    else await db.reportSettings.create({ data: { verifyByOther } });
+  });
+  changed();
+  return { error: null, done: Date.now() };
 }
 
 /** Öppna igen: tillbaka till Pågår. Det som skrevs om orsak och åtgärd står kvar och går att ändra. */

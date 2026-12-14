@@ -4,24 +4,43 @@ import { useEffect, useState } from "react";
 import { PhotoPicker } from "@/components/app/photo-picker";
 import { fmt } from "@/core/i18n";
 import type { ReportMessages } from "@/modules/reports/messages";
+import { enqueue, flush, queued, send } from "@/modules/reports/offline-queue";
 import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
 
 const NAME_KEY = "qms-reporter-name";
 
-/** Rapporten via QR-kod: en mening, bilder om man vill, och skicka. Inget konto och ingen inloggning. */
+/**
+ * Rapporten via QR-kod: en mening, bilder om man vill, och skicka. Inget konto och ingen inloggning.
+ * Saknas täckning sparas rapporten i mobilen och skickas när nätet är tillbaka.
+ */
 export function ReportForm({ m, code }: { m: ReportMessages; code: string }) {
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [photos, setPhotos] = useState<Blob[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<number | null>(null);
+  // Vad som hände med det senaste: skickat (med nummer) eller sparat i mobilen.
+  const [sent, setSent] = useState<{ number: number } | "saved" | null>(null);
+  const [waiting, setWaiting] = useState(0);
   // Ett id per rapport: skickas samma rapport två gånger blir det ändå bara ett ärende.
   const [clientId, setClientId] = useState("");
+
+  // Skicka det som ligger i kön när sidan öppnas, när nätet kommer tillbaka och var 30:e sekund.
   useEffect(() => {
     setClientId(crypto.randomUUID());
     // Namnet finns kvar till nästa gång, i den här mobilen.
     setName(localStorage.getItem(NAME_KEY) ?? "");
+    const tryFlush = async () => {
+      await flush().catch(() => 0);
+      setWaiting((await queued().catch(() => [])).length);
+    };
+    void tryFlush();
+    window.addEventListener("online", tryFlush);
+    const timer = setInterval(tryFlush, 30_000);
+    return () => {
+      window.removeEventListener("online", tryFlush);
+      clearInterval(timer);
+    };
   }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -29,33 +48,39 @@ export function ReportForm({ m, code }: { m: ReportMessages; code: string }) {
     if (text.trim().length < 3) return setError(m.errText);
     setError(null);
     setSending(true);
-    const form = new FormData();
-    form.set("code", code);
-    form.set("text", text);
-    form.set("reporterName", name);
-    form.set("clientId", clientId);
-    form.set("website", String(new FormData(e.currentTarget).get("website") ?? ""));
-    photos.forEach((p, i) => form.append("photo", p, `bild-${i + 1}.jpg`));
-    try {
-      const res = await fetch("/api/report", { method: "POST", body: form });
-      const body = (await res.json().catch(() => ({}))) as { number?: number; error?: string };
-      if (!res.ok) return setError(body.error ?? m.errSend);
-      localStorage.setItem(NAME_KEY, name.trim());
-      setSent(body.number ?? 0);
-    } catch {
-      setError(m.errSend);
-    } finally {
-      setSending(false);
-    }
+    const report = { clientId, code, fields: { text, reporterName: name, website: String(new FormData(e.currentTarget).get("website") ?? "") }, photos };
+    const result = await send(report);
+    if (result.ok) {
+      setSent({ number: result.number });
+    } else if (result.offline) {
+      // Går det inte att spara i mobilen heller (t.ex. privat läge) får personen försöka igen.
+      const saved = await enqueue({ ...report, queuedAt: Date.now() }).then(() => true, () => false);
+      if (saved) {
+        setSent("saved");
+        setWaiting((await queued().catch(() => [])).length);
+      } else setError(m.errSend);
+    } else setError(result.error ?? m.errSend);
+    if (result.ok || result.offline) localStorage.setItem(NAME_KEY, name.trim());
+    setSending(false);
   }
+
+  const waitingLine = waiting > 0 && <p role="note" className="rounded-2xl bg-info-bg px-4 py-3 text-sm font-semibold text-info">{waiting === 1 ? m.waitingOne : fmt(m.waitingMany, { n: waiting })}</p>;
 
   if (sent !== null) {
     return (
       <div className="flex flex-col gap-4">
-        <div role="status" className="flex flex-col gap-1 rounded-2xl bg-ok-bg p-5 text-ok">
-          <p className="text-xl font-semibold">{m.thanks}</p>
-          {sent > 0 && <p>{fmt(m.thanksNo, { n: sent })}</p>}
-        </div>
+        {sent === "saved" ? (
+          <div role="status" className="flex flex-col gap-1 rounded-2xl bg-info-bg p-5 text-info">
+            <p className="text-xl font-semibold">{m.savedOffline}</p>
+            <p>{m.savedOfflineHelp}</p>
+          </div>
+        ) : (
+          <div role="status" className="flex flex-col gap-1 rounded-2xl bg-ok-bg p-5 text-ok">
+            <p className="text-xl font-semibold">{m.thanks}</p>
+            {sent.number > 0 && <p>{fmt(m.thanksNo, { n: sent.number })}</p>}
+          </div>
+        )}
+        {sent !== "saved" && waitingLine}
         <button
           type="button"
           className="btn-secondary"
@@ -74,6 +99,7 @@ export function ReportForm({ m, code }: { m: ReportMessages; code: string }) {
 
   return (
     <form onSubmit={submit} aria-busy={sending} noValidate className="flex flex-col gap-4">
+      {waitingLine}
       <div>
         <label htmlFor="rep-text" className="label">{m.text}</label>
         <textarea id="rep-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={4} autoFocus className="field" />

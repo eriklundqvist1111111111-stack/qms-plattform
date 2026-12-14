@@ -1,8 +1,9 @@
 # Avvikelser och rapporter
 
-Modulen `reports` (steg 3a i planen). Hämtad från förskoleappen (QR-sidan, bilderna) och avvikelse-appen
-(stegen), och byggd om för platserna, modulerna, språken och utseendet här. Koden:
-`src/modules/reports`, `src/app/(app)/(reports)/reports`, `src/app/r/[code]` och `src/app/api/report`.
+Modulen `reports` (steg 3 i planen). Hämtad från förskoleappen (QR-sidan, bilderna) och avvikelse-appen
+(stegen, engångslänken), och byggd om för platserna, modulerna, språken och utseendet här. Koden:
+`src/modules/reports`, `src/app/(app)/(reports)/reports`, `src/app/r/[code]`, `src/app/fix/[token]` och
+`src/app/api/report`.
 
 ## Rapportera
 
@@ -16,6 +17,21 @@ Modulen `reports` (steg 3a i planen). Hämtad från förskoleappen (QR-sidan, bi
 
 **I appen** (`/reports/new`), för den som är inloggad och får skriva: samma sak, med plats att välja.
 
+**Kundreklamation** (`/reports/new?kind=complaint`), i appen: med **kund** (krävs) och **ordernummer**.
+Den går sedan i samma steg som en avvikelse, och står i listan med kundens namn.
+
+### Utan täckning
+
+Går rapporten via QR-kod inte att skicka sparas den **i mobilen** och skickas av sig själv när nätet
+är tillbaka (`src/modules/reports/offline-queue.ts`, hämtad från förskoleappen).
+
+- Den som rapporterar får veta att rapporten är sparad, och formuläret visar hur många som väntar.
+- Kön skickas när sidan öppnas, när nätet kommer tillbaka och var 30:e sekund.
+- Rapporten räknas som inte skickad när den inte kom fram, vad mobilen än säger om nätet.
+- Den ligger i webbläsarens databas (IndexedDB), som rymmer bilder.
+- Mobilen sätter ett id på varje rapport, så att en omsändning aldrig blir två ärenden.
+- Det servern säger nej till (t.ex. en avstängd plats) tas bort ur kön.
+
 ## Ärendet går i steg
 
 | Läge | Vad som händer | Vad som krävs |
@@ -23,13 +39,38 @@ Modulen `reports` (steg 3a i planen). Hämtad från förskoleappen (QR-sidan, bi
 | **Ny** | Ingen har tagit hand om det. Syns på översikten och som siffra i menyn. | |
 | **Pågår** | Någon ansvarar. | En ansvarig |
 | **Väntar på kontroll** | Det är åtgärdat. | Varför det hände (grundorsaken) och vad som gjordes |
-| **Klar** | Någon har kontrollerat att åtgärden fungerade. | Kontrollen får vara en rad, eller tom |
+| **Klar** | Någon har kontrollerat att åtgärden fungerade. | Grundorsaken, om den saknas. Kontrollen får vara en rad, eller tom |
 
 **Få fält när något rapporteras; grundorsak och kontroll krävs först när ärendet stängs.** Ett klart
 ärende går att öppna igen, och det som skrevs står kvar.
 
 Varje steg tas bara från rätt läge. Har någon annan hunnit före ändras inget, och den som tryckte får
 veta det.
+
+**Ärendets nummer** är löpande per enhet och återanvänds aldrig, inte ens om ärendet tas bort.
+
+## Länk till den som åtgärdar
+
+För den som ska åtgärda men inte har någon inloggning, t.ex. en hantverkare. På ett ärende som är nytt
+eller pågår skapas en **engångslänk** (`/fix/<nyckel>`). Den visas en gång, och skickas av den som
+skapade den.
+
+- Sidan visar ärendets text, plats och bilder, och inget annat.
+- Personen skriver **vad som gjordes** och **sitt namn**. Varför det hände är frivilligt.
+- Ärendet går till *Väntar på kontroll*, och länken är förbrukad. Saknas grundorsaken krävs den när
+  ärendet stängs.
+- Länken gäller i **14 dagar**, bara medan ärendet är öppet, och en ny länk gör den gamla ogiltig. Den
+  går också att ta bort.
+- Bara en hash av nyckeln sparas. Ändringsloggen visar att en länk skapades och vem som åtgärdade
+  (*Rör-Olle (via länk)*), aldrig nyckeln.
+
+## En annan person ska stänga
+
+Under *Inställningar* på avvikelsesidan (`/reports/settings`, bara den ansvariga) kan företaget kräva
+att **en annan person än den som åtgärdade** kontrollerar och stänger ärendet. Det är ett vanligt krav
+inför en certifiering, men svårt i ett litet företag, så det är avstängt från början. Den som åtgärdade
+ser då en rad om att någon annan ska stänga. Åtgärdade någon via en länk får vem som helst som får
+skriva stänga.
 
 ## Åtgärder i handlingsplanen
 
@@ -49,9 +90,10 @@ Från ärendet läggs åtgärder i den vanliga handlingsplanen, med ansvarig och
 | | Ansvarig | Personal, skyddsombud | Läsare | Utan inloggning |
 | --- | --- | --- | --- | --- |
 | Rapportera via QR-kod | ja | ja | ja | ja |
+| Åtgärda via en engångslänk | ja | ja | ja | ja, med länken |
 | Se ärenden och bilder | ja | ja | ja | nej |
-| Rapportera i appen, ta stegen, lägga åtgärder | ja | ja | nej | nej |
-| Ta bort ett ärende, sköta platserna | ja | nej | nej | nej |
+| Rapportera i appen, ta stegen, lägga åtgärder, skapa länk | ja | ja | nej | nej |
+| Ta bort ett ärende, sköta platserna och inställningarna | ja | nej | nej | nej |
 
 ## Skydd
 
@@ -72,20 +114,20 @@ branschpaketet ska senare kunna påminna om vad som inte får skrivas (t.ex. bar
 
 ## Demon
 
-Tre platser (Verkstaden, Lagret, Kontoret) och fem ärenden: två nya, ett som pågår, ett som väntar på
-kontroll och ett klart.
+Tre platser (Verkstaden, Lagret, Kontoret) och sex ärenden: två nya, två som pågår (det ena en
+kundreklamation), ett som väntar på kontroll och ett klart.
 
-## Inte med än (steg 3b)
+## Inte med än
 
-- **Kön i mobilen** när det saknas täckning: rapporten sparas och skickas när nätet är tillbaka.
-- **Kundreklamation** som egen ingång, med kund och ordernummer.
-- **Engångslänk** till den som åtgärdar, t.ex. en hantverkare utan inloggning.
-- Att företaget kan kräva att **en annan person** än den som åtgärdade stänger ärendet.
-- Allvarlighet eller risk på ärendet (kommer med riskerna i steg 7), och e-post när något kommer in
-  (steg 5).
+- Allvarlighet eller risk på ärendet (kommer med riskerna i steg 7).
+- E-post när något kommer in, och att länken till den som åtgärdar skickas av appen (steg 5).
+- Kundreklamation via QR-kod eller en länk till kunden. I dag läggs den in av någon som är inloggad.
+- Bilder från den som åtgärdar via länk.
+- Att rapportera i appen utan täckning: kön finns bara på QR-sidan.
 
 ## Tester
 
 `src/modules/reports/__tests__/rules.test.ts` (stegen, indata, ändringsloggens meningar),
-`src/core/__tests__/reports.db.test.ts` (löpnummer, dubbletter, bilder, spärren och gränsen) och
-`e2e/reports.spec.ts` (hela vägen från QR-koden till ett stängt ärende, rollerna och platserna).
+`src/core/__tests__/reports.db.test.ts` (löpnummer, dubbletter, bilder, engångslänken, spärren och
+gränsen) och `e2e/reports.spec.ts` (hela vägen från QR-koden till ett stängt ärende, utan täckning,
+kundreklamation, länken, inställningen, rollerna och platserna).

@@ -145,7 +145,7 @@ test("rapportera via QR-kod utan inloggning, och följ ärendet i steg till klar
     await page.getByRole("button", { name: "Ta bort ärendet" }).click();
     await expect(page).toHaveURL(/\/reports$/);
   }
-  await expect(rows(page)).toHaveCount(4);
+  await expect(rows(page)).toHaveCount(5);
   await page.goto("/plan");
   await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: `Märk upp ställaget ${number}` })).toHaveCount(0);
 });
@@ -154,8 +154,8 @@ test("ärendelistan, att rapportera i appen, och vad rollerna får göra", async
   await openDemo(page);
   await nav(page).getByRole("link", { name: "Avvikelser" }).click();
   await expect(page.getByRole("heading", { name: "Avvikelser", level: 1 })).toBeVisible();
-  await expect(page.getByText("4 öppna ärenden. 2 är nya och 1 väntar på kontroll.")).toBeVisible();
-  await expect(rows(page)).toHaveCount(4);
+  await expect(page.getByText("5 öppna ärenden. 2 är nya och 1 väntar på kontroll.")).toBeVisible();
+  await expect(rows(page)).toHaveCount(5);
   await expect(rows(page).first()).toContainText("Ny");
   await expect(rows(page).last()).toContainText("Väntar på kontroll");
   await page.getByRole("link", { name: /^Klara \(1\)$/ }).click();
@@ -212,7 +212,7 @@ test("ärendelistan, att rapportera i appen, och vad rollerna får göra", async
   await page.getByLabel("Ja, ta bort ärendet").check();
   await page.getByRole("button", { name: "Ta bort ärendet" }).click();
   await expect(page).toHaveURL(/\/reports$/);
-  await expect(rows(page)).toHaveCount(4);
+  await expect(rows(page)).toHaveCount(5);
 });
 
 test("platser: lägg till, byt namn, stäng av, och QR-koden följer modulen", async ({ page, browser }) => {
@@ -272,10 +272,157 @@ test("platser: lägg till, byt namn, stäng av, och QR-koden följer modulen", a
   }
   await phone.context().close();
   await page.goto("/reports");
-  await expect(rows(page)).toHaveCount(4);
+  await expect(rows(page)).toHaveCount(5);
 
   // Bara den ansvariga sköter platserna.
   await page.goto(demoLink("staff"));
   await page.goto("/settings/places");
   await expect(page).toHaveURL(/\/overview$/);
+});
+
+/** Tar bort ärendet som är öppet på sidan. Ärendets åtgärder följer med. */
+async function removeCase(page: Page) {
+  await page.getByText("Ta bort ärendet").first().click();
+  await page.getByLabel("Ja, ta bort ärendet").check();
+  await page.getByRole("button", { name: "Ta bort ärendet" }).click();
+  await expect(page).toHaveURL(/\/reports$/);
+}
+
+test("utan täckning: rapporten sparas i mobilen och skickas när nätet är tillbaka", async ({ page, browser }) => {
+  await openDemo(page);
+  const address = await qrAddress(page, "Verkstaden");
+  const phone = await visitor(browser);
+  await phone.goto(address);
+  await expect(phone.getByRole("button", { name: "Skicka" })).toBeEnabled();
+  const text = `Rapporterat utan täckning ${Date.now() % 100_000}`;
+  await phone.getByLabel("Vad har hänt?").fill(text);
+
+  // Nätet försvinner innan rapporten skickas.
+  await phone.context().setOffline(true);
+  await phone.getByRole("button", { name: "Skicka" }).click();
+  await expect(phone.getByRole("status")).toContainText("Sparad i mobilen.");
+  await expect(phone.getByRole("status")).toContainText("Rapporten skickas av sig själv när det finns täckning.");
+  // En till går också att skriva, och formuläret säger vad som väntar.
+  await phone.getByRole("button", { name: "Rapportera en till" }).click();
+  await expect(phone.getByRole("note")).toHaveText("1 rapport väntar i mobilen och skickas när det finns täckning.");
+  await page.goto("/reports?status=new");
+  await expect(rows(page).filter({ hasText: text })).toHaveCount(0);
+
+  // Nätet kommer tillbaka: kön skickas av sig själv, och det blir ett enda ärende.
+  await phone.context().setOffline(false);
+  await expect(phone.getByRole("note")).toHaveCount(0);
+  await phone.reload();
+  await expect(phone.getByRole("note")).toHaveCount(0);
+  await phone.context().close();
+  await page.goto("/reports?status=new");
+  await expect(rows(page).filter({ hasText: text })).toHaveCount(1);
+  await rows(page).filter({ hasText: text }).getByRole("link").click();
+  await expect(page.getByRole("region", { name: "Rapporten" })).toContainText("Verkstaden");
+  await removeCase(page);
+  await expect(rows(page)).toHaveCount(5);
+});
+
+test("kundreklamation, länk till den som åtgärdar, och att en annan person ska stänga", async ({ page, browser }) => {
+  await openDemo(page);
+  await page.goto("/reports");
+  // Demons kundreklamation står i listan med kunden.
+  await expect(rows(page).filter({ hasText: "Kundreklamation: Nordbygg AB" })).toHaveCount(1);
+
+  // En ny kundreklamation behöver en kund.
+  await page.getByRole("link", { name: "Kundreklamation", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Ny kundreklamation", level: 1 })).toBeVisible();
+  const customer = `Bergs Bygg ${Date.now() % 100_000}`;
+  await page.getByLabel("Kund").fill(" ");
+  await page.getByLabel("Vad gäller reklamationen?").fill("Kranen som monterades i tisdags läcker.");
+  await page.getByRole("button", { name: "Lägg in ärendet" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Skriv vilken kund det gäller.");
+  await page.getByLabel("Kund").fill(customer);
+  await page.getByLabel("Ordernummer").fill("7781");
+  await page.getByRole("button", { name: "Lägg in ärendet" }).click();
+  const report = page.getByRole("region", { name: "Rapporten" });
+  await expect(report).toContainText("Kundreklamation");
+  await expect(report).toContainText(customer);
+  await expect(report).toContainText("7781");
+  const url = page.url();
+  const number = Number(/Ärende (\d+)/.exec((await page.getByRole("heading", { level: 1 }).textContent())!)![1]);
+
+  try {
+    // Länken till den som åtgärdar visas en gång.
+    await page.getByText("Länk till den som åtgärdar").click();
+    await page.getByRole("button", { name: "Skapa länk" }).click();
+    const link = await page.getByLabel("Länk till ärendet").inputValue();
+    expect(link).toMatch(/\/fix\/[\w-]{30,}$/);
+    await page.reload();
+    await page.getByText("Länk till den som åtgärdar").click();
+    await expect(page.getByText(/En länk finns och gäller till \d{4}-\d{2}-\d{2}\./)).toBeVisible();
+
+    // Hantverkaren öppnar länken utan inloggning: ser ärendet, och inget annat.
+    const fixer = await visitor(browser);
+    await fixer.goto(new URL(link).pathname);
+    await expect(fixer.getByRole("heading", { name: `Åtgärda ärende ${number}`, level: 1 })).toBeVisible();
+    await expect(fixer.getByRole("region", { name: "Rapporten" })).toContainText("Kranen som monterades i tisdags läcker.");
+    await expect(fixer.getByText(customer)).toHaveCount(0);
+    await fixer.getByLabel("Vad gjordes?").fill("Bytte packningen och drog åt kopplingen.");
+    await fixer.getByRole("button", { name: "Skicka" }).click();
+    // Namnet krävs: webbläsaren stannar på fältet, och inget skickas.
+    await expect(fixer.getByLabel("Ditt namn")).toBeFocused();
+    await expect(fixer.getByRole("status")).toHaveCount(0);
+    await fixer.getByLabel("Ditt namn").fill("Rör-Olle");
+    await fixer.getByRole("button", { name: "Skicka" }).click();
+    await expect(fixer.getByRole("status")).toHaveText("Tack! Lindqvist Mekaniska har fått veta att det är åtgärdat.");
+    // Länken fungerar en gång.
+    await fixer.reload();
+    await expect(fixer.locator("p[role=alert]")).toHaveText("Länken gäller inte längre.");
+    await fixer.goto("/reports");
+    await expect(fixer).toHaveURL(/\/login$/);
+    await fixer.context().close();
+
+    // Ärendet väntar på kontroll, och grundorsaken som hantverkaren inte skrev krävs när det stängs.
+    await page.goto(url);
+    const state = page.getByRole("region", { name: "Läget" });
+    await expect(state).toContainText("Väntar på kontroll");
+    await expect(state).toContainText("Åtgärdat av Rör-Olle via länk");
+    const close = page.getByRole("region", { name: "Kontrollera och stäng" });
+    await close.getByLabel("Varför hände det?").fill("Packningen var sliten.");
+    await close.getByLabel("Kontrollen").fill("Tätt efter två dagar.");
+    await close.getByRole("button", { name: "Stäng ärendet" }).click();
+    await expect(state).toContainText("Klar");
+    await page.goto("/log");
+    const log = page.getByRole("main").getByRole("listitem");
+    await expect(log.filter({ hasText: `Lämnade ärende ${number} till kontroll` })).toContainText("Rör-Olle (via länk)");
+    await expect(log.filter({ hasText: `Skapade en länk till den som åtgärdar ärende ${number}` })).toBeVisible();
+
+    // Inställningen: en annan person än den som åtgärdade ska stänga.
+    await page.goto("/reports");
+    await page.getByRole("link", { name: "Inställningar", exact: true }).last().click();
+    await expect(page.getByRole("heading", { name: "Inställningar för avvikelser", level: 1 })).toBeVisible();
+    await page.getByLabel(/En annan person än den som åtgärdade/).check();
+    await page.getByRole("button", { name: "Spara inställningarna" }).click();
+    await expect(page.getByRole("status")).toHaveText("Sparat.");
+    await page.goto(url);
+    await page.getByRole("button", { name: "Öppna ärendet igen" }).click();
+    await expect(state).toContainText("Pågår");
+    await page.getByRole("region", { name: "Lämna till kontroll" }).getByRole("button", { name: "Lämna till kontroll" }).click();
+    await expect(state).toContainText("Väntar på kontroll");
+    // Anna åtgärdade, så Anna får inte stänga.
+    await expect(page.getByRole("region", { name: "Kontrollera och stäng" })).toContainText("Du åtgärdade ärendet. Någon annan ska kontrollera och stänga det.");
+    await expect(page.getByRole("button", { name: "Stäng ärendet" })).toHaveCount(0);
+    // Johan får.
+    await openDemo(page, "staff");
+    await page.goto(url);
+    await page.getByRole("region", { name: "Kontrollera och stäng" }).getByRole("button", { name: "Stäng ärendet" }).click();
+    await expect(page.getByRole("region", { name: "Läget" })).toContainText("Stängt av Johan Berg");
+    // Personalen ändrar inte inställningarna.
+    await page.goto("/reports/settings");
+    await expect(page).toHaveURL(/\/overview$/);
+  } finally {
+    await openDemo(page);
+    await page.goto("/reports/settings");
+    await page.getByLabel(/En annan person än den som åtgärdade/).uncheck();
+    await page.getByRole("button", { name: "Spara inställningarna" }).click();
+    await expect(page.getByRole("status")).toHaveText("Sparat.");
+    await page.goto(url);
+    await removeCase(page);
+  }
+  await expect(rows(page)).toHaveCount(5);
 });

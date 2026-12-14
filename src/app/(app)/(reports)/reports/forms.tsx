@@ -6,7 +6,8 @@ import { PhotoPicker } from "@/components/app/photo-picker";
 import { fmt } from "@/core/i18n";
 import type { ReportMessages } from "@/modules/reports/messages";
 import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
-import { addReportAction, closeReport, createInApp, deleteReport, fixReport, reopenReport, takeReport, type FormState } from "./actions";
+import { FIX_LINK_DAYS } from "@/modules/reports/rules";
+import { addReportAction, closeReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, reopenReport, saveSettings, takeReport, type FormState } from "./actions";
 
 type Option = { id: string; name: string };
 const START: FormState = { error: null };
@@ -15,8 +16,8 @@ function Message({ state }: { state: FormState }) {
   return state.error ? <p role="alert" className="font-semibold text-danger">{state.error}</p> : null;
 }
 
-/** Ett ärende som läggs in i appen: vad, var och bilder. */
-export function NewReportForm({ m, places }: { m: ReportMessages; places: Option[] }) {
+/** Ett ärende som läggs in i appen: vad, var och bilder. En kundreklamation har också kund och ordernummer. */
+export function NewReportForm({ m, places, complaint }: { m: ReportMessages; places: Option[]; complaint: boolean }) {
   const [state, action, pending] = useActionState(createInApp, START);
   const [photos, setPhotos] = useState<Blob[]>([]);
   return (
@@ -28,10 +29,26 @@ export function NewReportForm({ m, places }: { m: ReportMessages; places: Option
         action(form);
       })}
     >
+      {complaint && (
+        <>
+          <input type="hidden" name="kind" value="complaint" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="rep-customer" className="label">{m.customer}</label>
+              <input id="rep-customer" name="customer" required maxLength={200} autoComplete="off" className="field" />
+            </div>
+            <div>
+              <label htmlFor="rep-order" className="label">{m.orderNo}</label>
+              <input id="rep-order" name="orderNo" maxLength={100} autoComplete="off" className="field" />
+            </div>
+          </div>
+          <p className="-mt-2 text-[13px] text-muted">{m.orderHelp}</p>
+        </>
+      )}
       <div>
-        <label htmlFor="rep-text" className="label">{m.text}</label>
+        <label htmlFor="rep-text" className="label">{complaint ? m.complaintText : m.text}</label>
         <textarea id="rep-text" name="text" required minLength={3} maxLength={2000} rows={4} className="field" />
-        <p className="pt-1.5 text-[13px] text-muted">{m.textHelp}</p>
+        {!complaint && <p className="pt-1.5 text-[13px] text-muted">{m.textHelp}</p>}
       </div>
       {places.length > 0 && (
         <div className="sm:max-w-xs">
@@ -88,11 +105,18 @@ export function FixForm({ m, id, cause, fix }: { m: ReportMessages; id: string; 
   );
 }
 
-/** Kontrollera och stäng. */
-export function CloseForm({ m, id }: { m: ReportMessages; id: string }) {
+/** Kontrollera och stäng. Saknas grundorsaken (när någon åtgärdade via en länk) skrivs den här. */
+export function CloseForm({ m, id, needsCause }: { m: ReportMessages; id: string; needsCause: boolean }) {
   const [state, action, pending] = useActionState(closeReport.bind(null, id), START);
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+      {needsCause && (
+        <div>
+          <label htmlFor="close-cause" className="label">{m.cause}</label>
+          <textarea id="close-cause" name="cause" required maxLength={2000} rows={2} className="field" />
+          <p className="pt-1.5 text-[13px] text-muted">{m.causeHelp}</p>
+        </div>
+      )}
       <div>
         <label htmlFor="close-note" className="label">{m.verifyNote}</label>
         <textarea id="close-note" name="verifyNote" maxLength={2000} rows={2} className="field" />
@@ -161,6 +185,49 @@ export function DeleteForm({ m, id }: { m: ReportMessages; id: string }) {
       </label>
       <Message state={state} />
       <button type="submit" disabled={pending} className="min-h-12 self-start rounded-2xl border border-danger px-5 text-[15px] font-semibold text-danger hover:bg-danger-bg disabled:opacity-60">{m.remove}</button>
+    </form>
+  );
+}
+
+/** Engångslänken till den som åtgärdar: skapa (länken visas en gång) eller ta bort. */
+export function FixLinkForm({ m, id, until }: { m: ReportMessages; id: string; until: string | null }) {
+  const [state, action, pending] = useActionState(makeFixLink.bind(null, id), {});
+  const [removing, start] = useTransition();
+  return (
+    <div className="flex flex-col gap-3 pb-4">
+      <p className="text-sm text-muted">{fmt(m.linkHelp, { days: FIX_LINK_DAYS })}</p>
+      {until && !state.link && <p className="text-sm font-semibold">{fmt(m.linkActive, { date: until })}</p>}
+      <form action={action} aria-busy={pending || removing} className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <button type="submit" disabled={pending} className="btn-secondary">{m.linkCreate}</button>
+        {(until || state.link) && (
+          <button type="button" disabled={removing} onClick={() => start(() => dropFixLink(id))} className="min-h-12 text-sm font-semibold text-danger underline">{m.linkRemove}</button>
+        )}
+      </form>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.link && (
+        <div className="flex flex-col gap-2 rounded-xl bg-info-bg p-3">
+          <p className="text-sm font-semibold text-info">{m.linkShown}</p>
+          <input readOnly value={state.link} aria-label={m.linkLabel} className="field id" onFocus={(e) => e.currentTarget.select()} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SettingsForm({ m, verifyByOther }: { m: ReportMessages; verifyByOther: boolean }) {
+  const [state, action, pending] = useActionState(saveSettings, START);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+      <label className="flex min-h-12 items-start gap-3 font-semibold">
+        <input type="checkbox" name="verifyByOther" value="1" defaultChecked={verifyByOther} className="mt-1 size-5 shrink-0 accent-[var(--color-brand)]" />
+        <span className="flex flex-col gap-1">
+          {m.verifyByOther}
+          <small className="max-w-[62ch] text-sm font-normal text-muted">{m.verifyByOtherHelp}</small>
+        </span>
+      </label>
+      <Message state={state} />
+      {state.done && !pending && <p role="status" className="font-semibold text-ok">{m.saved}</p>}
+      <button type="submit" disabled={pending} className="btn-secondary self-start">{m.saveSettings}</button>
     </form>
   );
 }

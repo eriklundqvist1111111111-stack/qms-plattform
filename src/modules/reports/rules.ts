@@ -15,6 +15,15 @@ export const PHOTO_MAX_SIDE = 1200;
 /** Fler rapporter än så via QR på tio minuter stoppas, så att koden inte kan användas för att fylla listan. */
 export const MAX_QR_REPORTS_PER_10_MIN = 20;
 
+export const KINDS = ["deviation", "complaint"] as const;
+export type Kind = (typeof KINDS)[number];
+/** Så länge gäller en engångslänk till den som åtgärdar. */
+export const FIX_LINK_DAYS = 14;
+
+export function kindLabel(kind: string, m: ReportMessages): string {
+  return kind === "complaint" ? m.kindComplaint : m.kindDeviation;
+}
+
 export function statusLabel(status: Status, m: ReportMessages): string {
   return { NEW: m.statusNew, ONGOING: m.statusOngoing, VERIFY: m.statusVerify, DONE: m.statusDone }[status];
 }
@@ -48,6 +57,19 @@ export const reportSchema = z.object({
   clientId: z.string().regex(/^[0-9a-f-]{36}$/).optional(),
 });
 
+/** En kundreklamation läggs in i appen och behöver veta vilken kund det gäller. */
+export const complaintSchema = z.object({
+  customer: z.string().trim().min(1, "errCustomer").max(200, "errCustomer"),
+  orderNo: z.string().trim().max(100).default(""),
+});
+
+/** Det den som åtgärdar via en engångslänk skickar in. Grundorsaken är frivillig: den kan saknas för en utomstående. */
+export const linkFixSchema = z.object({
+  name: z.string().trim().min(2, "errFixerName").max(100, "errFixerName"),
+  fix: z.string().trim().min(1, "errFix").max(2000, "errFix"),
+  cause: z.string().trim().max(2000).default(""),
+});
+
 export const takeSchema = z.object({ responsibleId: z.string().min(1, "errResponsible").max(40, "errResponsible") });
 
 /** Grundorsak och åtgärd krävs först här, när ärendet lämnas till kontroll. */
@@ -56,7 +78,8 @@ export const fixSchema = z.object({
   fix: z.string().trim().min(1, "errFix").max(2000, "errFix"),
 });
 
-export const closeSchema = z.object({ verifyNote: z.string().trim().max(2000).default("") });
+/** Saknas grundorsaken (t.ex. när någon åtgärdade via en länk) skrivs den här, när ärendet stängs. */
+export const closeSchema = z.object({ verifyNote: z.string().trim().max(2000).default(""), cause: z.string().trim().max(2000).default("") });
 
 export const actionSchema = z.object({
   title: z.string().trim().min(1, "errActionTitle").max(200, "errActionTitle"),

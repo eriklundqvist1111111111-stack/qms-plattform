@@ -5,7 +5,7 @@ import { Hero } from "@/components/app/hero";
 import { formatDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
-import { canWrite } from "@/core/roles";
+import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
 import { messages } from "@/modules/reports/messages";
@@ -36,6 +36,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <Hero eyebrow={m.eyebrow} title={m.title} summary={n.open ? fmt(m.summary, { open: n.open, fresh: n.NEW, verify: n.VERIFY }) : m.summaryNone}>
+        {isAdmin(user.role) && <Link href="/reports/settings" className="btn-on-fade">{m.settingsLink}</Link>}
+        {canWrite(user.role) && <Link href="/reports/new?kind=complaint" className="btn-on-fade">{m.newComplaint}</Link>}
         {canWrite(user.role) && <Link href="/reports/new" className="btn-light">{m.newReport}</Link>}
       </Hero>
 
@@ -75,7 +77,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   <tr key={r.id} className="border-t border-line first:border-t-0">
                     <td className="px-2 py-3.5 md:px-3">
                       <Link href={`/reports/${r.id}`} className="block font-semibold hover:underline">{excerpt(r.text)}</Link>
-                      <small className="text-xs text-muted">{fmt(m.caseNo, { n: r.number })}</small>
+                      <small className="text-xs text-muted">{fmt(m.caseNo, { n: r.number })}{r.kind === "complaint" ? ` · ${m.kindComplaint}: ${r.customer}` : ""}</small>
                       {/* På mobilen ryms inte alla kolumner: platsen och den ansvariga står under texten. */}
                       <small className="block text-xs text-muted md:hidden">{r.placeName || m.noPlace} · {r.responsible ?? m.noResponsible}</small>
                     </td>

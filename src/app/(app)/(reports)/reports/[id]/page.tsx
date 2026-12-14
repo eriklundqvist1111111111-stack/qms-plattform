@@ -11,8 +11,9 @@ import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
 import { messages } from "@/modules/reports/messages";
-import { excerpt, statusLabel, statusTone, stepsFrom, type Status } from "@/modules/reports/rules";
-import { ActionForm, CloseForm, DeleteForm, FixForm, ReopenButton, TakeForm } from "../forms";
+import { excerpt, kindLabel, statusLabel, statusTone, stepsFrom, type Status } from "@/modules/reports/rules";
+import { reportSettings } from "@/modules/reports/store";
+import { ActionForm, CloseForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, TakeForm } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -31,15 +32,20 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     if (!report) return null;
     return {
       report,
+      settings: await reportSettings(),
       actions: await prisma.action.findMany({ where: { source: "reports", sourceKey: id }, select: { id: true, title: true, doneAt: true, dueDate: true, responsible: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
       people: await prisma.user.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     };
   });
   if (!data) notFound();
-  const { report, actions, people } = data;
+  const { report, settings, actions, people } = data;
+  // Har företaget valt det ska en annan person än den som åtgärdade kontrollera och stänga.
+  const mustBeOther = settings.verifyByOther && report.fixedById === user.id;
+  const linkUntil = report.fixTokenHash && report.fixLinkUntil && report.fixLinkUntil > new Date() ? dayKey(report.fixLinkUntil) : null;
   const status = report.status as Status;
   const steps = canWrite(user.role) ? stepsFrom(status) : [];
   const facts: [string, string][] = [
+    ...(report.kind === "complaint" ? ([[m.fieldKind, kindLabel(report.kind, m)], [m.customer, report.customer], [m.orderNo, report.orderNo || "–"]] as [string, string][]) : []),
     [m.colPlace, report.placeName || m.noPlace],
     [m.reportedBy, report.reporterName || m.unknownReporter],
     [m.cameIn, formatStamp(report.createdAt)],
@@ -82,7 +88,11 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <h2 id="rep-state-title" className="h2 text-brand-deep">{m.state}</h2>
           <div><Chip tone={statusTone(status)}>{statusLabel(status, m)}</Chip></div>
           <p className="text-sm"><span className="text-muted">{m.responsible}:</span> <b className="font-semibold">{report.responsible?.name ?? m.noResponsible}</b></p>
-          {report.fixedAt && <p className="text-sm text-muted">{fmt(m.fixedBy, { name: report.fixedBy?.name ?? m.someone, date: dayKey(report.fixedAt) })}</p>}
+          {report.fixedAt && (
+            <p className="text-sm text-muted">
+              {report.fixedByName ? fmt(m.fixedByLink, { name: report.fixedByName, date: dayKey(report.fixedAt) }) : fmt(m.fixedBy, { name: report.fixedBy?.name ?? m.someone, date: dayKey(report.fixedAt) })}
+            </p>
+          )}
           {report.closedAt && <p className="text-sm text-muted">{fmt(m.closedBy, { name: report.closedBy?.name ?? m.someone, date: dayKey(report.closedAt) })}</p>}
         </section>
       </div>
@@ -106,6 +116,10 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <h2 id="rep-take-title" className="h2">{m.takeTitle}</h2>
           <p className="text-sm text-muted">{m.takeHelp}</p>
           <TakeForm m={m} id={report.id} people={people} me={user.id} current={null} />
+          <details className="border-t border-line pt-1">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.linkTitle}</summary>
+            <FixLinkForm m={m} id={report.id} until={linkUntil} />
+          </details>
         </section>
       )}
 
@@ -120,6 +134,10 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.changeResponsible}</summary>
             <TakeForm m={m} id={report.id} people={people} me={user.id} current={report.responsibleId} />
           </details>
+          <details className="border-t border-line pt-1">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.linkTitle}</summary>
+            <FixLinkForm m={m} id={report.id} until={linkUntil} />
+          </details>
         </section>
       )}
 
@@ -129,7 +147,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             <h2 id="rep-close-title" className="h2">{m.verifyTitle}</h2>
             <p className="text-sm text-muted">{m.verifyHelp}</p>
           </div>
-          <CloseForm m={m} id={report.id} />
+          {mustBeOther ? <p className="rounded-2xl bg-info-bg px-4 py-3 font-semibold text-info">{m.otherMustClose}</p> : <CloseForm m={m} id={report.id} needsCause={!report.cause} />}
         </section>
       )}
 
