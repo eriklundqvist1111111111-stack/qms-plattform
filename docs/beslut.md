@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – demon är inte öppen för alla
+
+- **Demoknappen är borta från hemsidan.** Den som vill prova anmäler sig med namn, företag och e-post
+  (docs/demo.md). Demofunktionen finns kvar.
+- **Ägaren godkänner först.** Anmälan hamnar i en lista, och ägaren skapar en personlig länk som gäller
+  i 14 dagar och skickar den själv. Ingen ser demon utan att ha blivit insläppt. (Alternativen var att
+  släppa in direkt efter anmälan, eller en enda hemlig länk att dela ut.)
+- **Ägarsidan (`/owner`) öppnas med en nyckel i Vercel** (`OWNER_KEY`), inte med ett konto i appen. Det
+  finns ännu inget sätt att ha ett konto som inte hör till ett företag, och nyckeln räcker för en person.
+  Fler ägare eller mer att göra där kan kräva riktiga konton senare.
+- **Appen skickar ingen e-post än.** Ägarsidan öppnar ett färdigt brev i ägarens eget e-postprogram.
+  När e-post finns (steg 5) kan länken skickas direkt.
+- **Testerna går in med en personlig länk,** som en riktig besökare. Det finns inget läge där demon är
+  öppen, så det som testas är det som körs på nätet.
+
 ## December 2026 – Året
 
 - **Året är en egen modul** (`year`), inte en del av Dokument och rutiner. Ett företag som bara vill ha

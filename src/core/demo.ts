@@ -1,6 +1,6 @@
 /**
  * Demoföretaget: påhittat, och återställs vid varje bygge (prisma/seed.ts). Ingen kan logga in med lösenord;
- * demon öppnas med knappen på startsidan (/demo). Rör aldrig ett riktigt företag.
+ * demon öppnas med en personlig länk (docs/demo.md). Rör aldrig ett riktigt företag.
  */
 import type { UserRole } from "@prisma/client";
 import { createCompany } from "./accounts";
@@ -41,7 +41,7 @@ export async function resetDemo(opts: { now?: Date; modules?: string[]; seed?: (
   const emails = Object.values(DEMO_PEOPLE).map((p) => p.email);
   await audited(DEMO_ACTOR, (db) => db.company.deleteMany({ where: { isDemo: true, accounts: { some: { email: { in: emails } } } } }));
   const { unit } = await createCompany(DEMO_ACTOR, "Lindqvist Mekaniska", "Verkstaden", { isDemo: true, modules: opts.modules ?? [] });
-  // Ingen kan logga in med lösenord: demon öppnas via /demo.
+  // Ingen kan logga in med lösenord: demon öppnas med en personlig länk (docs/demo.md).
   const passwordHash = await hashPassword(newToken());
   await withUnit(unit.id, () =>
     audited(DEMO_ACTOR, async (db) => {

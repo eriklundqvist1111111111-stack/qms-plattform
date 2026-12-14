@@ -12,7 +12,7 @@ npm run db:seed             # lägger in demoföretaget
 npm run dev
 ```
 
-Öppna http://localhost:3000 och välj *Prova demon*.
+Demon öppnas med en personlig länk (docs/demo.md): `npx tsx scripts/demo-link.ts` skriver ut en.
 
 ## Ett nytt företag
 
@@ -50,6 +50,7 @@ Bra att veta om webbläsartesterna:
 | --- | --- |
 | `DATABASE_URL` | Postgres |
 | `APP_URL` | Appens adress i inbjudningslänkar. Utan den används adressen i förfrågan |
+| `OWNER_KEY` | Nyckeln till ägarsidan (`/owner`), minst 16 tecken. Utan den är sidan avstängd (docs/demo.md) |
 
 ## Ut på nätet
 
@@ -63,6 +64,9 @@ Som för de andra apparna: ett eget projekt på Vercel och en egen databas hos N
 - **Databasen:** Neon i **Frankfurt**, skapad under *Storage* i Vercel-projektet och kopplad till
   projektet, så att `DATABASE_URL` sätts av sig själv. Den måste skapas av kontots ägare i Vercel; det
   går inte att göra härifrån. Utan databas misslyckas bygget.
+- **`OWNER_KEY`** läggs in under *Settings → Environment Variables* i Vercel-projektet (ett långt,
+  eget lösenord) och börjar gälla vid nästa bygge. Med den öppnas ägarsidan, där anmälningarna till
+  demon finns.
 - **`APP_URL`** sätts till sidans riktiga adress när den har ett eget domännamn, så att
   inbjudningslänkarna blir rätt. Utan den används adressen i förfrågan.
 - Adresserna på `vercel.app` kan kräva inloggning i Vercel (projektets skydd, *Deployment Protection*).

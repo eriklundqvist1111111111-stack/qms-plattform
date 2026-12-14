@@ -11,6 +11,7 @@ inställningar, inte egna appar.
 - Utseendet och kundens färger: `docs/utseende.md`
 - Dokument och rutiner: `docs/dokument.md`
 - Året: `docs/aret.md`
+- Demon, anmälan och ägarsidan: `docs/demo.md`
 - Köra och testa: `docs/drift.md`
 - Hur projektet arbetar: `CLAUDE.md`
 - Klickbar skiss: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom

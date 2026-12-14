@@ -5,6 +5,8 @@ set -u
 cd "$(dirname "$0")/.."
 PGURL=${PGURL:-postgresql://postgres:postgres@localhost:5432}
 export DATABASE_URL="$PGURL/qms_e2e"
+# Ägarsidans nyckel i testerna (e2e/demo.spec.ts). Påhittad, används bara här.
+export OWNER_KEY="e2e-agarnyckel-0123456789"
 LOG=${E2E_LOG_DIR:-/tmp/qms-e2e}
 mkdir -p "$LOG"
 fuser -k 3000/tcp >/dev/null 2>&1
@@ -13,6 +15,9 @@ psql "$PGURL/postgres" -q -c "DROP DATABASE IF EXISTS qms_e2e" -c "CREATE DATABA
 npx prisma migrate deploy >/dev/null && npm run db:seed >/dev/null || { echo "Databasen kunde inte förberedas"; exit 1; }
 # Ett eget företag med en inbjudan, för testet av inbjudningar (ett per skärmstorlek).
 invite() { npx tsx scripts/create-company.ts --company "E2E $1" --name "E2E Ansvarig" --email "e2e-$1@test.invalid" | tail -1; }
+# Demon är inte öppen för alla: testerna går in med en personlig länk, som en riktig besökare.
+E2E_DEMO_LINK=$(npx tsx scripts/demo-link.ts --name "Webbläsartesterna" | tail -1)
+export E2E_DEMO_LINK
 if [ -z "${NOBUILD:-}" ]; then npm run build > "$LOG/build.log" 2>&1 || { tail -30 "$LOG/build.log"; exit 1; }; fi
 (npm start > "$LOG/server.log" 2>&1 &)
 for _ in $(seq 30); do curl -sf -o /dev/null localhost:3000/login && break; sleep 1; done
