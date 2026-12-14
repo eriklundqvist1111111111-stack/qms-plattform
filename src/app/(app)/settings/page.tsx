@@ -10,6 +10,7 @@ import { canReadLog, isAdmin, ROLES } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
 import { ActiveToggle, CompanyForm, InviteForm, ReinviteButton } from "./forms";
+import { ThemeForm } from "./theme-form";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.settings.title };
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Inställningar: det egna kontot, och för den ansvariga företaget, modulerna, loggen och användarna. */
 export default async function SettingsPage() {
   const user = await requireUser();
-  const { m } = await getT();
+  const { m, lang } = await getT();
   const s = m.settings;
   const admin = isAdmin(user.role);
   const users = admin
@@ -47,6 +48,16 @@ export default async function SettingsPage() {
         <section aria-labelledby="company" className="card flex flex-col gap-4 p-6">
           <h2 id="company" className="h2">{s.company}</h2>
           <CompanyForm s={s} save={m.common.save} name={user.companyName} unitName={user.unitName} language={user.lang === "en" ? "EN" : "SV"} />
+        </section>
+      )}
+
+      {admin && (
+        <section aria-labelledby="look" className="card flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="look" className="h2">{s.look}</h2>
+            <p className="max-w-[62ch] text-sm leading-5 text-muted">{s.lookLead}</p>
+          </div>
+          <ThemeForm s={s} lang={lang} current={user.theme} />
         </section>
       )}
 
@@ -90,7 +101,7 @@ export default async function SettingsPage() {
             ))}
           </ul>
           <details className="rounded-[10px] bg-sunken px-4">
-            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-accent">+ {s.invite}</summary>
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {s.invite}</summary>
             <div className="pb-4">
               <InviteForm s={s} roles={roles} />
             </div>

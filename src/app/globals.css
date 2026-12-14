@@ -2,8 +2,12 @@
 
 /*
  * Utseendet Linje (designsystemet från qms-appen, december 2026): grafit, lime som enda signalfärg och
- * tydliga statusfärger. Lime betyder "här är du / gör det här" och står alltid med mörk text. Läget
- * visas alltid med ett ord, inte bara med färg.
+ * tydliga statusfärger. Läget visas alltid med ett ord, inte bara med färg.
+ *
+ * Färgerna är roller, inte färger (docs/utseende.md). `brand` är den viktigaste knappen och det valda
+ * menyvalet ("här är du / gör det här") och `nav` är menyns fält. Värdena här är standarden; ett företag
+ * med egna färger får sina värden satta på sidan (src/core/theme.ts), och allt annat är samma kod.
+ * Statusfärgerna och de neutrala färgerna är desamma för alla.
  */
 @theme {
   --color-ground: #f3f3ef;
@@ -13,13 +17,16 @@
   --color-muted: #565a62;
   --color-line: #e2e2dc;
   --color-control: #8a8d94;
-  --color-night: #121316;
-  --color-night-raised: #24262b;
-  --color-night-ink: #f3f3ef;
-  --color-night-muted: #a3a6ad;
-  --color-lime: #c8f031;
-  --color-lime-pressed: #b4dc1e;
-  --color-accent: #3b6a00;
+  /* Kundens roller: byts per företag. */
+  --color-brand: #c8f031;
+  --color-brand-pressed: #b4dc1e;
+  --color-on-brand: #121316;
+  --color-brand-text: #3b6a00;
+  --color-nav: #121316;
+  --color-nav-raised: #24262b;
+  --color-on-nav: #f3f3ef;
+  --color-nav-muted: #a3a6ad;
+  /* Status: lika för alla. */
   --color-ok-bg: #e3f4d0;
   --color-ok: #2d5a0b;
   --color-warn-bg: #ffedbf;
@@ -45,19 +52,19 @@ body {
   outline-offset: 2px;
 }
 
-.on-night :focus-visible {
-  outline-color: var(--color-lime);
+.on-nav :focus-visible {
+  outline-color: var(--color-on-nav);
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-lime px-5 font-semibold text-ink hover:bg-lime-pressed disabled:opacity-60;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-brand px-5 font-semibold text-on-brand hover:bg-brand-pressed disabled:opacity-60;
   }
   .btn-secondary {
     @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] border border-control bg-surface px-5 font-semibold text-ink hover:bg-sunken disabled:opacity-60;
   }
   .btn-text {
-    @apply inline-flex min-h-12 items-center gap-1.5 font-semibold text-accent underline disabled:opacity-60;
+    @apply inline-flex min-h-12 items-center gap-1.5 font-semibold text-brand-text underline disabled:opacity-60;
   }
   .card {
     @apply rounded-2xl border border-line bg-surface shadow-card;

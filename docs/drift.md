@@ -22,7 +22,8 @@ npx tsx scripts/create-company.ts --company "Lindens Mekaniska AB" --name "Kim E
 
 Skriptet skapar företaget med en enhet och en ansvarig, och skriver ut en länk där den ansvariga väljer
 sitt lösenord. Länken gäller i 7 dagar. Tillval: `--unit "Verkstaden"` (annars heter enheten som
-företaget), `--language en` och `--url https://...` (appens adress i länken, annars `APP_URL`).
+företaget), `--language en`, `--brand "#fbb045" --nav "#02686b"` (kundens färger, docs/utseende.md) och
+`--url https://...` (appens adress i länken, annars `APP_URL`).
 
 ## Testerna
 

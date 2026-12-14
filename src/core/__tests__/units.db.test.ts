@@ -152,3 +152,24 @@ describe("demon", () => {
     expect(await prisma.company.count({ where: { id: { in: [a.companyId, b.companyId] } } })).toBe(2);
   });
 });
+
+describe("företagets färger", () => {
+  it("sparas på företaget och står i ändringsloggen", async () => {
+    const themed = await createCompany(actor, `Färg ${stamp}`, "Enheten", { isDemo: true, theme: { brand: "#fbb045", nav: "#02686b" } });
+    try {
+      const saved = await prisma.company.findUniqueOrThrow({ where: { id: themed.company.id } });
+      expect([saved.brandColor, saved.navColor]).toEqual(["#fbb045", "#02686b"]);
+      await audited(actor, (db) => db.company.update({ where: { id: themed.company.id }, data: { brandColor: null, navColor: null } }));
+      const m = MESSAGES.sv;
+      const words: AuditWords = { m: m.audit, roles: m.roles, languages: { SV: "Svenska", EN: "English" }, onOff: { on: "På", off: "Av" }, moduleName: (k) => k };
+      const { rows } = await auditPage({ companyId: themed.company.id, unitId: themed.unit.id }, 1, words);
+      const change = rows.find((r) => r.title === "Ändrade företagets inställningar");
+      expect(change?.changes).toEqual([
+        { field: "Huvudfärg", from: "#fbb045", to: "–" },
+        { field: "Menyns färg", from: "#02686b", to: "–" },
+      ]);
+    } finally {
+      await audited(actor, (db) => db.company.deleteMany({ where: { id: themed.company.id } }));
+    }
+  });
+});

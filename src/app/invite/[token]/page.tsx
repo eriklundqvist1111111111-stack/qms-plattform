@@ -4,6 +4,7 @@ import { fmt, langOf, MESSAGES } from "@/core/i18n";
 import { publicLang } from "@/core/i18n/server";
 import { findInvitation } from "@/core/invitations";
 import { MIN_PASSWORD_LENGTH } from "@/core/password";
+import { themeOf, themeStyle } from "@/core/theme";
 import { InviteForm } from "./invite-form";
 
 export const metadata: Metadata = { robots: { index: false }, referrer: "no-referrer" };
@@ -14,8 +15,10 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   // Inbjudan visas på företagets språk.
   const all = MESSAGES[inv ? langOf(inv.unit.company.language) : await publicLang()];
   const m = all.invite;
+  // ... och i företagets färger.
+  const theme = inv ? themeOf(inv.unit.company.brandColor, inv.unit.company.navColor) : null;
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-8 px-6 py-8">
+    <main style={themeStyle(theme)} className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-8 px-6 py-8">
       <Logo name={all.app.name} />
       {inv ? (
         <div className="card flex flex-col gap-4 p-6">

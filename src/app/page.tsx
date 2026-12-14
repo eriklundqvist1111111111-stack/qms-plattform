@@ -28,7 +28,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <ul className="flex flex-col gap-3">
         {points.map(({ icon: Icon, title, text }) => (
           <li key={title} className="card flex gap-3.5 p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-night text-lime">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-nav text-brand">
               <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
             </span>
             <span className="flex flex-col gap-0.5">

@@ -27,9 +27,9 @@ export default async function ModulesPage() {
         <p className="max-w-[62ch] text-muted">{t.lead}</p>
       </div>
 
-      <section className="flex flex-col gap-2 rounded-2xl bg-night p-6 text-night-ink">
+      <section className="flex flex-col gap-2 rounded-2xl bg-nav p-6 text-on-nav">
         <h2 className="h2">{t.coreTitle}</h2>
-        <p className="text-sm leading-5 text-night-muted">{t.coreText}</p>
+        <p className="text-sm leading-5 text-nav-muted">{t.coreText}</p>
       </section>
 
       {mods.length === 0 ? (

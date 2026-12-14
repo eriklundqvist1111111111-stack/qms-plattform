@@ -6,11 +6,13 @@ import type { Language, UserRole } from "@prisma/client";
 import { audited, type Actor } from "./audit";
 import { prisma } from "./db";
 import { ScopeError, unscoped, withUnit } from "./scope";
+import type { ThemeColors } from "./theme";
 
 /** Nytt företag med en första enhet. */
-export async function createCompany(actor: Actor, name: string, unitName = name, opts: { isDemo?: boolean; language?: Language; modules?: string[] } = {}) {
+export async function createCompany(actor: Actor, name: string, unitName = name, opts: { isDemo?: boolean; language?: Language; modules?: string[]; theme?: ThemeColors | null } = {}) {
   return audited(actor, async (db) => {
-    const company = await db.company.create({ data: { name, isDemo: opts.isDemo ?? false, language: opts.language ?? "SV", modules: opts.modules ?? [] } });
+    const data = { name, isDemo: opts.isDemo ?? false, language: opts.language ?? ("SV" as const), modules: opts.modules ?? [], brandColor: opts.theme?.brand ?? null, navColor: opts.theme?.nav ?? null };
+    const company = await db.company.create({ data });
     const unit = await db.unit.create({ data: { name: unitName, companyId: company.id } });
     return { company, unit };
   });

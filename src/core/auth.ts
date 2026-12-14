@@ -11,6 +11,7 @@ import { prisma } from "./db";
 import { langOf, type Lang } from "./i18n";
 import { canWrite, isAdmin } from "./roles";
 import { ScopeError, unscoped } from "./scope";
+import { themeOf, type ThemeColors } from "./theme";
 import { hashToken, newToken } from "./tokens";
 
 export const SESSION_COOKIE = "qms_session";
@@ -26,6 +27,8 @@ export type SessionUser = Pick<User, "id" | "name" | "role" | "unitId" | "accoun
   lang: Lang;
   /** Nycklarna för företagets påslagna moduler. */
   modules: string[];
+  /** Företagets egna färger, eller null för standarden. */
+  theme: ThemeColors | null;
 };
 
 /** Skapar en session för användaren och sätter kakan. */
@@ -63,7 +66,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const company = unit.company;
   return {
     id, name, role, unitId, accountId, email: account.email, unitName: unit.name, companyId: company.id, companyName: company.name,
-    isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules,
+    isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, theme: themeOf(company.brandColor, company.navColor),
   };
 });
 

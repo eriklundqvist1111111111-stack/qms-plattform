@@ -67,7 +67,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
               key={f}
               href={f === "open" ? "/plan" : `/plan?show=${f}`}
               aria-current={on ? "page" : undefined}
-              className={`flex min-h-12 items-center rounded-full border px-4 text-sm font-semibold ${on ? "border-night bg-night text-night-ink" : "border-control bg-surface text-ink hover:bg-sunken"}`}
+              className={`flex min-h-12 items-center rounded-full border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-surface" : "border-control bg-surface text-ink hover:bg-sunken"}`}
             >
               {labels[f]} ({lists[f].length})
             </Link>
@@ -118,7 +118,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
                         <ReopenButton id={a.id} label={m.common.undo} />
                       ) : (
                         <details className="w-full">
-                          <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-accent">{m.common.change}</summary>
+                          <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-brand-text">{m.common.change}</summary>
                           <ActionForm people={people} w={w} action={{ id: a.id, title: a.title, responsibleId: a.responsibleId, dueDate: a.dueDate ? dayKey(a.dueDate) : "" }} />
                           {a.source === "manual" && isAdmin(user.role) && <DeleteButton id={a.id} label={m.common.remove} confirmText={p.confirmRemove} />}
                         </details>
@@ -134,7 +134,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
 
       {write && (
         <details className="no-print card p-4">
-          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-accent">+ {p.addTitle}</summary>
+          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {p.addTitle}</summary>
           <ActionForm people={people} w={w} />
         </details>
       )}

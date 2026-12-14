@@ -18,18 +18,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const bottom: NavItem[] = [{ href: "/settings", label: m.nav.settings, icon: "settings" }];
   return (
     <div className="min-h-screen md:flex">
-      <aside className="on-night no-print flex flex-col gap-4 bg-night px-3.5 py-4 text-night-ink md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:gap-5 md:overflow-y-auto md:py-5">
+      <aside className="on-nav no-print flex flex-col gap-4 bg-nav px-3.5 py-4 text-on-nav md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-nav-raised md:shrink-0 md:gap-5 md:overflow-y-auto md:py-5">
         <div className="flex flex-col gap-0.5 px-3">
           <span className="font-display text-[19px] leading-6 font-semibold tracking-[-0.01em]">{user.companyName}</span>
-          {user.unitName !== user.companyName && <span className="text-[13px] leading-[18px] text-night-muted">{user.unitName}</span>}
+          {user.unitName !== user.companyName && <span className="text-[13px] leading-[18px] text-nav-muted">{user.unitName}</span>}
         </div>
         <AppNav label={m.nav.menu} items={items} bottom={bottom} />
         <div className="hidden flex-col gap-2 px-3 md:flex">
-          <span className="text-[13px] leading-[18px] text-night-muted">
+          <span className="text-[13px] leading-[18px] text-nav-muted">
             {user.name} · {m.roles[user.role]}
           </span>
           <form action="/logout" method="post">
-            <button type="submit" className="flex min-h-11 items-center gap-2 text-[15px] font-medium text-night-ink hover:underline">
+            <button type="submit" className="flex min-h-11 items-center gap-2 text-[15px] font-medium text-on-nav hover:underline">
               <LogOut size={18} strokeWidth={1.75} aria-hidden="true" /> {m.nav.logout}
             </button>
           </form>

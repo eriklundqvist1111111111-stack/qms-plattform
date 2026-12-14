@@ -10,6 +10,7 @@ import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
 import { getT } from "@/core/i18n/server";
 import { createInvitation } from "@/core/invitations";
+import { normalizeHex, themeProblems } from "@/core/theme";
 
 export type InviteState = { error?: string; link?: string; name?: string; added?: string };
 
@@ -84,6 +85,25 @@ export async function saveCompany(_prev: SaveState, form: FormData): Promise<Sav
     await db.company.update({ where: { id: admin.companyId }, data: { name: parsed.data.name, language: parsed.data.language } });
     await db.unit.update({ where: { id: admin.unitId }, data: { name: parsed.data.unitName } });
   });
+  revalidatePath("/", "layout");
+  return { ok: Date.now() };
+}
+
+/** Företagets färger: två färger, eller standarden. Färger som inte går att läsa på sparas inte. */
+export async function saveTheme(_prev: SaveState, form: FormData): Promise<SaveState> {
+  const admin = await requireUser({ admin: true });
+  const s = (await getT()).m.settings;
+  let colors: { brandColor: string | null; navColor: string | null } = { brandColor: null, navColor: null };
+  if (form.get("standard") !== "1") {
+    const brand = normalizeHex(form.get("brand"));
+    const nav = normalizeHex(form.get("nav"));
+    const problem = themeProblems({ brand, nav })[0];
+    if (problem || !brand || !nav) {
+      return { error: problem === "brand-unreadable" ? s.errBrandUnreadable : problem === "nav-unreadable" ? s.errNavUnreadable : problem === "too-similar" ? s.errTooSimilar : s.errColor };
+    }
+    colors = { brandColor: brand, navColor: nav };
+  }
+  await asUser(admin, (db) => db.company.update({ where: { id: admin.companyId }, data: colors }));
   revalidatePath("/", "layout");
   return { ok: Date.now() };
 }

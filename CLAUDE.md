@@ -6,7 +6,7 @@ en certifiering. Den samlar det bästa ur förskoleappen, kök-appen, qms-appen 
 kodbas, i stället för en kopia per bransch.
 Planen: docs/plan.md. Byggklossar, moduler och branschpaket: docs/moduler.md. Beslut: docs/beslut.md.
 Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringsloggen: docs/andringslogg.md.
-Köra och testa: docs/drift.md.
+Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -84,8 +84,10 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - Kör aldrig `prettier` eller `prisma format`. Koden är formaterad för hand.
 - UI byggs med Tailwind, utan komponentbibliotek. Knappar minst 48 px höga. Läget visas alltid med
   text, inte bara med färg.
-- **Utseendet:** designsystemet Linje (grafit, lime som enda signalfärg, tydliga statusfärger). En kund
-  kan ha egen logotyp och egen färg i toppen.
+- **Utseendet:** designsystemet Linje. **Färger är roller, inte färger** (docs/utseende.md): skriv
+  `bg-brand`, `text-on-brand`, `bg-nav` och `text-brand-text` för det som ska ha kundens färg, och
+  statusfärgerna för det som betyder ett läge. Skriv aldrig en färgkod i en sida eller komponent (ett
+  test stoppar det). Varje företag kan ha egna färger; statusfärgerna är desamma för alla.
 - Demoföretagen är påhittade, ett per paket, och återställs vid varje bygge. De skickar aldrig e-post.
 - Kontrollera regler, gränsvärden och intervall mot källan (Arbetsmiljöverket, Livsmedelsverket,
   räddningstjänsten, standarden) innan de skrivs in i ett paket. Skriv källan i docs/.

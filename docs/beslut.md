@@ -2,6 +2,35 @@
 
 Nyaste överst.
 
+## December 2026 – kundens färger
+
+Bakgrunden: önskemålet att kunna anpassa appen efter kunden, enklast med kundens egna färger, och ett
+råd från designen om att bygga med färgroller från början.
+
+- **Sidorna pekar på roller, inte på färger** (`brand`, `nav` med flera, docs/utseende.md). Standarden
+  är Linje. Ett test stoppar färgkoder i sidor och komponenter.
+- **Ett företag väljer två färger**, huvudfärgen och menyns färg, och appen räknar fram resten. Designens
+  råd var en kontrollerad uppsättning på fyra–fem värden per kund; med två val och resten framräknat
+  kan ingen välja en kombination där texten inte går att läsa.
+- **Färgerna sparas på företaget i databasen**, inte som en fil per kund i koden. En ny kund behöver då
+  ingen ny version av appen.
+- **Den ansvariga ändrar färgerna själv** under Inställningar, med förhandsvisning. Det går också att
+  sätta dem när kunden läggs upp.
+- **Färger som inte går att läsa på sparas inte**: för lika varandra, eller mitt emellan ljust och mörkt.
+- **Statusfärgerna och de neutrala färgerna är desamma för alla.** Med en grön kund står *Klar* ändå
+  alltid som ett ord.
+- **Menyn får vara ljus.** Då blir texten i den mörk av sig själv. Det gör att förslag som *Gröna
+  nyanser* och *Lila* (från designens exempel) fungerar utan egen kod.
+- **Rollerna sätts av servern på hela sidan**, så att sidan aldrig visas i fel färg först.
+- **Startsidan och inloggningen har alltid standarden**, eftersom ingen kund är känd där. En inbjudan
+  visas i företagets färger.
+- **Det valda filtret i handlingsplanen är neutralt mörkt**, inte i menyns färg, så att det syns lika
+  bra med en ljus meny.
+- **Fem färdiga förslag** till att börja med. Ett nytt läggs till som en rad i koden.
+- **Inte nu:** kundens logotyp (steg 2), ljusa tonplattor i kundens färg, och olika färger per enhet.
+- **Öppen fråga:** designens exempel kallade standarden *Skyld* och hade lila som huvudfärg. Appen
+  heter fortfarande QMS-plattformen och har Linje som standard tills namnet och standardfärgen är bestämda.
+
 ## December 2026 – steg 1, grunden
 
 - **Samma paket som förskoleappen**, i samma versioner. Inget nytt beroende för språken: texterna är
@@ -33,7 +62,7 @@ Nyaste överst.
   först.
 - **På smal skärm ligger menyn överst** och valen radbryts, som Linje beskriver. Det får ses över när
   modulerna blir fler än vad som ryms.
-- **Inte i steg 1:** fler enheter och att byta enhet, e-post, kundens egen logotyp och färg.
+- **Inte i steg 1:** fler enheter och att byta enhet, e-post och kundens logotyp.
 
 ## December 2026 – start
 

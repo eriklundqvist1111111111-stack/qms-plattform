@@ -6,18 +6,18 @@ test("företagets och enhetens namn", async ({ page }) => {
   await nav(page).getByRole("link", { name: "Inställningar" }).click();
   await page.getByLabel("Företagets namn").fill("Lindqvist Mek & Svets");
   await page.getByLabel("Enhetens namn").fill("Verkstad Norr");
-  await page.getByRole("button", { name: "Spara" }).click();
+  await page.getByRole("button", { name: "Spara", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Sparat." })).toBeVisible();
   await expect(page.locator("aside")).toContainText("Lindqvist Mek & Svets");
   await expect(page.locator("aside")).toContainText("Verkstad Norr");
   // Ett för kort namn sparas inte.
   await page.getByLabel("Företagets namn").fill("x");
-  await page.getByRole("button", { name: "Spara" }).click();
+  await page.getByRole("button", { name: "Spara", exact: true }).click();
   await expect(page.locator("p[role=alert]")).toHaveText("Skriv ett namn.");
   // Tillbaka, så att de andra testerna börjar likadant.
   await page.getByLabel("Företagets namn").fill("Lindqvist Mekaniska");
   await page.getByLabel("Enhetens namn").fill("Verkstaden");
-  await page.getByRole("button", { name: "Spara" }).click();
+  await page.getByRole("button", { name: "Spara", exact: true }).click();
   await expect(page.locator("aside")).toContainText("Lindqvist Mekaniska");
   await expect(page.locator("aside")).toContainText("Verkstaden");
 });

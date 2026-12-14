@@ -69,11 +69,13 @@ qms-appen (ändringsloggen).
   (`/plan`: öppna, mina, försenade, klara).
 - **Inställningar** (`/settings`): företagets och enhetens namn, språket, användarna och det egna kontot.
 - **Svenska och engelska**, valt per företag.
-- Utseendet **Linje**, och demoföretaget *Lindqvist Mekaniska* med en person per roll.
+- Utseendet **Linje**, och **kundens egna färger** med samma layout (docs/utseende.md): den ansvariga
+  väljer ett färdigt förslag eller två egna färger, och appen ser till att texten går att läsa.
+- Demoföretaget *Lindqvist Mekaniska* med en person per roll.
 - Tester på dator och mobil, och kontrollen på GitHub.
 
-Inte med än: fler enheter i samma företag och att byta enhet (steg 12), e-post (steg 5), kundens egen
-logotyp och färg (steg 2), och att modulerna lägger egna saker överst på översikten (kommer med den
+Inte med än: fler enheter i samma företag och att byta enhet (steg 12), e-post (steg 5), kundens
+logotyp (steg 2), och att modulerna lägger egna saker överst på översikten (kommer med den
 första riktiga modulen).
 
 Kunden märker: det går att logga in, lägga till åtgärder och bjuda in en kollega.
@@ -88,7 +90,7 @@ Hämtas från qms-appen.
   och nästa datum.
 - Översikten visar det som är försenat och det som ska ses över inom varningstiden.
 - Läsa in en Excel-fil med befintliga dokument, och export till Excel.
-- Kundens egen logotyp och färg i toppen.
+- Kundens egen logotyp. (Kundens färger finns sedan steg 1, docs/utseende.md.)
 
 Kunden märker: labbet kan lämna sin Excel-fil. **Efter det här steget kan den första kunden flytta in.**
 

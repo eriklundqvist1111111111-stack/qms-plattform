@@ -20,7 +20,7 @@ test("företagets språk gäller hela appen", async ({ page }) => {
   await openDemo(page);
   await page.goto("/settings");
   await page.getByLabel("Språk i appen").selectOption({ label: "English" });
-  await page.getByRole("button", { name: "Spara" }).click();
+  await page.getByRole("button", { name: "Spara", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   try {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");

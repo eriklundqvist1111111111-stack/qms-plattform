@@ -83,9 +83,9 @@ test kontrollerar att platshållarna (`{name}`) är desamma. En modul har sina t
 
 ## Utseendet
 
-Designsystemet Linje: mörk meny till vänster (överst på smal skärm), lime som enda signalfärg för det
-valda menyvalet och den viktigaste knappen, och statusfärger som alltid står med ett ord. Färgerna och
-typsnitten finns i `src/app/globals.css`. Kundens egen logotyp och färg kommer i steg 2.
+Designsystemet Linje: en meny till vänster (överst på smal skärm), en signalfärg för det valda menyvalet
+och den viktigaste knappen, och statusfärger som alltid står med ett ord. Varje företag kan ha sina egna
+färger med samma layout: docs/utseende.md. Kundens logotyp kommer i steg 2.
 
 ## Demon
 
