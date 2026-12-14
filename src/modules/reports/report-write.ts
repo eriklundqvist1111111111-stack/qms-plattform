@@ -2,7 +2,6 @@
  * Sparar ett nytt ärende med sina bilder. Används av QR-sidan, av appen och av demon, och ligger därför
  * för sig utan något som bara går att köra i appen.
  */
-import { Prisma } from "@prisma/client";
 import type { Db } from "@/core/audit";
 import { imageType, type ImageType } from "@/core/images";
 import { MAX_PHOTOS, PHOTO_MAX_BYTES } from "./rules";
@@ -68,13 +67,5 @@ async function nextNumber(db: Db): Promise<number> {
   return (await db.reportCounter.create({ data: { last: (highest?.number ?? 0) + 1 }, select: { last: true } })).last;
 }
 
-/** Försöker igen om två rapporter samtidigt råkade bli enhetens första. */
-export async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
-  for (let i = 1; ; i++) {
-    try {
-      return await fn();
-    } catch (e) {
-      if (i >= tries || !(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
-    }
-  }
-}
+/** Försöker igen om två rapporter samtidigt råkade bli enhetens första (src/core/retry.ts). */
+export { withRetry } from "@/core/retry";

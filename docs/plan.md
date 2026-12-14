@@ -145,15 +145,15 @@ docs/platser.md.
 - Företaget väljer om en annan person än den som åtgärdade ska stänga ärendet.
 - Ärendets nummer återanvänds aldrig.
 
-### Steg 4 – Kontroller och ronder
+### Steg 4 – Kontroller och ronder (klart december 2026)
 
-Hämtas från förskoleappen och kök-appen (kontrollerna) och avvikelse-appen (protokollet som PDF).
+Hämtat från förskoleappen och kök-appen (kontrollerna). Hur det fungerar: docs/kontroller.md.
 
-- Checklistor i mobilen: OK, Brist eller Gäller inte. En brist blir en åtgärd, eller en avvikelse med
-  bild om den modulen är på.
-- Kontrollerna läggs i Året och påminner när det är dags.
-- Vissa kontroller kan göras via QR-koden utan inloggning.
-- Protokoll att skriva ut.
+- **Checklistor i mobilen:** OK, Brist eller Gäller inte. En brist blir en avvikelse med bild om den
+  modulen är på, annars en åtgärd i handlingsplanen.
+- **Kontrollerna syns i Året** och på översikten, och säger till när det är dags.
+- **Via QR-koden utan inloggning,** för de kontroller som är upplagda för det.
+- **Protokoll** att skriva ut, som aldrig ändras.
 
 **Efter steg 4 finns det som Geminis förslag kallade första versionen:** dokument, avvikelser och
 kontroller på en gemensam grund.

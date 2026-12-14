@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
-import { fromIso } from "@/core/dates";
+import { fromIso, todayIso } from "@/core/dates";
 import { formatDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
+import { activeHooks } from "@/modules/hook-registry";
 import { messages } from "@/modules/year/messages";
-import { intervalLabel } from "@/modules/year/rules";
+import { activityStatus, intervalLabel } from "@/modules/year/rules";
 import { activityRows, counts, warnDaysFor } from "@/modules/year/store";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,6 +34,9 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
     return { warnDays, all: await activityRows(warnDays, m) };
   });
   const rows = status === "all" ? all : all.filter((r) => r.status.kind === status);
+  // Det andra påslagna moduler har med datum (t.ex. kontrollerna) visas under, för att året ska gå att se på ett ställe.
+  const today = todayIso(now);
+  const others = (await Promise.all(activeHooks(user).filter((a) => a.key !== "year").map(async (a) => ({ key: a.key, group: await a.hooks.scheduled?.({ user, lang, now }) })))).flatMap((o) => (o.group ? [{ key: o.key, ...o.group }] : []));
   const n = counts(all);
   const labels: Record<StatusFilter, string> = { all: m.filterAll, late: m.filterLate, soon: m.filterSoon, planned: m.filterPlanned };
 
@@ -93,6 +97,27 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
           </div>
         )}
       </section>
+
+      {others.map((o) => (
+        <section key={o.key} aria-labelledby={`year-${o.key}`} className="card flex flex-col gap-4 p-6">
+          <h2 id={`year-${o.key}`} className="h2">{o.title}</h2>
+          <ul className="flex flex-col divide-y divide-line">
+            {o.items.map((it) => {
+              const st = activityStatus(it.nextAt, today, warnDays, m);
+              return (
+                <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
+                  <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+                    <Link href={it.href} className="font-semibold break-words hover:underline">{it.name}</Link>
+                    <span className="text-sm text-muted">{it.detail} · {it.owner ?? m.noOwner}</span>
+                  </div>
+                  <span className="text-sm whitespace-nowrap">{formatDay(fromIso(it.nextAt), now, lang)}</span>
+                  <Chip tone={st.tone}>{st.label}</Chip>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }

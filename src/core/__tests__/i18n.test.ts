@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fmt, langOf, MESSAGES, placeholders } from "../i18n";
+import { messages as checkMessages } from "../../modules/checks/messages";
 import { messages as documentMessages } from "../../modules/documents/messages";
 import { messages as reportMessages } from "../../modules/reports/messages";
 import { messages as yearMessages, SUGGESTIONS } from "../../modules/year/messages";
@@ -30,6 +31,7 @@ describe("texterna", () => {
     compare(documentMessages.sv, documentMessages.en);
     compare(yearMessages.sv, yearMessages.en);
     compare(reportMessages.sv, reportMessages.en);
+    compare(checkMessages.sv, checkMessages.en);
     expect(SUGGESTIONS.en).toHaveLength(SUGGESTIONS.sv.length);
   });
 

@@ -75,6 +75,8 @@ model Unit {
   reportPhotos ReportPhoto[]
   reportSettings ReportSettings[]
   reportCounters ReportCounter[]
+  checklists     Checklist[]
+  checkRuns      CheckRun[]
 
   @@index([companyId])
 }
@@ -129,6 +131,8 @@ model User {
   reportsOwned     Report[] @relation("reportResponsible")
   reportsFixed     Report[] @relation("reportFixedBy")
   reportsClosed    Report[] @relation("reportClosedBy")
+  checklistsOwned  Checklist[]
+  checkRunsDone    CheckRun[]
 
   @@unique([accountId, unitId])
   @@index([unitId])
@@ -372,7 +376,8 @@ model Place {
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 
-  reports Report[]
+  reports    Report[]
+  checklists Checklist[]
 
   @@unique([unitId, name])
 }
@@ -467,4 +472,58 @@ model ReportCounter {
   unitId String @unique @default("")
   unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
   last   Int
+}
+
+/// En checklista för en kontroll eller rond som återkommer (docs/kontroller.md), t.ex. skyddsronden
+/// eller veckokontrollen av truckarna. Punkterna ligger i `items`, en text per punkt.
+model Checklist {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name      String
+  /// Vad som ska gås igenom och hur, kort.
+  note      String   @default("")
+  items     String[] @default([])
+  /// Hur ofta: w1, w2 (veckor) eller m1, m3, m6, m12 (månader).
+  interval  String   @default("m1")
+  nextAt    DateTime @db.Date
+  /// Den som ser till att kontrollen blir gjord.
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  placeId   String?
+  place     Place?   @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  /// Kontrollen kan göras via platsens QR-kod, utan inloggning.
+  viaQr     Boolean  @default(false)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  runs CheckRun[]
+
+  @@unique([unitId, name])
+  @@index([unitId, nextAt])
+}
+
+/// En genomförd kontroll: protokollet. Ändras aldrig efteråt. `results` är en lista med en rad per punkt:
+/// texten som den var då, svaret (ok, issue eller na), en anteckning och vad en brist blev.
+model CheckRun {
+  id            String    @id @default(cuid())
+  unitId        String    @default("")
+  unit          Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  checklistId   String
+  checklist     Checklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  /// Checklistans namn när kontrollen gjordes.
+  checklistName String
+  doneAt        DateTime  @default(now())
+  doneById      String?
+  doneBy        User?     @relation(fields: [doneById], references: [id], onDelete: SetNull)
+  /// Namnet på den som gjorde kontrollen via QR-kod, utan inloggning.
+  doneByName    String    @default("")
+  /// "app" eller "qr".
+  source        String    @default("app")
+  placeName     String    @default("")
+  note          String    @default("")
+  results       Json
+
+  @@index([checklistId, doneAt])
 }

@@ -8,9 +8,8 @@ import { requireUser } from "@/core/auth";
 import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
 import { getT } from "@/core/i18n/server";
-import { placeLinks } from "@/core/modules";
 import { withUnit } from "@/core/scope";
-import { MODULES } from "@/modules/registry";
+import { placeLinksFor } from "@/modules/hook-registry";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.settings.placeSign };
@@ -26,7 +25,7 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
   if (!place) notFound();
   const url = `${await baseUrl()}/p/${place.code}`;
   const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
-  const lines = placeLinks(MODULES, user, place.code, lang).map((l) => l.sign);
+  const lines = (await placeLinksFor({ id: place.id, unitId: place.unitId, code: place.code, company: user }, lang)).map((l) => l.sign);
   return (
     <>
       <div className="no-print">

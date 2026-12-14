@@ -8,10 +8,19 @@ import type { Db } from "@/core/audit";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import type { SessionUser } from "@/core/auth";
 import type { DemoIds } from "@/core/demo";
+import type { ImageType } from "@/core/images";
 import type { Lang } from "@/core/i18n";
 import type { TodoItem } from "@/core/overview";
 
 export type HookContext = { user: SessionUser; lang: Lang; now: Date };
+
+/** En brist som en modul lämnar över till en annan, t.ex. från en kontroll till avvikelserna. */
+export type Issue = { text: string; place: { id: string; name: string } | null; reporterName: string; source: "qr" | "app"; photos: { type: ImageType; data: Uint8Array }[] };
+/** Vad bristen blev: modulens nyckel, radens id och en kort text att visa, t.ex. "Ärende 12". */
+export type IssueRef = { kind: string; id: string; label: string };
+
+/** Något med datum som en modul visar i Året, t.ex. en kontroll. Datum som ÅÅÅÅ-MM-DD. */
+export type ScheduledItem = { key: string; name: string; detail: string; owner: string | null; nextAt: string; href: string };
 
 export type ModuleHooks = {
   /** Körs i samma ändring när modulen slås på: lägger in det modulen behöver för att börja (t.ex. förslag på typer). */
@@ -24,6 +33,15 @@ export type ModuleHooks = {
   section?: (ctx: HookContext) => Promise<ReactNode>;
   /** Meningen och fältens namn i ändringsloggen för modulens tabeller. */
   audit?: (entry: AuditEntry, lang: Lang) => ModuleAudit | null;
+  /**
+   * Tar emot en brist från en annan modul och gör den till sitt eget (avvikelserna gör ett ärende). Körs i
+   * den andra modulens ändring. Finns ingen påslagen modul som tar emot blir bristen en vanlig åtgärd.
+   */
+  receiveIssue?: (db: Db, issue: Issue, lang: Lang) => Promise<IssueRef>;
+  /** Har modulen något att göra på den här platsen just nu? Utan kroken: alltid (docs/platser.md). */
+  placeAvailable?: (place: { id: string; unitId: string }) => Promise<boolean>;
+  /** Det modulen har med datum, som Året visar under sina egna aktiviteter när båda är på. */
+  scheduled?: (ctx: HookContext) => Promise<{ title: string; items: ScheduledItem[] } | null>;
   /** Modulens exempel i demoföretaget. */
   demo?: (db: Db, ids: DemoIds) => Promise<void>;
 };

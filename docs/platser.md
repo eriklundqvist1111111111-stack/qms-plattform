@@ -33,6 +33,10 @@ Modulen säger i sin `module.ts` vad den har på en plats:
 place: { path: "/r", label: { sv: "Rapportera en avvikelse", … }, sign: { sv: "Har något hänt? Rapportera här.", … } }
 ```
 
+Med kroken `placeAvailable` (docs/moduler.md) kan modulen dessutom säga om den har något på just den
+platsen. Kontrollerna visas bara på platser som har en kontroll upplagd för QR. Annars går den som
+skannar rakt till rapporten.
+
 `path` är modulens sida utan inloggning (`/r/<kod>`), `label` knappen när flera moduler delar på
 koden, och `sign` raden på skylten. Sidan ligger utanför inloggningen och ska själv kontrollera att
 modulen är på för platsens företag (`placeByCode` och `isModuleOn`).

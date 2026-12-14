@@ -7,6 +7,7 @@ import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import type { ModuleHooks } from "../hooks";
 import { messages } from "./messages";
+import { createReport } from "./report-write";
 import { excerpt, kindLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
 import { demo } from "./setup";
 import { reportCounts, reportRows } from "./store";
@@ -115,6 +116,12 @@ export const hooks: ModuleHooks = {
         )}
       </section>
     );
+  },
+
+  /** En brist från en annan modul (t.ex. en kontroll) blir ett ärende här. */
+  async receiveIssue(db, issue, lang) {
+    const report = await createReport(db, issue);
+    return { kind: "reports", id: report.id, label: fmt(messages[lang].caseNo, { n: report.number }) };
   },
 
   audit,

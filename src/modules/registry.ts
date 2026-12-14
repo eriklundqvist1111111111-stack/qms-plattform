@@ -4,8 +4,9 @@
  * skickar listan till grundens regler.
  */
 import type { ModuleDef } from "@/core/modules";
+import { checks } from "./checks/module";
 import { documents } from "./documents/module";
 import { reports } from "./reports/module";
 import { year } from "./year/module";
 
-export const MODULES: ModuleDef[] = [reports, documents, year];
+export const MODULES: ModuleDef[] = [reports, checks, documents, year];

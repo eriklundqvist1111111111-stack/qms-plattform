@@ -169,6 +169,10 @@ describe("demon", () => {
     expect(yearCounts(activities)).toEqual({ all: 5, late: 1, soon: 1, planned: 3 });
     expect(activities.map((r) => r.name).slice(0, 2)).toEqual(["Skyddsrond", "Kontroll av brandskyddet"]);
     expect(await withUnit(newUnit, () => prisma.activityCompletion.count())).toBe(4);
+    // Kontroller: tre checklistor och ett protokoll, ingen försenad och ingen brist inlagd.
+    expect(await withUnit(newUnit, () => prisma.checklist.count())).toBe(3);
+    expect(await withUnit(newUnit, () => prisma.checkRun.count())).toBe(1);
+    expect(await withUnit(newUnit, () => prisma.checklist.count({ where: { nextAt: { lt: new Date() } } }))).toBe(0);
     // Avvikelser: tre platser och sex ärenden, två av dem nya och ett en kundreklamation.
     expect(await withUnit(newUnit, () => prisma.place.count())).toBe(3);
     expect(await withUnit(newUnit, () => prisma.report.groupBy({ by: ["status"], _count: { _all: true }, orderBy: { status: "asc" } }))).toEqual([

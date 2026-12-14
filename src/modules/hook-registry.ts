@@ -6,18 +6,35 @@ import "server-only";
 import type { SessionUser } from "@/core/auth";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import type { Lang } from "@/core/i18n";
-import { enabledModules } from "@/core/modules";
+import { enabledModules, placeLinks, type PlaceLink } from "@/core/modules";
+import { hooks as checks } from "./checks/hooks";
 import { hooks as documents } from "./documents/hooks";
 import type { ModuleHooks } from "./hooks";
 import { MODULES } from "./registry";
 import { hooks as reports } from "./reports/hooks";
 import { hooks as year } from "./year/hooks";
 
-export const HOOKS: Record<string, ModuleHooks> = { reports, documents, year };
+export const HOOKS: Record<string, ModuleHooks> = { reports, checks, documents, year };
 
 /** Krokarna för modulerna som är på för den inloggades företag, i registrets ordning. */
 export function activeHooks(user: Pick<SessionUser, "isDemo" | "modules">): { key: string; hooks: ModuleHooks }[] {
   return enabledModules(MODULES, user).flatMap((m) => (HOOKS[m.key] ? [{ key: m.key, hooks: HOOKS[m.key]! }] : []));
+}
+
+/** Modulen som tar emot brister för företaget, om någon påslagen gör det (docs/moduler.md). */
+export function issueReceiver(company: { isDemo: boolean; modules: string[] }): NonNullable<ModuleHooks["receiveIssue"]> | null {
+  for (const m of enabledModules(MODULES, company)) {
+    const receive = HOOKS[m.key]?.receiveIssue;
+    if (receive) return receive;
+  }
+  return null;
+}
+
+/** Det som går att göra på en plats just nu: de påslagna modulerna som har något där (docs/platser.md). */
+export async function placeLinksFor(place: { id: string; unitId: string; code: string; company: { isDemo: boolean; modules: string[] } }, lang: Lang): Promise<PlaceLink[]> {
+  const links = placeLinks(MODULES, place.company, place.code, lang);
+  const open = await Promise.all(links.map((l) => HOOKS[l.key]?.placeAvailable?.(place) ?? true));
+  return links.filter((_, i) => open[i]);
 }
 
 /** Ändringsloggens mening för en moduls tabell. Gäller även avstängda moduler: det som har hänt står kvar. */
