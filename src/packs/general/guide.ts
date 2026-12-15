@@ -82,6 +82,8 @@ const workEnvironment: GuideArea = {
       text: t("Får nyanställda en introduktion i hur de arbetar säkert?", "Do new employees get an introduction to working safely?"),
       action: t("Gör en introduktion för nyanställda", "Make an introduction for new employees"),
       why: t("Den som är ny löper större risk att skadas.", "Someone who is new runs a greater risk of getting hurt."),
+      auto: { fact: "competence.intro", text: t("Appen ser en klar introduktion under Kompetens.", "The app can see a completed introduction under Competence.") },
+      link: { href: "/competence", label: t("Bocka av introduktionen under Kompetens", "Tick off the introduction under Competence"), needs: "competence" },
     },
     {
       key: "arbetsmiljo.belastning", priority: 3,

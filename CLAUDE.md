@@ -13,6 +13,8 @@ Kontroller och ronder: docs/kontroller.md. Påminnelser med e-post: docs/paminne
 Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömningens frågor: docs/risker.md.
 Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
 Brandskydd (ansvar, regler, utbildning, utrymningsövningar): docs/brandskydd.md.
+Kompetens (personal, kurser och intyg som går ut, introduktionen) och byggklossen Register med datum:
+docs/kompetens.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -177,6 +179,10 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   adressen till det nya sparas i ett test.
 - En modul som fyller i något i demon kan ändra vad guiden visar där (frågor som appen besvarar själv):
   kör guidens tester när demon får nytt innehåll.
+- `page.getByRole("alert")` hittar också Next.js egen ruta som läser upp sidans titel: peka ut `main`
+  eller formuläret först.
+- `<details open={...}>` som styrs från servern fälls ihop när värdet ändras efter en sparning, men inte
+  annars. Ett formulär som ska stå kvar öppet håller reda på det själv (`Fold` i Kompetens).
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

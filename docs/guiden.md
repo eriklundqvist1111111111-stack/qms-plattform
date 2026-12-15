@@ -46,6 +46,7 @@ tidigare Nej bockar appen av den, med kommentaren *Appen ser att det är gjort.*
 | `fire.responsibility` | det står vem som ansvarar för brandskyddet | Brandskydd |
 | `fire.rules` | reglerna för det som kan orsaka brand är skrivna | Brandskydd |
 | `fire.practice` | en utrymningsövning eller utbildning de senaste tre åren | Brandskydd |
+| `competence.intro` | minst en som arbetar här har en klar introduktion | Kompetens |
 
 Stämmer uppgiften inte ställs frågan som vanligt. Den som har sina dokument på annat håll kan svara Ja
 själv.

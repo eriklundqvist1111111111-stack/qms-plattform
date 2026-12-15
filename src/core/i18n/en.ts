@@ -135,6 +135,16 @@ export const en: Messages = {
     footer: "You get this from {app}. Under Settings you choose what you want by e-mail.",
     sourcePlan: "The action plan",
   },
+  expiry: {
+    valid: "Valid until {day}",
+    soon: "Expires {day}",
+    expired: "Expired {day}",
+    open: "Valid until further notice",
+    chipValid: "Valid",
+    chipSoon: "Expires soon",
+    chipExpired: "Expired",
+    chipMissing: "Missing",
+  },
   guide: {
     title: "Getting started guide",
     eyebrow: "Get started",

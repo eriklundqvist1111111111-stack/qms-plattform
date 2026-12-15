@@ -14,8 +14,9 @@ Koden: `src/core/reminders.ts` (vad som ska med och hur mejlet lyder), `src/core
 
 - **Inget att säga: inget mejl.**
 - **Påminnelsen** gäller det personen själv ansvarar för: åtgärder i handlingsplanen, granskningar av
-  dokument (ägaren), aktiviteter i Året och kontroller. Modulerna lämnar sina datum genom kroken `due`
-  (docs/moduler.md), och bara påslagna moduler är med.
+  dokument (ägaren), aktiviteter i Året, kontroller och de egna kurserna och intygen
+  (docs/kompetens.md). Modulerna lämnar sina datum genom kroken `due` (docs/moduler.md), och bara
+  påslagna moduler är med.
 - **Veckans sammanfattning** tar med allt som är försenat och det som ska vara klart inom sju dagar. Den
   som är ansvarig för enheten får dessutom en rad om hela enheten.
 - **Mejlet om en ny avvikelse innehåller aldrig rapportens text.** Bara ärendets nummer, platsen och en

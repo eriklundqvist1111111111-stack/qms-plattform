@@ -88,6 +88,9 @@ model Unit {
   annualReviews  AnnualReview[]
   fireInfos      FireInfo[]
   fireDrills     FireDrill[]
+  staff          Staff[]
+  skills         Skill[]
+  staffSkills    StaffSkill[]
   emailLog       EmailLog[]
 
   @@index([companyId])
@@ -147,6 +150,7 @@ model User {
   tasksAssigned  TaskAssignment[]
   annualReviews  AnnualReview[]
   fireDrills     FireDrill[]
+  staffProfiles  Staff[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -802,4 +806,71 @@ model FireDrill {
   createdAt  DateTime  @default(now())
 
   @@index([unitId, heldAt])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Kompetens (docs/kompetens.md)
+// ---------------------------------------------------------------------------------------------
+
+/// En person i personalen, i kompetensregistret. Alla i personalen har inte en inloggning, så registret
+/// har sina egna rader. Bara namn och roll sparas.
+model Staff {
+  id          String    @id @default(cuid())
+  unitId      String    @default("")
+  unit        Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name        String
+  /// T.ex. "Svetsare".
+  title       String    @default("")
+  /// Inloggningen i appen, om personen har en. Då går påminnelserna till hen.
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  active      Boolean   @default(true)
+  /// Introduktionen: punkterna som är gjorda (nycklar ur modulens eller paketets lista), och när alla var klara.
+  introDone   String[]  @default([])
+  introDoneAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  records StaffSkill[]
+
+  @@unique([unitId, name])
+}
+
+/// En kompetens som går att ha: en kurs, ett intyg eller en behörighet, t.ex. "Truckförare".
+model Skill {
+  id          String   @id @default(cuid())
+  unitId      String   @default("")
+  unit        Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name        String
+  /// Hur länge den gäller, i månader. Tomt = tills vidare.
+  validMonths Int?
+  /// Alla i personalen ska ha den. Då visas den som Saknas för den som inte har den.
+  forAll      Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  records StaffSkill[]
+
+  @@unique([unitId, name])
+}
+
+/// Ett tillfälle: en person fick en kompetens en viss dag. Den senaste raden per person och kompetens
+/// är den som gäller. Namnen sparas på raden, så att ändringsloggen går att läsa.
+model StaffSkill {
+  id        String    @id @default(cuid())
+  unitId    String    @default("")
+  unit      Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  staffId   String
+  staff     Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  skillId   String
+  skill     Skill     @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  staffName String
+  skillName String
+  takenAt   DateTime  @db.Date
+  /// När den går ut. Tomt = gäller tills vidare.
+  expiresAt DateTime? @db.Date
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+
+  @@index([unitId, staffId])
+  @@index([unitId, expiresAt])
 }

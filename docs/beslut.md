@@ -2,6 +2,30 @@
 
 Nyaste överst.
 
+## December 2026 – kompetens
+
+- **Steg 8 byggs i tre delar:** Kompetens, Leverantörer och Utrustning, en modul och en PR i taget.
+- **Register med datum är en byggkloss i grunden** (`src/core/expiry.ts`), inte kod i varje modul. Alla
+  tre modulerna visar läget på samma sätt och med samma ord: Gäller, Går ut snart, Har gått ut.
+  Varningstiden är enhetens egen, samma som för åtgärder och kontroller.
+- **Personalen är en egen lista, skild från appens användare.** I ett litet företag har de flesta ingen
+  inloggning, men alla har kurser och intyg. En person kan kopplas till sin inloggning, och får då
+  påminnelserna själv.
+- **Ingen tas bort ur registret.** Den som har slutat göms, och en kompetens som inte används stängs av.
+  Det som är sparat ligger kvar, så att det går att visa vem som hade vad.
+- **Ett tillfälle är en rad per person,** och det senaste gäller. De äldre ligger kvar som historik.
+  Namnen på personen och kompetensen sparas på raden, så att ändringsloggen går att läsa.
+- **Kompetenserna är förslag, inte förval.** Inget läggs in när modulen slås på: en lista med kurser som
+  företaget inte har skulle bara visa en massa som *Saknas*.
+- **Bara det som har gått ut larmar på översikten.** Det som saknas eller går ut snart syns på modulens
+  sida. Översikten ska visa det som brådskar, inte allt som inte är perfekt.
+- **Ingen spärr i den här modulen.** Appen vet inte vem som gör vilket arbete, så den kan inte stoppa
+  någon. Spärren kommer med utrustningen (8c), där appen vet vad som används.
+- **Giltighetstiderna i förslagen är kontrollerade** mot källan där det finns en (heta arbeten fem år,
+  HLR varje år). Där reglerna inte säger något är förslaget *tills vidare* (docs/kompetens.md).
+- **Formulären för ny person och ny kompetens står kvar öppna efter en sparning,** så att flera kan
+  läggas in i rad.
+
 ## December 2026 – brandskydd och Arbetsmiljöverket
 
 - **Brandskyddsmodulen har ingen egen kontroll.** Kontrollen av släckare och utrymningsvägar är en

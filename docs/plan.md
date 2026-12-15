@@ -213,9 +213,19 @@ Hämtas från förskoleappen och kök-appen. Byggs i tre delar, en modul i taget
 
 ### Steg 8 – Kompetens, leverantörer och utrustning
 
-Delvis nytt. Alla tre byggs på samma kloss: ett register där varje sak har ett datum som går ut.
+Delvis nytt. Alla tre byggs på samma kloss: ett register där varje sak har ett datum som går ut
+(`src/core/expiry.ts`). Steget byggs i tre delar, en modul och en PR i taget.
 
-- **Kompetens:** vem får göra vad, kurser och intyg som går ut, introduktion för nyanställda.
+**8a – Kompetens (klart december 2026).** Hur det fungerar: docs/kompetens.md.
+
+- **Personalen** som en egen lista: alla behöver inte en inloggning.
+- **Kompetenserna** med giltighetstid, och om alla ska ha dem. Sex förslag att börja från.
+- **Kurser och intyg** registreras för flera personer på en gång. Det som har gått ut hamnar överst på
+  översikten.
+- **Introduktionen** för den som är ny: nio punkter att bocka av.
+
+**8b och 8c – kvar:**
+
 - **Leverantörer:** register, intyg med slutdatum och en enkel bedömning per år. Avvikelser räknas per
   leverantör.
 - **Utrustning och kalibrering:** mätverktyg och maskiner med datum för service och kalibrering. Det

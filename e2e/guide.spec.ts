@@ -43,7 +43,7 @@ test("ägaren lägger upp ett företag med paket, och guidens Nej blir åtgärde
   await page.getByLabel("Samma lösenord igen").fill("guidens-losenord-1");
   await page.getByRole("button", { name: "Spara och logga in" }).click();
   await expect(page).toHaveURL(/\/overview$/);
-  for (const name of ["Kom igång", "Avvikelser", "Kontroller", "Risker", "Arbetsmiljö", "Brandskydd", "Dokument", "Året"]) await expect(nav(page).getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Kom igång", "Avvikelser", "Kontroller", "Risker", "Arbetsmiljö", "Brandskydd", "Kompetens", "Dokument", "Året"]) await expect(nav(page).getByRole("link", { name, exact: true })).toBeVisible();
   const todo = page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem");
   await expect(todo).toHaveCount(1);
   await expect(todo.first()).toContainText("Börja med Kom igång-guiden");

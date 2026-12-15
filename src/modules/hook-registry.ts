@@ -9,6 +9,7 @@ import type { Lang } from "@/core/i18n";
 import { enabledModules, placeLinks, type PlaceLink } from "@/core/modules";
 import type { DueItem } from "@/core/reminders";
 import { hooks as checks } from "./checks/hooks";
+import { hooks as competence } from "./competence/hooks";
 import { hooks as documents } from "./documents/hooks";
 import { hooks as fire } from "./fire/hooks";
 import type { ModuleHooks } from "./hooks";
@@ -18,7 +19,7 @@ import { hooks as risks } from "./risks/hooks";
 import { hooks as workenv } from "./workenv/hooks";
 import { hooks as year } from "./year/hooks";
 
-export const HOOKS: Record<string, ModuleHooks> = { reports, checks, risks, workenv, fire, documents, year };
+export const HOOKS: Record<string, ModuleHooks> = { reports, checks, risks, workenv, fire, competence, documents, year };
 
 /** Krokarna för modulerna som är på för den inloggades företag, i registrets ordning. */
 export function activeHooks(user: Pick<SessionUser, "isDemo" | "modules">): { key: string; hooks: ModuleHooks }[] {
