@@ -15,6 +15,7 @@ Paketet Kök (innehållet och källorna): docs/kok.md. Allergener (rätterna, g�
 Leveranser (mottagningskontrollen, anmärkningen som blir en avvikelse om leverantören): docs/leveranser.md.
 Krisplan (rutiner, telefonlista, kopian i mobilen utan täckning): docs/krisplan.md.
 Paketet Förskola (innehållet, källorna, spärren mot barns namn): docs/forskola.md.
+Kränkande behandling (rapporten, stegen, årets plan, vem som ser vad): docs/krankande-behandling.md.
 Påminnelser med e-post: docs/paminnelser.md.
 Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömningens frågor: docs/risker.md.
 Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
@@ -226,6 +227,10 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   revisionsmappen. Räkna med att rätta siffrorna i `modules`, `guide` och `folder`.
 - En rutin eller punkt vars rubrik skiljer sig mellan paket ska ha olika nycklar: ändringsloggen slår upp
   rubriken på nyckeln utan att veta vilket paket företaget har.
+- En regel kan ha ändrats sedan den gamla appen byggdes (skollagen om kränkande behandling ändrades den
+  1 augusti 2026): läs källan på nytt, och lita inte på det som står i källappens dokumentation.
+- Det som är känsligt (ärenden om barn) döljs också i ändringsloggen (`hidden` i modulens `audit`) och i
+  revisionsmappen: annars läcker texten ut den vägen, till fler än dem som får se sidan.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

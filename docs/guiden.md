@@ -47,6 +47,7 @@ tidigare Nej bockar appen av den, med kommentaren *Appen ser att det är gjort.*
 | `fire.rules` | reglerna för det som kan orsaka brand är skrivna | Brandskydd |
 | `fire.practice` | en utrymningsövning eller utbildning de senaste tre åren | Brandskydd |
 | `competence.intro` | minst en som arbetar här har en klar introduktion | Kompetens |
+| `abuse.plan` | planen mot kränkande behandling är fastställd det senaste året | Kränkande behandling |
 | `crisis.adopted` | krisplanen är fastställd eller genomgången det senaste året | Krisplan |
 | `suppliers.reviewed` | de viktiga leverantörerna är bedömda det senaste året | Leverantörer |
 | `equipment.checked` | allt som görs regelbundet med utrustningen är i ordning | Utrustning |

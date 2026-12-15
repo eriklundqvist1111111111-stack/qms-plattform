@@ -1,4 +1,4 @@
-import { Blocks, Building2, CalendarDays, ClipboardCheck, Compass, FileText, Flame, GraduationCap, HardHat, House, ListChecks, Package, Settings, Shield, Siren, SquareCheck, Thermometer, TriangleAlert, Truck, Utensils, Wrench, type LucideIcon } from "lucide-react";
+import { Blocks, Building2, CalendarDays, ClipboardCheck, Compass, FileText, Flame, GraduationCap, HardHat, Heart, House, ListChecks, Package, Settings, Shield, Siren, SquareCheck, Thermometer, TriangleAlert, Truck, Utensils, Wrench, type LucideIcon } from "lucide-react";
 import type { IconName } from "@/core/modules";
 
 /** Ikonerna i menyn: grundens egna och de en modul kan välja (ICONS i src/core/modules.ts). */
@@ -26,6 +26,7 @@ const MAP: Record<NavIcon, LucideIcon> = {
   building: Building2,
   package: Package,
   siren: Siren,
+  heart: Heart,
 };
 
 /** Linjeikon, 20 px, i textens färg. */

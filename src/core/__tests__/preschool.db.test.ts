@@ -33,7 +33,7 @@ describe("en förskola läggs upp", () => {
   it("med paketets moduler, guidens frågor, riskerna, krisplanens rutiner och kravlistan inför tillsyn", async () => {
     const c = await preschool("Forskola1");
     expect(c.row.pack).toBe("preschool");
-    expect(c.row.modules).toEqual(["reports", "checks", "risks", "workenv", "fire", "crisis", "competence", "compliance", "documents", "year"]);
+    expect(c.row.modules).toEqual(["reports", "abuse", "checks", "risks", "workenv", "fire", "crisis", "competence", "compliance", "documents", "year"]);
     expect(guideAreas(c.row).map((a) => [a.slug, a.questions.length])).toEqual([["ansvar", 4], ["arbetsmiljo", 5], ["risker", 4], ["brandskydd", 7], ["avvikelser", 4], ["barnens-trygghet", 8], ["appen", 4]]);
     expect(riskAreas(c.row.pack).flatMap((a) => a.questions)).toHaveLength(49);
     // Dokumentens områden kommer från paketet.
@@ -51,9 +51,9 @@ describe("en förskola läggs upp", () => {
     expect(first.map((l) => l.list.key)).toEqual(["sam", "forskola"]);
     expect(first[1]!.rows).toHaveLength(19);
     const status = async (key: string) => (await lists())[1]!.rows.find((r) => r.req.key === key)!.status;
-    // Inget är gjort än: krisplanen saknas, och det appen inte ser (ventilationen, planen mot kränkande
-    // behandling) är inte bedömt.
-    expect([await status("forskola.krisplan"), await status("forskola.ovk"), await status("forskola.plan")]).toEqual(["missing", "none", "none"]);
+    // Inget är gjort än: krisplanen och planen mot kränkande behandling saknas, och det appen inte ser
+    // (ventilationen) är inte bedömt. Att inget är rapporterat är inget fel: det kravet får ses över för hand.
+    expect([await status("forskola.krisplan"), await status("forskola.plan"), await status("forskola.krankning"), await status("forskola.ovk")]).toEqual(["missing", "missing", "review", "none"]);
 
     // Krisplanen fastställs: kravet får sitt underlag, och guiden ser både krisplanen och rutinen för ett barn som saknas.
     expect(await withUnit(c.unitId, () => moduleFacts(c.row))).not.toContain("crisis.adopted");

@@ -62,12 +62,12 @@ export const inspectionList: RequirementList = {
       title: t("Barnens trygghet", "The children's safety"),
       items: [
         {
-          key: "forskola.plan", ref: "Skollagen 6 kap. 8 §",
+          key: "forskola.plan", ref: "Skollagen 6 kap. 8 §", evidence: ["abuse.plan"],
           text: t("Det finns en plan mot kränkande behandling för i år, och förra årets åtgärder är redovisade i den.", "There is a plan against degrading treatment for this year, and last year's measures are accounted for in it."),
         },
         {
-          key: "forskola.krankning", ref: "Skollagen 6 kap. 10 och 10 a §§",
-          text: t("Personalen vet att rektorn ska få veta direkt när ett barn kan ha blivit kränkt. Rektorn anmäler till huvudmannen, som utreder skyndsamt.", "The staff know that the head teacher is to be told straight away when a child may have been subjected to degrading treatment. The head teacher reports to the governing body, which investigates promptly."),
+          key: "forskola.krankning", ref: "Skollagen 6 kap. 10 och 10 a §§", evidence: ["abuse.handling"],
+          text: t("Kränkningar tas om hand. Rektorn får veta när det är allvarligt, har hänt flera gånger eller när någon i personalen är inblandad, och anmäler då till huvudmannen, som utreder skyndsamt.", "Degrading treatment is dealt with. The head teacher is told when it is serious, has happened several times or when a member of staff is involved, and then reports to the governing body, which investigates promptly."),
         },
         { key: "forskola.gard", ref: "Kommunens tillsyn", evidence: ["checks.done"], text: t("Gården och lekredskapen kontrolleras regelbundet.", "The yard and the play equipment are checked regularly.") },
         {

@@ -40,7 +40,8 @@ checklistor, och allergenlistan som gästerna ser via en QR-kod (docs/allergener
 också utan täckning. Leveranserna kontrolleras när de kommer, i appen eller via QR-kod, och det som inte
 stämmer blir en avvikelse om leverantören (docs/leveranser.md). Krisplanen har rutiner steg för steg och en telefonlista, och går att öppna utan
 täckning (docs/krisplan.md). Paketet Förskola (docs/forskola.md) är för små fristående förskolor: gården, krisplanen och det
-kommunen frågar efter vid tillsyn, utan uppgifter om barn. Nästa del är det som bara förskolan har:
-kränkande behandling, utflykter och vikarier (docs/plan.md, steg 11c).
+kommunen frågar efter vid tillsyn, utan uppgifter om barn. Kränkande behandling har en egen del: rapporten, det
+som anmäls till huvudmannen och utreds, och årets plan (docs/krankande-behandling.md). Kvar av steg 11c:
+utflykter och listan för vikarier (docs/plan.md).
 
 Next.js, Prisma och PostgreSQL.

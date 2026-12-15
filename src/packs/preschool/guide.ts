@@ -226,12 +226,15 @@ const children: GuideArea = {
       text: t("Finns en plan mot kränkande behandling för i år?", "Is there a plan against degrading treatment for this year?"),
       action: t("Gör årets plan mot kränkande behandling", "Make this year's plan against degrading treatment"),
       why: t("Huvudmannen ska se till att en ny plan görs varje år.", "The governing body must make sure that a new plan is made every year."),
+      auto: { fact: "abuse.plan", text: t("Appen ser att årets plan är fastställd.", "The app can see that this year's plan has been adopted.") },
+      link: { href: "/abuse/plan", label: t("Gör planen med förslaget i appen", "Make the plan with the proposal in the app"), needs: "abuse" },
     },
     {
       key: "forskola-trygghet.anmalan", priority: 1,
-      text: t("Vet personalen att de ska berätta för rektorn direkt när ett barn kan ha blivit kränkt?", "Do the staff know that they are to tell the head teacher straight away when a child may have been subjected to degrading treatment?"),
+      text: t("Vet personalen vad de gör när ett barn kan ha blivit kränkt, och när rektorn ska få veta?", "Do the staff know what to do when a child may have been subjected to degrading treatment, and when the head teacher is to be told?"),
       action: t("Gå igenom rutinen för kränkande behandling med personalen", "Go through the routine for degrading treatment with the staff"),
-      why: t("Personalen informerar rektorn, som anmäler till huvudmannen. Huvudmannen ska utreda skyndsamt.", "The staff inform the head teacher, who reports to the governing body. The governing body must investigate promptly."),
+      why: t("All personal ska motverka kränkningar och se till att de tas om hand. Rektorn ska få veta när det är allvarligt, har hänt flera gånger eller när någon i personalen är inblandad.", "All staff must counteract degrading treatment and make sure it is dealt with. The head teacher is to be told when it is serious, has happened several times or when a member of staff is involved."),
+      link: { href: "/abuse", label: t("Så gör ni, och rapporten, finns under Kränkningar", "What to do, and the report, are under Degrading treatment"), needs: "abuse" },
     },
     {
       key: "forskola-trygghet.forsvunnet", priority: 1,
