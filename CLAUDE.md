@@ -11,6 +11,7 @@ Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
 Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och ägarsidan: docs/demo.md.
 Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelser: docs/avvikelser.md.
 Kontroller och ronder: docs/kontroller.md. Loggar (mätvärden med gränser): docs/loggar.md.
+Paketet Kök (innehållet och källorna): docs/kok.md.
 Påminnelser med e-post: docs/paminnelser.md.
 Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömningens frågor: docs/risker.md.
 Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
@@ -149,6 +150,11 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
    (`exports` i modulens `hooks.tsx`, docs/revision.md).
 
 ## Lärdomar
+
+- GitHub kör databastesterna på samma databas som webbläsartesterna, efter dem. Ett webbläsartest som
+  lämnar något försenat eller en åtgärd som brådskar (t.ex. en mätpunkt utanför gränsen) kommer med i
+  `reminders.db.test` och fäller den. Testet städar sist: bocka av eller logga ett värde inom gränsen.
+  Prova som GitHub: `bash scripts/e2e-local.sh` och sedan `npm run test:db` mot `qms_e2e`.
 
 - Webbläsartesterna körs i bokstavsordning mot samma demo, som bara återställs mellan dator och mobil.
   Ett test som ändrar något (språket, en användare, en modul) ställer tillbaka det.

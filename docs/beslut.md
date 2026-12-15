@@ -2,6 +2,26 @@
 
 Nyaste överst.
 
+## December 2026 – paketet Kök
+
+- **Kök är ett paket, inte en egen app.** Allt kökets innehåll (guidens frågor, riskerna, checklistorna,
+  gränserna och kravlistan) ligger i `src/packs/kitchen`. Ingen modul vet att det finns ett kök.
+- **Livsmedelsverkets riktvärden är regler i appen,** fast vägledningen inte är bindande. En kyl ska inte
+  kunna få gränsen +12 °C av misstag. Den som har ett annat upplägg väljer sorten Temperatur eller Egen.
+- **Kontroller kan göras varje dag, och blir då aldrig försenade.** Att öppna och stänga köket är
+  vardag, och appen vet inte vilka dagar ett kök har stängt. Det som missades i går ska göras i dag.
+  De står inte i Året och påminner inte via e-post.
+- **Checklistorna är förslag, inga regler.** Egenkontrollen ska ha rutiner för rengöring, men vilka
+  punkter bestämmer företaget.
+- **Kravlistan för livsmedelskontrollen är med från början** i ett kök, som arbetsmiljölistan: den
+  bygger på en lag, inte på en standard man väljer.
+- **Guidens och riskernas nycklar börjar med kok-,** så att de inte krockar med andra pakets frågor.
+- **Alkohol väntar.** Guidens område för serveringstillstånd behöver kunna gälla eller inte gälla ett
+  företag, och det kan guiden inte än.
+- **Loggar utan täckning blev en egen del (10c),** i stället för att följa med paketet: paketet är
+  mycket innehåll att granska, och det andra är ny teknik i mobilen.
+- **Demon är kvar som verkstad.** Ett demokafé kan komma senare.
+
 ## December 2026 – loggar
 
 - **Loggar är en egen modul för vilka mätvärden som helst,** inte bara temperaturer. Sorterna och
@@ -21,7 +41,7 @@ Nyaste överst.
 - **Värdet sparas med gränsen det mättes mot,** så att en ändrad gräns inte skriver om historien.
 - **En sort kan vara en regel:** gränsen får göras strängare men inte mildare. Det behövs för
   livsmedelsreglerna i paketet Kök.
-- **Utan täckning och utskrift väntar** till paketet Kök (10b), där de behövs mest.
+- **Utan täckning och utskrift väntar** till steg 10c.
 - Modulen slås på för sig: den är inte med från början i Allmänt företag.
 
 ## December 2026 – ledningens genomgång

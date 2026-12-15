@@ -2,8 +2,8 @@
 
 Modulen **Loggar** (`logs`) är steg 10a i planen: det som mäts regelbundet mot en gräns, till exempel
 temperaturen i ett kylrum eller trycket i en kompressor. Idén kommer från kök-appens temperaturlogg, men
-är byggd för vilka mätvärden som helst: sorterna och gränserna är innehåll, så paketet Kök (steg 10b) kan
-ha kyl, frys och varmhållning med livsmedelsreglernas gränser.
+är byggd för vilka mätvärden som helst: sorterna och gränserna är innehåll, så paketet Kök (docs/kok.md)
+har kyl, frys och varmhållning med livsmedelsreglernas gränser.
 
 Modulen är inte med från början i paketet Allmänt företag. Den slås på under *Inställningar → Moduler*.
 
@@ -82,7 +82,8 @@ branschpaket kan byta ut det (`content.logs`).
   egen (i ett kök: flyttade maten, slängde maten).
 
 Modulens eget innehåll har inga gränser ur lagar eller föreskrifter, så det finns ingen källa att
-kontrollera här. Paketet Kök får det (steg 10b).
+kontrollera här. Paketet Kök har kyl, frys och varmhållning med Livsmedelsverkets riktvärden som regler
+(docs/kok.md).
 
 ## Skydd på sidan utan inloggning
 

@@ -9,7 +9,7 @@ import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { messages } from "./messages";
-import { intervalLabel, readResults, resultText } from "./rules";
+import { intervalLabel, isDaily, readResults, resultText } from "./rules";
 import { demo } from "./setup";
 import { checklistRows, counts, qrChecklists, warnDaysFor } from "./store";
 
@@ -142,15 +142,18 @@ export const hooks: ModuleHooks = {
   async scheduled({ user, lang }) {
     const m = messages[lang];
     const rows = await withUnit(user.unitId, async () => checklistRows(await warnDaysFor(user.unitId), m));
-    if (rows.length === 0) return null;
-    return { title: m.yearTitle, items: rows.map((r) => ({ key: r.id, name: r.name, detail: intervalLabel(r.interval, m), owner: r.owner, nextAt: r.nextAt, href: `/checks/${r.id}` })) };
+    // Det som görs varje dag hör inte hemma i Året.
+    const items = rows.filter((r) => !isDaily(r.interval));
+    if (items.length === 0) return null;
+    return { title: m.yearTitle, items: items.map((r) => ({ key: r.id, name: r.name, detail: intervalLabel(r.interval, m), owner: r.owner, nextAt: r.nextAt, href: `/checks/${r.id}` })) };
   },
 
   /** Kontrollerna till påminnelserna, till den som ansvarar. Avstängda checklistor påminner inte. */
   async due(lang) {
     const m = messages[lang];
-    const list = await prisma.checklist.findMany({ where: { active: true }, select: { id: true, name: true, nextAt: true, ownerId: true } });
-    return list.map((c) => ({ key: `checklist:${c.id}`, ownerId: c.ownerId, title: c.name, due: toIso(c.nextAt), source: m.title }));
+    const list = await prisma.checklist.findMany({ where: { active: true }, select: { id: true, name: true, nextAt: true, ownerId: true, interval: true } });
+    // Det som görs varje dag påminner appen inte om via e-post.
+    return list.filter((c) => !isDaily(c.interval)).map((c) => ({ key: `checklist:${c.id}`, ownerId: c.ownerId, title: c.name, due: toIso(c.nextAt), source: m.title }));
   },
 
   audit,

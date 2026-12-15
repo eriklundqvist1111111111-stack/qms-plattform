@@ -21,7 +21,7 @@ export async function checklistRows(warnDays: number, m: CheckMessages, today = 
   });
   return list.map((c) => {
     const nextAt = toIso(c.nextAt);
-    return { id: c.id, name: c.name, interval: c.interval, nextAt, owner: c.owner?.name ?? null, place: c.place?.name ?? null, items: c.items.length, status: checkStatus(nextAt, today, warnDays, m) };
+    return { id: c.id, name: c.name, interval: c.interval, nextAt, owner: c.owner?.name ?? null, place: c.place?.name ?? null, items: c.items.length, status: checkStatus(nextAt, today, warnDays, m, c.interval) };
   });
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AuditEntry } from "../../../core/audit-text";
 import { hooks } from "../hooks";
 import { messages } from "../messages";
-import { checklistSchema, checkStatus, firstError, INTERVALS, intervalLabel, nextDate, parseItems, readAnswers, readResults, resultText, summary, type Result } from "../rules";
+import { checklistSchema, checkStatus, firstError, INTERVALS, intervalLabel, isDaily, nextDate, parseItems, readAnswers, readResults, resultText, summary, type Result } from "../rules";
 
 const m = messages.sv;
 const form = (fields: Record<string, string>) => {
@@ -13,7 +13,9 @@ const form = (fields: Record<string, string>) => {
 
 describe("hur ofta och nästa gång", () => {
   it("varje intervall har ett namn, och nästa gång räknas från dagen då kontrollen gjordes", () => {
-    expect(INTERVALS.map((i) => intervalLabel(i, m))).toEqual(["Varje vecka", "Varannan vecka", "Varje månad", "Varje kvartal", "Varje halvår", "Varje år"]);
+    expect(INTERVALS.map((i) => intervalLabel(i, m))).toEqual(["Varje dag", "Varje vecka", "Varannan vecka", "Varje månad", "Varje kvartal", "Varje halvår", "Varje år"]);
+    expect(nextDate("2026-12-14", "d1")).toBe("2026-12-15");
+    expect(nextDate("2026-12-31", "d1")).toBe("2027-01-01");
     expect(nextDate("2026-12-14", "w1")).toBe("2026-12-21");
     expect(nextDate("2026-12-28", "w2")).toBe("2027-01-11");
     expect(nextDate("2026-01-31", "m1")).toBe("2026-02-28");
@@ -25,6 +27,20 @@ describe("hur ofta och nästa gång", () => {
     expect(checkStatus("2026-12-10", "2026-12-14", 30, m)).toMatchObject({ kind: "late", label: "Försenad", tone: "danger" });
     expect(checkStatus("2026-12-16", "2026-12-14", 30, m)).toMatchObject({ kind: "soon", label: "Inom 2 dagar" });
     expect(checkStatus("2027-03-01", "2026-12-14", 30, m)).toMatchObject({ kind: "planned", label: "Planerad" });
+    expect(checkStatus("2026-12-15", "2026-12-14", 30, m)).toMatchObject({ kind: "soon", label: "I morgon" });
+    expect(checkStatus("2026-12-14", "2026-12-14", 30, m)).toMatchObject({ kind: "soon", label: "I dag" });
+  });
+
+  it("en kontroll som görs varje dag blir aldrig försenad: den som missades ska göras i dag", () => {
+    expect(isDaily("d1")).toBe(true);
+    expect(["w1", "m1", ""].map(isDaily)).toEqual([false, false, false]);
+    expect(checkStatus("2026-12-10", "2026-12-14", 30, m, "d1")).toMatchObject({ kind: "soon", days: 0, label: "I dag", tone: "brand" });
+    expect(checkStatus("2026-12-14", "2026-12-14", 30, m, "d1")).toMatchObject({ kind: "soon", label: "I dag" });
+    expect(checkStatus("2026-12-15", "2026-12-14", 30, m, "d1")).toMatchObject({ kind: "soon", label: "I morgon" });
+    // Också när varningstiden är noll dagar.
+    expect(checkStatus("2026-12-15", "2026-12-14", 0, m, "d1")).toMatchObject({ kind: "soon", label: "I morgon" });
+    // Samma datum på en kontroll som görs varje vecka är försenat.
+    expect(checkStatus("2026-12-10", "2026-12-14", 30, m, "w1").kind).toBe("late");
   });
 });
 

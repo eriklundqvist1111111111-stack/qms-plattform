@@ -303,11 +303,19 @@ Hämtas från kök-appen. Steget byggs i delar, en PR i taget.
 - **Utanför gränsen blir en åtgärd som brådskar,** och den bockas av när nästa värde är inom gränsen.
 - Mätvärdena är med i revisionsmappen, i kravlistornas underlag och i ledningens genomgång.
 
+**10b – Paketet Kök (klart december 2026).** Vad det innehåller och källorna: docs/kok.md.
+
+- **Kyl, frys och varmhållning** med Livsmedelsverkets riktvärden som regler: gränsen kan göras strängare
+  men inte mildare.
+- **Guidens frågor, riskbedömningen och checklistorna** för ett kök, hämtade från kök-appen.
+- **Kravlistan Egenkontroll för livsmedel,** med underlag från loggarna, kontrollerna och kompetensen.
+- **Kontroller kan göras varje dag,** som att öppna och stänga köket. De blir aldrig försenade.
+
 **Kvar:**
 
-- **10b – Paketet Kök:** kyl, frys och varmhållning med livsmedelsreglernas gränser, guidens frågor,
-  checklistorna och kravlistan för egenkontrollen. Loggarna ska också fungera utan täckning.
-- **10c – Allergener och leveranser** som branschmoduler, och krisplanens rutiner.
+- **10c – Loggar utan täckning** (sparas i mobilen och skickas när nätet är tillbaka), och utskrift av
+  loggen.
+- **10d – Allergener och leveranser** som branschmoduler, och krisplanens rutiner.
 
 ### Steg 11 – Paketet Förskola
 
