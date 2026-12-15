@@ -16,8 +16,8 @@ paketet.
 
 ## Moduler från början
 
-Avvikelser, Kränkande behandling (docs/krankande-behandling.md), Kontroller, Risker, Arbetsmiljö,
-Brandskydd, Krisplan, Kompetens, Revision, Dokument och Året.
+Avvikelser, Kränkande behandling (docs/krankande-behandling.md), Utflykter (docs/utflykter.md), Kontroller,
+Risker, Arbetsmiljö, Brandskydd, Krisplan, Kompetens, Revision, Dokument och Året.
 Loggar, Leveranser, Allergener, Leverantörer och Utrustning går att slå på, men behövs sällan.
 
 ## Innehållet
@@ -30,7 +30,7 @@ Loggar, Leveranser, Allergener, Leverantörer och Utrustning går att slå på, 
 | Krisplan | Fem rutiner: ett barn saknas · det brinner · en allvarlig olycka eller akut sjukdom · hot eller våld · dödsfall eller svår sjukdom (docs/krisplan.md). |
 | Brandskydd | Förslag på regler för levande ljus, och en utrymningsövning där barnen räknas in med närvarolistan. |
 | Kompetens | Brandskydd, första hjälpen och HLR, första hjälpen för barn, lyftteknik och arbetet mot kränkande behandling. Introduktionen har sju punkter för förskolan (räkna in barnen, hämtning, allergier, levande ljus, inga namn i appen, kränkningar, tystnadsplikten). |
-| Revision | Kravlistan *Inför tillsyn*: 19 krav i fem delar, med underlag från modulerna. |
+| Revision | Kravlistan *Inför tillsyn*: 20 krav i fem delar, med underlag från modulerna. |
 | Dokument och Året | Områden, typer och förslag på det som återkommer (utrymningsövning med barnen, besiktning av lekredskapen, planen mot kränkande behandling, OVK). |
 
 Appen besvarar själv de frågor i guiden som den kan se: uppgiftsfördelningen, skyddsombudet, brandansvaret,
@@ -86,7 +86,7 @@ vid fältet (*Skriv inga namn eller telefonnummer till gäster*), utan spärr.
 
 ## Inte med än
 
-- **Utflykter** och **listan för vikarier och nya**: resten av steg 11c. Guiden frågar redan om dem.
+- **Listan för vikarier och nya**: resten av steg 11c. Guiden frågar redan om den.
 - **Barnolycka som egen sort av rapport**, med vad som ska göras efteråt (vårdnadshavarna, försäkringen,
   utskrift att låsa in). I dag rapporteras allt som en avvikelse.
 - **Spärren mot namn på fler ställen:** åtgärder i handlingsplanen, riskernas anteckningar och

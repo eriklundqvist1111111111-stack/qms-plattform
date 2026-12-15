@@ -16,6 +16,7 @@ Leveranser (mottagningskontrollen, anmärkningen som blir en avvikelse om levera
 Krisplan (rutiner, telefonlista, kopian i mobilen utan täckning): docs/krisplan.md.
 Paketet Förskola (innehållet, källorna, spärren mot barns namn): docs/forskola.md.
 Kränkande behandling (rapporten, stegen, årets plan, vem som ser vad): docs/krankande-behandling.md.
+Utflykter (utflyktsmål, kontrollen före avfärd, räkningen vid hemkomst, QR-vägen): docs/utflykter.md.
 Påminnelser med e-post: docs/paminnelser.md.
 Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömningens frågor: docs/risker.md.
 Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
@@ -231,6 +232,10 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   1 augusti 2026): läs källan på nytt, och lita inte på det som står i källappens dokumentation.
 - Det som är känsligt (ärenden om barn) döljs också i ändringsloggen (`hidden` i modulens `audit`) och i
   revisionsmappen: annars läcker texten ut den vägen, till fler än dem som får se sidan.
+- En sida utan inloggning visar aldrig var en barngrupp är just nu (utflykter som pågår): det som ska gå att
+  fortsätta på utan inloggning knyts till mobilen med en nyckel som bara finns där, och bara hashen sparas.
+- Ett fält som bara finns i formuläret ibland (förklaringen när antalet inte stämmer) måste få saknas i
+  schemat (`.default("")`): annars går det vanliga fallet inte att spara, och bara webbläsartestet ser det.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

@@ -62,7 +62,7 @@ test("en förskola: guiden, gårdskontrollen, krisplanen, kravlistan inför till
   await nav(page).getByRole("link", { name: "Revision", exact: true }).click();
   const cards = page.getByRole("region", { name: "Kravlistor" }).getByRole("listitem");
   await expect(cards).toHaveCount(2);
-  await expect(cards.filter({ hasText: "Inför tillsyn" })).toContainText("av 19 krav i ordning");
+  await expect(cards.filter({ hasText: "Inför tillsyn" })).toContainText("av 20 krav i ordning");
   await cards.filter({ hasText: "Inför tillsyn" }).getByRole("link", { name: "Öppna listan" }).click();
   await expect(page.locator("#forskola-plan")).toContainText("Skollagen 6 kap. 8 §");
   await expect(page.locator("#forskola-krisplan")).toContainText("Krisplan: Krisplanen är inte fastställd.");

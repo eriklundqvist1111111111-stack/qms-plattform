@@ -13,6 +13,7 @@ import { deliveries } from "./deliveries/module";
 import { compliance } from "./compliance/module";
 import { documents } from "./documents/module";
 import { equipment } from "./equipment/module";
+import { excursions } from "./excursions/module";
 import { fire } from "./fire/module";
 import { logs } from "./logs/module";
 import { reports } from "./reports/module";
@@ -21,4 +22,4 @@ import { suppliers } from "./suppliers/module";
 import { workenv } from "./workenv/module";
 import { year } from "./year/module";
 
-export const MODULES: ModuleDef[] = [reports, abuse, checks, logs, deliveries, allergens, risks, workenv, fire, crisis, competence, suppliers, equipment, compliance, documents, year];
+export const MODULES: ModuleDef[] = [reports, abuse, excursions, checks, logs, deliveries, allergens, risks, workenv, fire, crisis, competence, suppliers, equipment, compliance, documents, year];

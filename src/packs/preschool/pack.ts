@@ -23,7 +23,7 @@ export const preschool: AppPack = {
   key: "preschool",
   name: t("Förskola", "Preschool"),
   short: t("Fristående förskola: arbetsmiljö, brandskydd, gården, krisplan och det kommunen frågar efter vid tillsyn. Inga uppgifter om barn sparas.", "Independent preschool: work environment, fire safety, the yard, crisis plan and what the municipality asks for at an inspection. No details about children are stored."),
-  modules: ["reports", "abuse", "checks", "risks", "workenv", "fire", "crisis", "competence", "compliance", "documents", "year"],
+  modules: ["reports", "abuse", "excursions", "checks", "risks", "workenv", "fire", "crisis", "competence", "compliance", "documents", "year"],
   guide: preschoolGuide,
   privacy: {
     note: t("Skriv inga namn på barn och ta inga bilder på barn. Skriv barn A och barn B.", "Do not write children's names and do not take pictures of children. Write child A and child B."),

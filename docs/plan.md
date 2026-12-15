@@ -354,10 +354,11 @@ Steget är delat i delar, som steg 10:
 
 - **Kränkande behandling (klart december 2026):** rapporten, det som anmäls till huvudmannen och utreds
   i steg, och årets plan. Hur det fungerar: docs/krankande-behandling.md.
+- **Utflykter (klart december 2026):** utflyktsmål med en kort riskbedömning, kontroll före avfärd och
+  räkning av barnen vid hemkomst, i appen eller via platsens QR-kod. Hur det fungerar: docs/utflykter.md.
 
 **Kvar av 11c:**
 
-- **Utflykter:** platser med en kort riskbedömning, kontroll före avfärd och räkning av barnen.
 - **Listan för vikarier och nya,** utan inloggning (som köket använder som Första passet).
 - **Rapportens sorter** (barnolycka med det som ska göras efteråt), och spärren mot namn på fler ställen.
 

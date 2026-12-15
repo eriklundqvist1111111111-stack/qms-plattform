@@ -268,9 +268,11 @@ const children: GuideArea = {
     },
     {
       key: "forskola-trygghet.utflykt", priority: 2,
-      text: t("Har ni en checklista inför utflykter?", "Do you have a checklist before excursions?"),
-      action: t("Gör en checklista inför utflykter", "Make a checklist before excursions"),
+      text: t("Har ni en checklista inför utflykter, och har ni gått igenom riskerna där ni brukar gå?", "Do you have a checklist before excursions, and have you gone through the risks where you usually go?"),
+      action: t("Lägg in era utflyktsmål, och använd kontrollen före avfärd", "Add your destinations, and use the check before leaving"),
       why: t("Man glömmer lätt något när barnen ska iväg.", "It is easy to forget something when the children are going out."),
+      auto: { fact: "excursions.sites", text: t("Appen ser att ni har lagt in utflyktsmål.", "The app can see that you have added destinations.") },
+      link: { href: "/excursions", label: t("Utflyktsmålen och kontrollen före avfärd finns under Utflykter", "The destinations and the check before leaving are under Excursions"), needs: "excursions" },
     },
     {
       key: "forskola-trygghet.vikarier", priority: 2,

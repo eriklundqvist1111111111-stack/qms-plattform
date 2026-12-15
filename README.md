@@ -41,7 +41,8 @@ också utan täckning. Leveranserna kontrolleras när de kommer, i appen eller v
 stämmer blir en avvikelse om leverantören (docs/leveranser.md). Krisplanen har rutiner steg för steg och en telefonlista, och går att öppna utan
 täckning (docs/krisplan.md). Paketet Förskola (docs/forskola.md) är för små fristående förskolor: gården, krisplanen och det
 kommunen frågar efter vid tillsyn, utan uppgifter om barn. Kränkande behandling har en egen del: rapporten, det
-som anmäls till huvudmannen och utreds, och årets plan (docs/krankande-behandling.md). Kvar av steg 11c:
-utflykter och listan för vikarier (docs/plan.md).
+som anmäls till huvudmannen och utreds, och årets plan (docs/krankande-behandling.md). Utflykterna har
+utflyktsmål med risker, en kontroll före avfärd och räkning av barnen vid hemkomst (docs/utflykter.md). Kvar
+av steg 11c: listan för vikarier och rapportens sorter (docs/plan.md).
 
 Next.js, Prisma och PostgreSQL.

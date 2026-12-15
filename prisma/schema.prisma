@@ -110,6 +110,9 @@ model Unit {
   abuseCases            AbuseCase[]
   abuseCounter          AbuseCounter?
   abusePlan             AbusePlan?
+  excursionSites        ExcursionSite[]
+  excursions            Excursion[]
+  excursionSetup        ExcursionSetup?
   crisisRoutines        CrisisRoutine[]
   crisisContacts        CrisisContact[]
   readLinks             ReadLink[]
@@ -187,6 +190,7 @@ model User {
   abuseCasesReported    AbuseCase[]           @relation("abuseReporter")
   abuseCasesClosed      AbuseCase[]           @relation("abuseCloser")
   abusePlansAdopted     AbusePlan[]
+  excursionsLed         Excursion[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -1435,4 +1439,62 @@ model AbusePlan {
   adoptedByName String    @default("")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+}
+
+/// Ett utflyktsmål, t.ex. skogen eller lekparken, med en kort riskbedömning: vilka risker som finns där
+/// (nycklar ur modulens innehåll) och hur förskolan gör. Inte samma sak som en plats med QR-kod (Place).
+model ExcursionSite {
+  id         String      @id @default(cuid())
+  unitId     String      @default("")
+  unit       Unit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name       String
+  hazards    String[]    @default([])
+  /// Så gör vi här.
+  measures   String      @default("")
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  excursions Excursion[]
+
+  @@index([unitId])
+}
+
+/// En utflykt: kontrollen före avfärd och räkningen av barnen vid hemkomst. Bara antal barn, aldrig namn.
+model Excursion {
+  id               String         @id @default(cuid())
+  unitId           String         @default("")
+  unit             Unit           @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  siteId           String?
+  site             ExcursionSite? @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  /// Målets namn när de gick, så att raden går att läsa även när målet är borttaget.
+  siteName         String
+  children         Int
+  adults           Int
+  /// Det som bockades av före avfärd, som det stod då.
+  checks           String[]       @default([])
+  leaderId         String?
+  leader           User?          @relation(fields: [leaderId], references: [id], onDelete: SetNull)
+  leaderName       String         @default("")
+  /// "app" eller "qr" (platsens QR-kod, utan inloggning).
+  source           String         @default("app")
+  /// Hash av en nyckel som bara finns i mobilen som startade utflykten via QR-koden: samma mobil kan
+  /// räkna in barnen utan inloggning, och samma start sparas bara en gång.
+  phoneKeyHash     String?
+  startedAt        DateTime       @default(now())
+  returnedAt       DateTime?
+  returnedChildren Int?
+  /// Förklaringen när antalet inte stämmer, utan namn på barn.
+  note             String         @default("")
+  returnedByName   String         @default("")
+
+  @@unique([unitId, phoneKeyHash])
+  @@index([unitId, startedAt])
+}
+
+/// Förskolans egna punkter i kontrollen före avfärd, utöver modulens.
+model ExcursionSetup {
+  id        String   @id @default(cuid())
+  unitId    String   @unique @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  checks    String[] @default([])
+  updatedAt DateTime @updatedAt
 }

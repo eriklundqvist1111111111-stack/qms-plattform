@@ -2,6 +2,26 @@
 
 Nyaste överst.
 
+## December 2026 – utflykter
+
+- **Egen modul, inte en checklista under Kontroller.** En kontroll kan bocka av en lista, men inte räkna
+  barnen vid hemkomst eller visa att en utflykt pågår. Det är räkningen som är poängen.
+- **Allt går att göra via platsens QR-kod, utan inloggning.** Personalen har oftast ingen egen inloggning,
+  och då hade modulen inte använts.
+- **Sidan utan inloggning visar aldrig vilka utflykter som pågår.** Var en barngrupp är just nu ska inte gå
+  att läsa för den som skannar en kod i hallen. Mobilen som startade utflykten har en nyckel, och bara den
+  kan räkna in barnen. Servern sparar bara en hash av nyckeln. Den som är inloggad kan alltid avsluta.
+- **QR-sidan kräver nät.** Utflykten startas och avslutas på förskolan. En kö i mobilen hade gjort det
+  svårt att veta om utflykten verkligen är sparad.
+- **Ingen gräns för barn per vuxen.** Det finns ingen sådan regel. Appen visar talet.
+- **Stämmer inte antalet vid hemkomst måste det förklaras,** annars sparas inget. Det blir ingen åtgärd i
+  handlingsplanen: saknas ett barn gäller krisplanens rutin och 112, inte appen.
+- **En utflykt som inte är avslutad dagen efter brådskar** på översikten, och kravlistan säger *se över*.
+- **Nytt krav i listan Inför tillsyn:** *Utflykterna är trygga* (skollagen 8 kap. 2 §, trygg omsorg).
+  Listan har nu 20 krav.
+- **Riskerna och kontrollens punkter ligger i modulen,** inte i paketet Förskola: de är desamma för alla
+  som går iväg med barn. Ett paket kan ha egna.
+
 ## December 2026 – kränkande behandling
 
 - **Steg 11c delas i fyra:** kränkande behandling först, sedan utflykter, listan för vikarier och nya, och
