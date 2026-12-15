@@ -12,7 +12,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Översikten | *Gör det här först*: högst tre saker, det försenade först. Läget per modul. |
 | Handlingsplanen | Alla åtgärder på ett ställe, med varifrån de kom. |
 | Påminnelser | I översikten, och med e-post från steg 5. |
-| QR-ingången | Sidor utan inloggning som fungerar utan täckning. |
+| QR-ingången | Sidor utan inloggning som fungerar utan täckning: kön i mobilen (`src/core/offline-queue.ts`) delas av rapporterna och loggarna. |
 | Ändringsloggen | Databasen skriver vem, när, före och efter. Går inte att ändra. |
 | Export | Allt företaget har lagt in går att ta ut. |
 | Moduler | Sidan där den ansvariga slår på och av. |

@@ -128,13 +128,30 @@ test("loggarna: mätpunkter, mätvärden i appen och via QR-koden, och åtgärde
   // Mobilen minns namnet till nästa gång.
   await phone.getByRole("button", { name: "Logga fler" }).click();
   await expect(phone.getByLabel("Ditt namn")).toHaveValue("Kim Kock");
-  // Utan nät sparas inget, men sidan säger det och det man skrev står kvar.
-  await phone.getByLabel("Frysen (°C)").fill("-21");
+  // Utan täckning sparas värdet i mobilen. Det som saknas upptäcks direkt, inte först när nätet är tillbaka.
   await phone.context().setOffline(true);
+  await phone.getByLabel("Frysen (°C)").fill("-10");
   await phone.getByRole("button", { name: "Spara mätvärdena" }).click();
-  await expect(phone.getByRole("main").getByRole("alert")).toHaveText("Det gick inte att skicka. Kontrollera att mobilen har nät och försök igen. Det du skrev står kvar.");
-  await expect(phone.getByLabel("Frysen (°C)")).toHaveValue("-21");
+  await expect(phone.getByRole("main").getByRole("alert").last()).toHaveText("Värdet är utanför gränsen. Välj vad du gjorde.");
+  await phone.getByLabel("Frysen (°C)").fill("-21");
+  await phone.getByRole("button", { name: "Spara mätvärdena" }).click();
+  await expect(phone.getByRole("main").getByRole("status")).toContainText("Sparat i mobilen.");
+  await expect(phone.getByRole("main").getByRole("status")).toContainText("Mätvärdena skickas av sig själva när det finns täckning.");
+  // Det går att logga fler, och formuläret säger vad som väntar.
+  await phone.getByRole("button", { name: "Logga fler" }).click();
+  await expect(phone.getByRole("note")).toHaveText("Mätvärden som väntar i mobilen: 1. De skickas när det finns täckning.");
+  await page.goto("/logs");
+  await expect(row("Frysen")).toContainText("Senast −20 °C");
+  // Nätet kommer tillbaka: kön skickas av sig själv, och värdet sparas en gång.
   await phone.context().setOffline(false);
+  await expect(phone.getByRole("note")).toHaveCount(0);
+  await phone.reload();
+  await expect(phone.getByRole("note")).toHaveCount(0);
+  await page.goto("/logs");
+  await expect(row("Frysen")).toContainText("Senast −21 °C");
+  await row("Frysen").getByRole("link", { name: "Frysen" }).click();
+  await expect(page.getByRole("region", { name: "Loggen" }).locator("tbody tr")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: "Loggen" }).locator("tbody tr").first()).toContainText("via QR-koden");
 
   // I appen brådskar mätpunkten: överst på översikten, med en siffra i menyn. Åtgärden står inte två gånger där.
   await page.goto("/overview");
@@ -212,6 +229,7 @@ test("loggarna: mätpunkter, mätvärden i appen och via QR-koden, och åtgärde
     await expect(page.getByRole("heading", { name: "Sidan finns inte" })).toBeVisible();
   }
   expect((await phone.goto(`/m/${code}`))?.status()).toBe(404);
+  expect((await phone.request.post("/api/log", { multipart: { code, name: "Kim Kock", clientId: "aaaaaaaa-0000-4000-8000-000000000000" } })).status()).toBe(404);
   await phone.goto(address);
   await expect(phone).toHaveURL(new RegExp(`/r/${code}$`));
   await phone.context().close();
@@ -231,6 +249,17 @@ test("demon har loggar som är i ordning, och rollerna styr vad som går att gö
   await expect(history).toHaveCount(5);
   await expect(history.filter({ hasText: "64 %" })).toContainText("Rättade till det direkt. Porten hade stått öppen i regnet.");
   const pointUrl = page.url();
+  // Utskriften: varje mätpunkt med gränsen och värdena de senaste trettio dagarna.
+  await page.goto("/logs");
+  await page.getByRole("link", { name: "Utskrift" }).click();
+  const print = page.getByRole("article", { name: "Logg över mätvärden" });
+  await expect(print).toContainText(/Lindqvist Mekaniska, Verkstaden\. De senaste 30 dagarna, utskrivet \d{4}-\d\d-\d\d\./);
+  await expect(print.getByRole("heading", { level: 3 })).toHaveText(["Luftfuktighet i lagret", "Temperatur i lagret", "Tryckluft, kompressorn"]);
+  const humidity = print.getByRole("region", { name: "Luftfuktighet i lagret" });
+  await expect(humidity).toContainText("Lagret · Högst 60 % · Varje vecka");
+  await expect(humidity.locator("tbody tr").filter({ hasText: "64 %" })).toContainText("Utanför gränsen");
+  await expect(humidity.locator("tbody tr").filter({ hasText: "64 %" })).toContainText("Rättade till det direkt");
+  await expect(page.getByRole("button", { name: "Skriv ut" })).toBeVisible();
 
   // Personalen loggar, men lägger inte till mätpunkter och tar inte bort värden.
   await openDemo(page, "staff");

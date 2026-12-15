@@ -3,7 +3,7 @@ import { contentProblems, handledFor, type LogsContent } from "../content";
 import { logsContent } from "../content-for";
 import { DEFAULT_CONTENT } from "../defaults";
 import { messages } from "../messages";
-import { formatValue, isDue, limitText, lowerFirst, parseValue, pointSchema, pointState, readReadings, stateLabel, strictProblem, valueText, withinLimits } from "../rules";
+import { clientIdOf, formatValue, isDue, limitText, lowerFirst, measuredTime, OFFLINE_MAX_DAYS, parseValue, pointSchema, pointState, readReadings, stateLabel, strictProblem, valueText, withinLimits } from "../rules";
 
 // Loggarnas regler (docs/loggar.md): hur ett värde läses och skrivs, gränserna, när det är dags att mäta,
 // och det som skickas in.
@@ -141,6 +141,28 @@ describe("det som skickas in", () => {
     expect(readReadings(points, form({ v_x: "4" }))).toEqual({ error: "errNothing" });
     // Inom gränsen sparas inget val, även om ett skickas.
     expect(readReadings(points, form({ v_a: "4", h_a: "0" }))).toEqual({ readings: [{ pointId: "a", value: 4, handled: "", note: "" }] });
+  });
+});
+
+describe("utan täckning", () => {
+  const now = new Date("2026-12-15T10:00:00Z");
+
+  it("värdet räknas från när det mättes, om mobilens tid går att lita på", () => {
+    const at = (raw: string | null) => measuredTime(raw, now).toISOString();
+    expect(at("2026-12-15T07:30:00.000Z")).toBe("2026-12-15T07:30:00.000Z");
+    expect(at("2026-12-14T18:00:00.000Z")).toBe("2026-12-14T18:00:00.000Z");
+    // Högst tre dygn gammalt. Äldre än så, i framtiden eller oläsligt: då gäller nu.
+    expect(OFFLINE_MAX_DAYS).toBe(3);
+    expect(at("2026-12-12T10:00:00.000Z")).toBe("2026-12-12T10:00:00.000Z");
+    expect(at("2026-12-12T09:59:59.000Z")).toBe(now.toISOString());
+    expect(at("2026-12-15T10:00:01.000Z")).toBe(now.toISOString());
+    expect(at("2030-01-01T00:00:00.000Z")).toBe(now.toISOString());
+    for (const bad of ["", "igår", null, "2026-13-45"]) expect(at(bad), String(bad)).toBe(now.toISOString());
+  });
+
+  it("omgångens id från mobilen ska se ut som ett id", () => {
+    expect(clientIdOf("3f2c1a9e-7b1d-4c2a-9f0e-1a2b3c4d5e6f")).toBe("3f2c1a9e-7b1d-4c2a-9f0e-1a2b3c4d5e6f");
+    for (const bad of ["", "kort", "med mellanslag i sig", "x".repeat(65), null, 12, "a'; DROP TABLE--"]) expect(clientIdOf(bad), String(bad)).toBeNull();
   });
 });
 

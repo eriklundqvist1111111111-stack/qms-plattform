@@ -36,6 +36,7 @@ kravlistor där varje krav visar sitt underlag, för arbetsmiljöreglerna och IS
 och ledningens genomgång, där dagordningen fylls med siffrorna från appen och besluten blir åtgärder
 (docs/revision.md), och loggar: mätvärden mot en gräns, i appen eller via platsens QR-kod (docs/loggar.md).
 Paketet Kök (docs/kok.md) är för restauranger, kaféer och bagerier: egenkontrollen med temperaturer och
-checklistor. Nästa del är loggar utan täckning (docs/plan.md, steg 10).
+checklistor. Loggarna fungerar också utan täckning. Nästa del är allergener och leveranser
+(docs/plan.md, steg 10).
 
 Next.js, Prisma och PostgreSQL.

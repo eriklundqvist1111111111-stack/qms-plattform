@@ -2,6 +2,22 @@
 
 Nyaste överst.
 
+## December 2026 – loggar utan täckning
+
+- **Kön i mobilen blev en byggkloss** (`src/core/offline-queue.ts`) i stället för en kopia i varje modul.
+  Rapporterna använder den med samma namn i mobilens databas som förut, så att det som väntar i en mobil
+  inte går förlorat.
+- **Bara bakom QR-koden.** I appen finns ingen kö, som för rapporterna: den som är inloggad har oftast nät,
+  och sidan säger till om det inte gick att skicka.
+- **Det som måste fyllas i kontrolleras i mobilen innan värdena sparas.** Ett fel som upptäcks först när
+  nätet är tillbaka kan ingen rätta.
+- **Värdet räknas från när det mättes,** högst tre dygn bakåt, som i kök-appen. En mobil med fel klocka
+  ska inte kunna skriva värden långt bak eller i framtiden.
+- **Ett värde som kommer in i efterhand styr inte åtgärden** när det redan finns ett nyare. Annars skulle
+  gårdagens värde kunna öppna eller stänga en åtgärd som inte längre stämmer.
+- **Utskriften visar trettio dagar.** Det är vad en inspektör brukar vilja se på plats. Längre perioder
+  finns i revisionsmappen.
+
 ## December 2026 – paketet Kök
 
 - **Kök är ett paket, inte en egen app.** Allt kökets innehåll (guidens frågor, riskerna, checklistorna,

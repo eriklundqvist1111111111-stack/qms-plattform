@@ -55,7 +55,7 @@ export default async function PointPage({ params }: { params: Promise<{ id: stri
       {p.active && canWrite(user.role) && (
         <section aria-labelledby="log-one-title" className="card flex flex-col gap-3 p-6">
           <h2 id="log-one-title" className="h2">{m.logOne}</h2>
-          <div className="max-w-xl"><LogForm m={m} points={formPoints([p], content, m, lang)} action={logReadings.bind(null, p.id)} askName={false} /></div>
+          <div className="max-w-xl"><LogForm m={m} points={formPoints([p], content, m, lang)} action={logReadings.bind(null, p.id)} /></div>
         </section>
       )}
 

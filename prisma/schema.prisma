@@ -1176,9 +1176,13 @@ model LogReading {
   doneByName String   @default("")
   /// "app" eller "qr".
   source     String   @default("app")
+  /// Från mobilen, så att samma mätvärde ur kön inte sparas två gånger.
+  clientId   String?
+  /// När värdet mättes. Kan vara tidigare än createdAt, om det skickades utan täckning.
   measuredAt DateTime @default(now())
   createdAt  DateTime @default(now())
 
+  @@unique([unitId, clientId])
   @@index([unitId, pointId, measuredAt])
   @@index([unitId, measuredAt])
 }
