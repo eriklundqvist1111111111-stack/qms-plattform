@@ -56,3 +56,11 @@ export async function loadPlaces(): Promise<{ id: string; name: string }[]> {
 export async function tooManyQrReadings(now = new Date()): Promise<boolean> {
   return (await prisma.logReading.count({ where: { source: "qr", createdAt: { gte: new Date(now.getTime() - 10 * 60_000) } } })) >= QR_MAX_PER_10_MIN;
 }
+
+/** Alla mätvärden sedan en tidpunkt, äldst först, per mätpunkt. Till utskriften. */
+export async function readingsSince(since: Date) {
+  const rows = await prisma.logReading.findMany({ where: { measuredAt: { gte: since } }, orderBy: [{ measuredAt: "asc" }, { createdAt: "asc" }], include: { doneBy: { select: { name: true } } } });
+  const byPoint = new Map<string, typeof rows>();
+  for (const r of rows) byPoint.set(r.pointId, [...(byPoint.get(r.pointId) ?? []), r]);
+  return byPoint;
+}

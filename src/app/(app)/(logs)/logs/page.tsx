@@ -37,6 +37,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Hero eyebrow={m.eyebrow} title={m.title} summary={n.points === 0 ? m.summaryEmpty : fmt(m.summary, n)}>
+        {active.length > 0 && <Link href="/logs/print" className="btn-on-fade">{m.printOpen}</Link>}
         {canWrite(user.role) && active.length > 0 && <Link href="/logs/log" className="btn-light">{m.logAll}</Link>}
       </Hero>
       <p className="text-muted">{m.lead}</p>

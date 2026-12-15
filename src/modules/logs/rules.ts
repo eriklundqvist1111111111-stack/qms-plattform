@@ -13,6 +13,26 @@ export const SOURCE = "logs";
 export const QR_MAX_PER_10_MIN = 60;
 /** Historiken på en mätpunkt visar så här många värden. */
 export const HISTORY = 60;
+/** Ett värde som sparades i mobilen utan täckning räknas från när det mättes, om det är högst så här gammalt. */
+export const OFFLINE_MAX_DAYS = 3;
+/** Utskriften visar så här många dagar bakåt. */
+export const PRINT_DAYS = 30;
+
+/**
+ * När ett värde mättes, enligt mobilen. Tiden gäller om den går att läsa, inte ligger i framtiden och är
+ * högst tre dygn gammal. Annars gäller nu.
+ */
+export function measuredTime(raw: string | null | undefined, now: Date): Date {
+  const t = raw ? new Date(raw) : null;
+  if (!t || Number.isNaN(t.getTime())) return now;
+  if (t.getTime() > now.getTime()) return now;
+  return now.getTime() - t.getTime() <= OFFLINE_MAX_DAYS * 86_400_000 ? t : now;
+}
+
+/** Id:t från mobilen för en omgång mätvärden. Null om det inte ser ut som ett id. */
+export function clientIdOf(raw: unknown): string | null {
+  return typeof raw === "string" && /^[A-Za-z0-9-]{8,64}$/.test(raw) ? raw : null;
+}
 
 /** Nyckeln för åtgärden när en mätpunkt är utanför gränsen: högst en öppen per mätpunkt. */
 export function pointSourceKey(id: string): string {

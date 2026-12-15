@@ -20,6 +20,28 @@ Modulen är inte med från början i paketet Allmänt företag. Den slås på un
 - **Utanför gränsen** syns direkt när värdet skrivs. Då måste man välja vad man gjorde (till exempel
   *Mäter igen snart*), och kan skriva en anteckning.
 - **Värdet sparas med gränsen det mättes mot.** Ändras gränsen senare behåller de gamla värdena sitt läge.
+- **Utskriften** (*Utskrift* på sidan Loggar) visar varje mätpunkt med gränsen och alla värden de senaste
+  trettio dagarna, till exempel till en inspektör. Längre perioder finns i revisionsmappen.
+
+## Utan täckning
+
+Bakom platsens QR-kod fungerar loggarna också när mobilen saknar nät, till exempel i ett kylrum:
+
+- Går värdena inte att skicka **sparas de i mobilen**, och sidan säger det. De skickas av sig själva när
+  nätet är tillbaka, när sidan öppnas igen och var 30:e sekund. Formuläret visar hur många som väntar.
+- Värdet räknas från **när det mättes**, inte från när det kom fram, om det är högst tre dygn gammalt
+  och mobilens klocka inte ligger i framtiden. Annars gäller tiden då det kom fram.
+- **Samma omgång sparas bara en gång,** även om mobilen skickar den två gånger (den får ett eget id).
+- Det som måste fyllas i kontrolleras **i mobilen innan värdena sparas**: namnet, att värdet är ett tal,
+  och vad man gjorde när värdet är utanför gränsen. Annars skulle felet upptäckas först när nätet är
+  tillbaka, och då är ingen kvar som kan rätta det. Servern kontrollerar allt en gång till.
+- Ett värde som kommer in i efterhand **styr inte åtgärden** om det redan finns ett nyare värde: gårdagens
+  för varma kyl öppnar ingen åtgärd när kylen är mätt och kall i dag.
+- Det servern nekar när kön skickas (till exempel om platsen har stängts av under tiden) tas bort ur kön.
+
+Kön är byggklossen `src/core/offline-queue.ts`, som rapportsidan också använder (docs/avvikelser.md).
+Värdena skickas till `/api/log`. **I appen** (inloggad) finns ingen kö: saknas nätet säger sidan att det
+inte gick att skicka, och det man skrev står kvar.
 
 ## Hur ofta
 
@@ -102,6 +124,8 @@ kontrollera här. Paketet Kök har kyl, frys och varmhållning med Livsmedelsver
 | Spara mätpunkter och mätvärden, åtgärden utanför gränsen | `src/modules/logs/write.ts` |
 | Läsa mätpunkterna med senaste värde och läge | `src/modules/logs/store.ts` |
 | Formuläret för mätvärden (appen och QR-sidan) | `src/modules/logs/log-form.tsx` |
+| Kön i mobilen, och dit värdena skickas | `src/modules/logs/offline-queue.ts`, `src/app/api/log/route.ts` |
+| Utskriften | `src/app/(app)/(logs)/logs/print/page.tsx` |
 | Krokarna: översikten, menyn, platserna, underlaget, revisionsmappen, ändringsloggen | `src/modules/logs/hooks.tsx` |
 | Sidorna i appen | `src/app/(app)/(logs)/logs/` |
 | Sidan bakom QR-koden | `src/app/m/[code]/` |
@@ -114,15 +138,10 @@ Tre mätpunkter i *Lindqvist Mekaniska*: temperaturen och luftfuktigheten i lagr
 Lagret) och tryckluften. Alla är mätta i tid och inom gränserna, så att demons översikt är som förut. I
 loggen för luftfuktigheten finns ett värde utanför gränsen som rättades till. Inga åtgärder läggs in.
 
-## Inte med än
-
-- **Utan täckning.** Rapportsidan sparar i mobilen när nätet saknas. Loggarna gör inte det än: sidan
-  säger att det inte gick att skicka, och det man skrev står kvar tills nätet är tillbaka.
-- **Utskrift av loggen.** Loggen finns på mätpunktens sida och i revisionsmappen.
-
 ## Tester
 
-`src/modules/logs/__tests__/rules.test.ts` (värdet, gränserna, hur ofta, det som skickas in, innehållet),
-`src/core/__tests__/logs.db.test.ts` (mätpunkterna, åtgärden utanför gränsen, översikten, ändringsloggen,
-QR-kodens begränsning till platsen, skyddet, revisionsmappen, spärren och demon) och `e2e/logs.spec.ts`
-(hela vägen i ett eget företag, i appen och via QR-koden, modulen av och på, demon och rollerna).
+`src/modules/logs/__tests__/rules.test.ts` (värdet, gränserna, hur ofta, det som skickas in, tiden från
+mobilen, innehållet), `src/core/__tests__/logs.db.test.ts` (mätpunkterna, åtgärden utanför gränsen,
+översikten, ändringsloggen, QR-kodens begränsning till platsen, skyddet, samma omgång två gånger, värden
+som kommer in i efterhand, revisionsmappen, spärren och demon) och `e2e/logs.spec.ts` (hela vägen i ett
+eget företag, i appen och via QR-koden, utan täckning, utskriften, modulen av och på, demon och rollerna).

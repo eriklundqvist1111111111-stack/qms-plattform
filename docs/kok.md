@@ -96,7 +96,6 @@ Källor till frågorna (från kök-appens genomgång, december 2026):
   område kan gälla eller inte gälla ett företag, och guiden kan inte det än.
 - **Allergener och leveranser** som egna delar (steg 10c). Guiden och kravlistan frågar om dem, men det
   finns ännu ingen lista över rätter eller mottagningskontroll i appen.
-- **Loggar utan täckning, och utskrift av loggen** (steg 10c).
 - **Nedkylning** som egen logg.
 - **Ett demokafé.** Demon är fortfarande verkstaden i paketet Allmänt företag.
 

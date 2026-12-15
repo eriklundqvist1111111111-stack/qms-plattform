@@ -12,13 +12,13 @@ import { LogForm } from "@/modules/logs/log-form";
 import { messages } from "@/modules/logs/messages";
 import { loadPoints } from "@/modules/logs/store";
 import { MODULES } from "@/modules/registry";
-import { logByQr } from "./actions";
 
 export const metadata: Metadata = { robots: { index: false } };
 
 /**
  * Logga mätvärden via en plats QR-kod (docs/loggar.md), utan inloggning: alla mätpunkter på platsen i ett
- * formulär. Sidan visar gränsen och det senaste värdet, men inga namn på personer.
+ * formulär. Sidan visar gränsen och det senaste värdet, men inga namn på personer. Värdena skickas till
+ * /api/log, och saknas täckning sparas de i mobilen och skickas när nätet är tillbaka.
  */
 export default async function PlaceLogPage({ params }: { params: Promise<{ code: string }> }) {
   const place = await placeByCode((await params).code);
@@ -34,7 +34,7 @@ export default async function PlaceLogPage({ params }: { params: Promise<{ code:
           <h1 className="h1">{fmt(m.qrTitle, { place: place.name })}</h1>
           <p className="text-muted">{points.length ? m.logLead : m.qrNone}</p>
         </div>
-        {points.length > 0 && <LogForm m={m} points={formPoints(points, logsContent(place.company.pack), m, place.lang)} action={logByQr.bind(null, place.code)} askName />}
+        {points.length > 0 && <LogForm m={m} points={formPoints(points, logsContent(place.company.pack), m, place.lang)} qr={{ code: place.code }} />}
       </main>
     </div>
   );

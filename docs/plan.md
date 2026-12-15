@@ -311,10 +311,14 @@ Hämtas från kök-appen. Steget byggs i delar, en PR i taget.
 - **Kravlistan Egenkontroll för livsmedel,** med underlag från loggarna, kontrollerna och kompetensen.
 - **Kontroller kan göras varje dag,** som att öppna och stänga köket. De blir aldrig försenade.
 
+**10c – Loggar utan täckning, och utskriften (klart december 2026).** Hur det fungerar: docs/loggar.md.
+
+- **Utan täckning** sparas mätvärdena i mobilen och skickas när nätet är tillbaka, med tiden då de mättes.
+- **Utskrift** av loggen för de senaste trettio dagarna, till exempel till en inspektör.
+- Kön i mobilen är nu en byggkloss som rapporterna och loggarna delar på.
+
 **Kvar:**
 
-- **10c – Loggar utan täckning** (sparas i mobilen och skickas när nätet är tillbaka), och utskrift av
-  loggen.
 - **10d – Allergener och leveranser** som branschmoduler, och krisplanens rutiner.
 
 ### Steg 11 – Paketet Förskola

@@ -33,7 +33,7 @@ ett fält, *Gäller*, med leverantörerna och utrustningen i var sin grupp.
 ### Utan täckning
 
 Går rapporten via QR-kod inte att skicka sparas den **i mobilen** och skickas av sig själv när nätet
-är tillbaka (`src/modules/reports/offline-queue.ts`, hämtad från förskoleappen).
+är tillbaka (byggklossen `src/core/offline-queue.ts`, hämtad från förskoleappen och delad med loggarna).
 
 - Den som rapporterar får veta att rapporten är sparad, och formuläret visar hur många som väntar.
 - Kön skickas när sidan öppnas, när nätet kommer tillbaka och var 30:e sekund.

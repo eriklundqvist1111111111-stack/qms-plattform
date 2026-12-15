@@ -28,7 +28,7 @@ export default async function LogAllPage() {
       <Hero eyebrow={m.title} title={m.logTitle} summary={m.logLead}>
         <Link href="/logs" className="btn-on-fade">{m.back}</Link>
       </Hero>
-      {sorted.length === 0 ? <p className="text-muted">{m.emptyReader}</p> : <div className="max-w-xl"><LogForm m={m} points={formPoints(sorted, logsContent(user.pack), m, lang)} action={logReadings.bind(null, null)} askName={false} /></div>}
+      {sorted.length === 0 ? <p className="text-muted">{m.emptyReader}</p> : <div className="max-w-xl"><LogForm m={m} points={formPoints(sorted, logsContent(user.pack), m, lang)} action={logReadings.bind(null, null)} /></div>}
     </>
   );
 }

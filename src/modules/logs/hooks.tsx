@@ -41,7 +41,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
     return {
       title: fmt(op === "DELETE" ? m.auditReadingRemoved : m.auditReadingChanged, { name: s(r.pointName) }),
       labels: { value: m.fieldValue, ok: m.fieldOk, handled: m.fieldHandled, note: m.fieldNote, doneByName: m.fieldBy, measuredAt: m.fieldWhen },
-      hidden: ["pointId", "pointName", "doneById", "min", "max", "source", "measure"],
+      hidden: ["pointId", "pointName", "doneById", "min", "max", "source", "measure", "clientId"],
       show: (field, value) => (field === "value" && typeof value === "number" ? valueText(value, s(r.measure), lang) : field === "measuredAt" && typeof value === "string" ? formatStamp(new Date(value)) : undefined),
     };
   }

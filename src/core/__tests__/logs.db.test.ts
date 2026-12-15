@@ -154,6 +154,47 @@ describe("mätvärdena", () => {
   });
 });
 
+describe("utan täckning", () => {
+  it("samma omgång ur mobilens kö sparas bara en gång, med tiden då värdet mättes", async () => {
+    const c = await company("Logg8");
+    const id = await c.point("Kylrum 1");
+    const measured = new Date(Date.now() - 5 * 3_600_000);
+    const sent = [{ pointId: id, value: 5, handled: "", note: "" }];
+    const send = () => c.run((db) => addReadings(db, { id: null, name: "Kim", lang: "sv" }, sent, "qr", { now: measured, clientId: "3f2c1a9e-7b1d-4c2a-9f0e-1a2b3c4d5e6f" }));
+    expect(await send()).toEqual({ saved: 1, out: 0 });
+    // Svaret kom aldrig fram, så mobilen skickar en gång till: inget nytt sparas.
+    expect(await send()).toEqual({ saved: 1, out: 0 });
+    const history = (await c.get(id)).readings;
+    expect(history).toHaveLength(1);
+    expect(history[0]!.measuredAt.toISOString()).toBe(measured.toISOString());
+    expect(history[0]).toMatchObject({ clientId: `3f2c1a9e-7b1d-4c2a-9f0e-1a2b3c4d5e6f:${id}`, source: "qr", doneByName: "Kim" });
+    // En annan omgång med samma värde sparas som vanligt, och utan id sparas alltid.
+    await c.run((db) => addReadings(db, { id: null, name: "Kim", lang: "sv" }, sent, "qr", { clientId: "aaaaaaaa-0000-4000-8000-000000000000" }));
+    await c.run((db) => addReadings(db, c.by, sent, "app"));
+    expect((await c.get(id)).readings).toHaveLength(3);
+  });
+
+  it("ett värde som kommer in i efterhand styr inte åtgärden när det redan finns ett nyare", async () => {
+    const c = await company("Logg9");
+    const id = await c.point("Kylrum 1");
+    const hoursAgo = (n: number) => new Date(Date.now() - n * 3_600_000);
+    // I dag är kylen kall. Sedan kommer gårdagens för varma värde in ur en mobil som saknade täckning.
+    await c.log(id, 5);
+    await c.log(id, 11, { handled: "Mäter igen snart", now: hoursAgo(20), source: "qr" });
+    expect(await c.actions()).toEqual([]);
+    const p = (await c.get(id)).point;
+    expect(p).toMatchObject({ state: "ok", latest: { value: 5 } });
+    // Tvärtom: kylen är för varm nu, och ett äldre värde inom gränsen kommer in. Åtgärden står kvar.
+    await c.log(id, 12, { handled: "Mäter igen snart" });
+    await c.log(id, 4, { now: hoursAgo(3), source: "qr" });
+    expect((await c.actions()).filter((a) => !a.doneAt)).toHaveLength(1);
+    expect((await c.get(id)).point.state).toBe("out");
+    // Loggen står i den ordning värdena mättes.
+    expect((await c.get(id)).readings.map((r) => r.value)).toEqual([12, 5, 4, 11]);
+    await c.tidy();
+  });
+});
+
 describe("via platsens QR-kod", () => {
   it("bara platsens mätpunkter tas emot, platsen visar länken när det finns något att logga, och sidan har ett skydd", async () => {
     const c = await company("Logg5");

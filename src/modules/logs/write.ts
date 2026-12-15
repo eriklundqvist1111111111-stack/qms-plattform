@@ -52,18 +52,26 @@ type Point = { id: string; name: string; measure: string; min: number | null; ma
 
 /**
  * Sparar ett mätvärde. Utanför gränsen blir det en åtgärd som brådskar, högst en öppen per mätpunkt. Är
- * värdet inom gränsen igen bockas den åtgärden av, med värdet som kommentar.
+ * värdet inom gränsen igen bockas den åtgärden av, med värdet som kommentar. `now` är när värdet mättes,
+ * och `clientId` mobilens id för värdet: samma id sparas bara en gång.
  */
-export async function addReading(db: Db, by: ReadingBy, point: Point, input: Omit<ReadingInput, "pointId">, source: "app" | "qr", now = new Date()): Promise<{ id: string; ok: boolean }> {
+export async function addReading(db: Db, by: ReadingBy, point: Point, input: Omit<ReadingInput, "pointId">, source: "app" | "qr", now = new Date(), clientId: string | null = null): Promise<{ id: string; ok: boolean }> {
   const m = messages[by.lang];
+  // Samma mätvärde ur mobilens kö en gång till: det som redan är sparat gäller.
+  if (clientId) {
+    const same = await db.logReading.findFirst({ where: { clientId }, select: { id: true, ok: true } });
+    if (same) return same;
+  }
   const ok = withinLimits(input.value, point);
   const reading = await db.logReading.create({
     data: {
       pointId: point.id, pointName: point.name, value: input.value, measure: point.measure, min: point.min, max: point.max, ok,
-      handled: ok ? "" : input.handled, note: input.note, doneById: by.id, doneByName: by.name, source, measuredAt: now,
+      handled: ok ? "" : input.handled, note: input.note, doneById: by.id, doneByName: by.name, source, measuredAt: now, clientId,
     },
     select: { id: true },
   });
+  // Ett värde som kommer in i efterhand (utan täckning) styr inte åtgärden om det redan finns ett nyare.
+  if ((await db.logReading.count({ where: { pointId: point.id, measuredAt: { gt: now } } })) > 0) return { id: reading.id, ok };
   const sourceKey = pointSourceKey(point.id);
   const open = await db.action.findFirst({ where: { source: SOURCE, sourceKey, doneAt: null }, select: { id: true } });
   const value = valueText(input.value, point.measure, by.lang);
@@ -81,9 +89,9 @@ export async function addReading(db: Db, by: ReadingBy, point: Point, input: Omi
 /**
  * Sparar flera mätvärden på en gång, i den ordning de kom. Mätpunkterna hämtas här, från enheten: ett
  * värde för en mätpunkt som inte finns eller inte används hoppas över. `placeId` begränsar till platsens
- * mätpunkter (QR-sidan).
+ * mätpunkter (QR-sidan). `now` är när värdena mättes och `clientId` mobilens id för omgången.
  */
-export async function addReadings(db: Db, by: ReadingBy, readings: ReadingInput[], source: "app" | "qr", opts: { placeId?: string; now?: Date } = {}): Promise<{ saved: number; out: number }> {
+export async function addReadings(db: Db, by: ReadingBy, readings: ReadingInput[], source: "app" | "qr", opts: { placeId?: string; now?: Date; clientId?: string | null } = {}): Promise<{ saved: number; out: number }> {
   const points = await db.logPoint.findMany({
     where: { id: { in: readings.map((r) => r.pointId) }, active: true, ...(opts.placeId ? { placeId: opts.placeId } : {}) },
     select: { id: true, name: true, measure: true, min: true, max: true },
@@ -94,7 +102,8 @@ export async function addReadings(db: Db, by: ReadingBy, readings: ReadingInput[
   for (const r of readings) {
     const point = byId.get(r.pointId);
     if (!point) continue;
-    const res = await addReading(db, by, point, r, source, opts.now);
+    // Omgångens id och mätpunkten tillsammans är värdets id.
+    const res = await addReading(db, by, point, r, source, opts.now, opts.clientId ? `${opts.clientId}:${point.id}` : null);
     saved++;
     if (!res.ok) out++;
   }
