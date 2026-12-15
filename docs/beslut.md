@@ -2,6 +2,28 @@
 
 Nyaste överst.
 
+## December 2026 – kränkande behandling
+
+- **Steg 11c delas i fyra:** kränkande behandling först, sedan utflykter, listan för vikarier och nya, och
+  sist rapportens sorter. Det är olika saker, och var och en ska gå att granska för sig.
+- **Modulen följer skollagen som den lyder från den 1 augusti 2026,** inte förskoleappen. Bara det som är
+  allvarligt eller upprepat, eller där personal är inblandad, anmäls till huvudmannen och utreds. Annat
+  tas om hand i vardagen och avslutas med en rad om vad ni gjorde.
+- **Den som rapporterar kryssar i om det är allvarligt, upprepat eller rör personalen,** och den ansvariga
+  kan ändra bedömningen efteråt. Personalen ser händelsen, rektorn ser mönstret.
+- **Tiderna är appens förslag,** och sidan säger det. Lagen säger skyndsamt. Utan tider påminner appen
+  aldrig.
+- **Utredningen och åtgärderna är ett steg,** inte två som i förskoleappen: det är samma samtal.
+  Uppföljningen avslutar ärendet.
+- **Bara den ansvariga ser ärendena.** De handlar om barn, även utan namn. Av samma skäl står texterna
+  varken i ändringsloggens sidor eller i revisionsmappen, och ärendena aldrig i ett mejl.
+- **Egen modul, inte en sort av avvikelse.** Stegen, vem som ser vad och reglerna är andra än för en
+  avvikelse. Modulen har en egen rad på platsens QR-kod.
+- **Planen görs om ett år efter att den fastställdes,** som policyn och krisplanen, i stället för per
+  kalenderår med 15 januari som sista dag (förskoleappens egen regel, som inte står i lagen).
+- **De två formuleringarna i förskolepaketet som sa att rektorn alltid ska få veta är rättade.** Nycklarna
+  är desamma.
+
 ## December 2026 – paketet Förskola
 
 - **Paketet är bara innehåll.** Det som förskoleappen hade som egna sidor (gården, brandskyddskontrollen,

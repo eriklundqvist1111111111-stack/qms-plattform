@@ -13,7 +13,7 @@ import type { Lang } from "./i18n";
 export type Text = Record<Lang, string>;
 
 /** Ikonerna en modul kan välja bland i menyn (src/components/app/icons.tsx). */
-export const ICONS = ["blocks", "file-text", "calendar", "alert", "check-square", "thermometer", "shield", "hard-hat", "flame", "graduation-cap", "truck", "wrench", "clipboard-check", "utensils", "building", "package", "siren"] as const;
+export const ICONS = ["blocks", "file-text", "calendar", "alert", "check-square", "thermometer", "shield", "hard-hat", "flame", "graduation-cap", "truck", "wrench", "clipboard-check", "utensils", "building", "package", "siren", "heart"] as const;
 export type IconName = (typeof ICONS)[number];
 
 export type ModuleLink = {

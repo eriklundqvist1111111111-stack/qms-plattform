@@ -23,7 +23,7 @@ export const preschool: AppPack = {
   key: "preschool",
   name: t("Förskola", "Preschool"),
   short: t("Fristående förskola: arbetsmiljö, brandskydd, gården, krisplan och det kommunen frågar efter vid tillsyn. Inga uppgifter om barn sparas.", "Independent preschool: work environment, fire safety, the yard, crisis plan and what the municipality asks for at an inspection. No details about children are stored."),
-  modules: ["reports", "checks", "risks", "workenv", "fire", "crisis", "competence", "compliance", "documents", "year"],
+  modules: ["reports", "abuse", "checks", "risks", "workenv", "fire", "crisis", "competence", "compliance", "documents", "year"],
   guide: preschoolGuide,
   privacy: {
     note: t("Skriv inga namn på barn och ta inga bilder på barn. Skriv barn A och barn B.", "Do not write children's names and do not take pictures of children. Write child A and child B."),
@@ -84,7 +84,7 @@ export const preschool: AppPack = {
         { key: "forskola-allergier", text: t("Har fått veta av personalen vilka barn som har allergier", "Has been told by the staff which children have allergies") },
         { key: "forskola-ljus", text: t("Kan reglerna för levande ljus", "Knows the rules for candles") },
         { key: "forskola-namn", text: t("Vet att barns namn aldrig skrivs i appen: barn A och barn B", "Knows that children's names are never written in the app: child A and child B") },
-        { key: "forskola-krankning", text: t("Vet att rektorn ska få veta direkt om ett barn kan ha blivit kränkt", "Knows that the head teacher is to be told straight away if a child may have been subjected to degrading treatment") },
+        { key: "forskola-krankning", text: t("Vet vad man gör när ett barn kan ha blivit kränkt, och när rektorn ska få veta", "Knows what to do when a child may have been subjected to degrading treatment, and when the head teacher is to be told") },
         { key: "forskola-tystnadsplikt", text: t("Känner till tystnadsplikten", "Knows about the duty of confidentiality") },
       ],
     },

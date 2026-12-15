@@ -16,7 +16,8 @@ paketet.
 
 ## Moduler från början
 
-Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Krisplan, Kompetens, Revision, Dokument och Året.
+Avvikelser, Kränkande behandling (docs/krankande-behandling.md), Kontroller, Risker, Arbetsmiljö,
+Brandskydd, Krisplan, Kompetens, Revision, Dokument och Året.
 Loggar, Leveranser, Allergener, Leverantörer och Utrustning går att slå på, men behövs sällan.
 
 ## Innehållet
@@ -42,11 +43,12 @@ Kontrollerade i december 2026:
 
 - **Plan mot kränkande behandling varje år:** skollagen (2010:800) 6 kap. 8 § (riksdagen.se): huvudmannen
   ska se till att det varje år upprättas en plan, och att förra årets åtgärder redovisas i nästa års plan.
-- **Kränkningar:** skollagen 6 kap. 10 och 10 a §§. Personalen ska uppmärksamma och motverka kränkande
-  behandling, rektorn anmäler till huvudmannen, och huvudmannen utreder skyndsamt (10 a §). **Det här har
-  ändrats sedan förskoleappen byggdes:** där stod att allt fanns i 10 §, och att personalen *anmäler*
-  till rektorn *samma dag*. Lagen säger inget om samma dag. Skolverket skriver att rektorns anmälan ska
-  göras skyndsamt. Frågorna i paketet är skrivna efter den nya lydelsen.
+- **Kränkningar:** skollagen 6 kap. 10 och 10 a §§, som de lyder från den 1 augusti 2026. Personalen ska
+  uppmärksamma och motverka kränkande behandling och se till att den tas om hand. Rektorn ska få veta när
+  det är allvarligt eller upprepat, och alltid när någon i personalen är inblandad. Rektorn anmäler då till
+  huvudmannen, som utreder skyndsamt (10 a §). **Det här har ändrats sedan förskoleappen byggdes:** där
+  anmäls varje händelse till rektorn *samma dag*. Frågorna i paketet är skrivna efter de nya reglerna.
+  Mer om dem: docs/krankande-behandling.md.
 - **Ventilationskontroll (OVK) vart tredje år** för skolor, vårdlokaler med mera (Boverket, PBL
   kunskapsbanken).
 - **Arbetsmiljön:** paragraferna i AFS 2023:1 är desamma som i kravlistan för arbetsmiljön
@@ -84,8 +86,7 @@ vid fältet (*Skriv inga namn eller telefonnummer till gäster*), utan spärr.
 
 ## Inte med än
 
-- **Kränkande behandling** (anmälan, utredning i steg, och årets plan), **utflykter** och **listan för
-  vikarier och nya**: steg 11c. Guiden och kravlistan frågar redan om dem.
+- **Utflykter** och **listan för vikarier och nya**: resten av steg 11c. Guiden frågar redan om dem.
 - **Barnolycka som egen sort av rapport**, med vad som ska göras efteråt (vårdnadshavarna, försäkringen,
   utskrift att låsa in). I dag rapporteras allt som en avvikelse.
 - **Spärren mot namn på fler ställen:** åtgärder i handlingsplanen, riskernas anteckningar och

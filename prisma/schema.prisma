@@ -107,6 +107,9 @@ model Unit {
   deliveries            Delivery[]
   deliveryPlaces        DeliveryPlace[]
   crisisPlan            CrisisPlan?
+  abuseCases            AbuseCase[]
+  abuseCounter          AbuseCounter?
+  abusePlan             AbusePlan?
   crisisRoutines        CrisisRoutine[]
   crisisContacts        CrisisContact[]
   readLinks             ReadLink[]
@@ -181,6 +184,9 @@ model User {
   allergenReviews       AllergenList[]
   deliveries            Delivery[]
   crisisPlansAdopted    CrisisPlan[]
+  abuseCasesReported    AbuseCase[]           @relation("abuseReporter")
+  abuseCasesClosed      AbuseCase[]           @relation("abuseCloser")
+  abusePlansAdopted     AbusePlan[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -484,6 +490,7 @@ model Place {
   logPoints  LogPoint[]
   deliveries Delivery[]
   deliveryPlaces DeliveryPlace[]
+  abuseCases AbuseCase[]
 
   @@unique([unitId, name])
 }
@@ -1345,4 +1352,87 @@ model CrisisContact {
   createdAt DateTime @default(now())
 
   @@index([unitId])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Kränkande behandling (docs/krankande-behandling.md)
+// ---------------------------------------------------------------------------------------------
+
+/// En händelse där ett barn kan ha blivit kränkt. Inga namn på barn: de skrivs som barn A och barn B.
+/// Är händelsen allvarlig eller upprepad, eller är någon i personalen inblandad, ska rektorn anmäla den
+/// till huvudmannen, som utreder (skollagen 6 kap. 10 och 10 a §§). Annars tas den om hand i vardagen.
+model AbuseCase {
+  id             String    @id @default(cuid())
+  unitId         String    @default("")
+  unit           Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Löpnummer i enheten, från räkneverket (AbuseCounter). Återanvänds aldrig.
+  number         Int
+  /// Vad som har hänt, utan namn på barn.
+  text           String
+  /// Allvarligt, eller har hänt flera gånger: enligt den som rapporterade, eller rektorns bedömning.
+  serious        Boolean   @default(false)
+  /// Någon i personalen var inblandad.
+  byStaff        Boolean   @default(false)
+  placeId        String?
+  place          Place?    @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  placeName      String    @default("")
+  reporterId     String?
+  reporter       User?     @relation("abuseReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  /// Namnet sparas: via QR-koden finns ingen inloggning, och en användare kan tas bort.
+  reporterName   String    @default("")
+  /// "app" eller "qr".
+  source         String    @default("app")
+  /// Från mobilen, så att samma rapport ur kön inte sparas två gånger.
+  clientId       String?
+  /// Tiderna räknas härifrån: när händelsen rapporterades, eller när rektorn bedömde att den ska utredas.
+  dueFrom        DateTime  @default(now())
+  /// En händelse som inte ska utredas: vad personalen gjorde.
+  handled        String    @default("")
+  /// När rektorn anmälde till huvudmannen.
+  principalAt    DateTime?
+  /// Utredningen: vad som har hänt och vilka ni har pratat med, utan namn på barn.
+  investigation  String    @default("")
+  /// "yes" eller "no": visade utredningen att ett barn har blivit kränkt? Tomt = inte utrett.
+  found          String    @default("")
+  /// Åtgärderna som ska förhindra att det händer igen.
+  measures       String    @default("")
+  investigatedAt DateTime?
+  /// Uppföljningen: hur det har blivit.
+  followUp       String    @default("")
+  closedAt       DateTime?
+  closedById     String?
+  closedBy       User?     @relation("abuseCloser", fields: [closedById], references: [id], onDelete: SetNull)
+  closedByName   String    @default("")
+  createdAt      DateTime  @default(now())
+
+  @@unique([unitId, number])
+  @@unique([unitId, clientId])
+  @@index([unitId, closedAt])
+}
+
+/// Räkneverket för ärendenas nummer. En rad per enhet.
+model AbuseCounter {
+  id     String @id @default(cuid())
+  unitId String @unique @default("")
+  unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  last   Int    @default(0)
+}
+
+/// Planen mot kränkande behandling (skollagen 6 kap. 8 §): en ny varje år. En rad per enhet, som öppnas och
+/// fastställs på nytt.
+model AbusePlan {
+  id            String    @id @default(cuid())
+  unitId        String    @unique @default("")
+  unit          Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Texten i varje del, nyckel -> text.
+  content       Json      @default("{}")
+  /// Delarna som är klara (nycklar).
+  doneParts     String[]  @default([])
+  adoptedAt     DateTime?
+  adoptedById   String?
+  adoptedBy     User?     @relation(fields: [adoptedById], references: [id], onDelete: SetNull)
+  /// Namnet sparas, så att raden går att läsa även när personen är borttagen.
+  adoptedByName String    @default("")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }

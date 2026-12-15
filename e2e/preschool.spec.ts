@@ -37,7 +37,7 @@ test("en förskola: guiden, gårdskontrollen, krisplanen, kravlistan inför till
   await expect(areas.nth(5)).toContainText("Barnens trygghet");
   await page.goto("/guide/barnens-trygghet");
   await expect(page.getByText("Finns en rutin för vad ni gör om ett barn försvinner?")).toBeVisible();
-  await expect(page.getByText("Vet personalen att de ska berätta för rektorn direkt när ett barn kan ha blivit kränkt?")).toBeVisible();
+  await expect(page.getByText("Vet personalen vad de gör när ett barn kan ha blivit kränkt, och när rektorn ska få veta?")).toBeVisible();
 
   // Gårdskontrollen läggs upp från förslaget, en gång i veckan.
   await page.goto("/checks/new");
@@ -76,6 +76,9 @@ test("en förskola: guiden, gårdskontrollen, krisplanen, kravlistan inför till
   const address = await qrAddress(page, "Gården");
   const phone = await visitor(browser);
   await phone.goto(address);
+  // Platsen har två val i en förskola: avvikelsen och kränkningen (e2e/abuse.spec.ts).
+  await expect(phone.getByRole("link", { name: "Ett barn har blivit kränkt" })).toBeVisible();
+  await phone.getByRole("link", { name: "Rapportera en avvikelse" }).click();
   const form = phone.getByRole("main");
   await expect(form).toContainText("Skriv inga namn på barn och ta inga bilder på barn. Skriv barn A och barn B.");
   const text = phone.getByLabel("Vad har hänt?");

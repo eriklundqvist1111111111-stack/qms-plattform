@@ -4,6 +4,7 @@
  * skickar listan till grundens regler.
  */
 import type { ModuleDef } from "@/core/modules";
+import { abuse } from "./abuse/module";
 import { allergens } from "./allergens/module";
 import { checks } from "./checks/module";
 import { competence } from "./competence/module";
@@ -20,4 +21,4 @@ import { suppliers } from "./suppliers/module";
 import { workenv } from "./workenv/module";
 import { year } from "./year/module";
 
-export const MODULES: ModuleDef[] = [reports, checks, logs, deliveries, allergens, risks, workenv, fire, crisis, competence, suppliers, equipment, compliance, documents, year];
+export const MODULES: ModuleDef[] = [reports, abuse, checks, logs, deliveries, allergens, risks, workenv, fire, crisis, competence, suppliers, equipment, compliance, documents, year];

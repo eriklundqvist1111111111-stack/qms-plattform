@@ -350,10 +350,16 @@ Steget är delat i delar, som steg 10:
 - **Inga uppgifter om barn:** appen varnar när något i en rapport ser ut som ett barns namn, och byter
   det mot barn A med ett tryck.
 
-**Kvar:**
+**11c – Det som bara förskolan har.** Fyra olika saker, som byggs var för sig:
 
-- **11c – Det som bara förskolan har:** kränkande behandling, utflykter, och listan för vikarier och nya
-  (som köket använder som Första passet).
+- **Kränkande behandling (klart december 2026):** rapporten, det som anmäls till huvudmannen och utreds
+  i steg, och årets plan. Hur det fungerar: docs/krankande-behandling.md.
+
+**Kvar av 11c:**
+
+- **Utflykter:** platser med en kort riskbedömning, kontroll före avfärd och räkning av barnen.
+- **Listan för vikarier och nya,** utan inloggning (som köket använder som Första passet).
+- **Rapportens sorter** (barnolycka med det som ska göras efteråt), och spärren mot namn på fler ställen.
 
 Hämtas från förskoleappen: kränkande behandling, utflykter, gården, spärren mot barns namn, krisplanen
 och vikarierna. Krisplanen blir en modul som köket också använder (kök-appens rutiner för brand,
