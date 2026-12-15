@@ -5,6 +5,7 @@ import { findPack, packProblems } from "@/core/packs";
 import { contentProblems as checks } from "@/modules/checks/content";
 import { contentProblems as documents } from "@/modules/documents/content";
 import { contentProblems as competence } from "@/modules/competence/content";
+import { contentProblems as equipment } from "@/modules/equipment/content";
 import { contentProblems as fire } from "@/modules/fire/content";
 import { HOOKS } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
@@ -22,7 +23,7 @@ describe("branschpaketen", () => {
   it("modulernas delar av paketen går att använda", () => {
     for (const p of PACKS) {
       const c = p.content;
-      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : []), ...(c.suppliers ? suppliers(c.suppliers) : [])], p.key).toEqual([]);
+      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : []), ...(c.suppliers ? suppliers(c.suppliers) : []), ...(c.equipment ? equipment(c.equipment) : [])], p.key).toEqual([]);
     }
   });
 
@@ -108,6 +109,16 @@ describe("branschpaketen", () => {
     const q = find([...p.modules, "suppliers"])!;
     expect(q.auto?.fact).toBe("suppliers.reviewed");
     expect(q.link?.href).toBe("/suppliers");
+  });
+
+  it("Utrustning är inte med från början, och guidens fråga om den ställs bara när modulen är på", () => {
+    const p = packOf("general");
+    expect(p.modules).not.toContain("equipment");
+    const find = (modules: string[]) => activeAreas(p.guide, modules).flatMap((x) => x.questions).find((x) => x.key === "kvalitet.utrustning");
+    expect(find(p.modules)).toBeUndefined();
+    const q = find([...p.modules, "equipment"])!;
+    expect(q.auto?.fact).toBe("equipment.checked");
+    expect(q.link?.href).toBe("/equipment");
   });
 
   it("Allmänt företag har alla sju områdena när paketets moduler är på", () => {

@@ -94,6 +94,9 @@ model Unit {
   suppliers       Supplier[]
   supplierCerts   SupplierCert[]
   supplierReviews SupplierReview[]
+  equipment        Equipment[]
+  equipmentChecks  EquipmentCheck[]
+  equipmentRecords EquipmentRecord[]
   emailLog       EmailLog[]
 
   @@index([companyId])
@@ -156,6 +159,8 @@ model User {
   staffProfiles  Staff[]
   suppliersOwned  Supplier[]       @relation("supplierOwner")
   supplierReviews SupplierReview[] @relation("supplierReviewBy")
+  equipmentOwned   Equipment[]       @relation("equipmentOwner")
+  equipmentRecords EquipmentRecord[] @relation("equipmentRecordBy")
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -433,6 +438,7 @@ model Place {
 
   reports    Report[]
   checklists Checklist[]
+  equipment  Equipment[]
 
   @@unique([unitId, name])
 }
@@ -953,4 +959,79 @@ model SupplierReview {
   createdAt    DateTime @default(now())
 
   @@index([unitId, supplierId])
+}
+
+/// En utrustning (docs/utrustning.md): ett mätverktyg, en maskin eller ett fordon. Tas aldrig bort: den som
+/// inte används längre göms.
+model Equipment {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name      String
+  /// Märkningen på utrustningen, t.ex. "M-014". Tomt om den inte har någon.
+  tag       String   @default("")
+  /// Platsen den står på. Platsens QR-kod visar då om den får användas (docs/platser.md).
+  placeId   String?
+  place     Place?   @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  note      String   @default("")
+  /// Den som ansvarar för utrustningen. Påminnelserna går dit.
+  ownerId   String?
+  owner     User?    @relation("equipmentOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  checks EquipmentCheck[]
+
+  @@unique([unitId, name, tag])
+  @@index([unitId, active])
+}
+
+/// Något som ska göras regelbundet med en utrustning: kalibrering, service eller besiktning.
+model EquipmentCheck {
+  id            String    @id @default(cuid())
+  unitId        String    @default("")
+  unit          Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  equipmentId   String
+  equipment     Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  /// Utrustningens namn, så att ändringsloggen går att läsa.
+  equipmentName String
+  name          String
+  /// Hur ofta, i månader.
+  months        Int
+  /// Spärras utrustningen när det här inte är gjort, har gått ut eller blev underkänt?
+  blocks        Boolean   @default(false)
+  /// Gäller inte längre. Det som är gjort ligger kvar.
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  records EquipmentRecord[]
+
+  @@index([unitId, equipmentId])
+}
+
+/// Ett tillfälle då det gjordes. En rad per gång, som aldrig ändras.
+model EquipmentRecord {
+  id            String         @id @default(cuid())
+  unitId        String         @default("")
+  unit          Unit           @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  checkId       String
+  check         EquipmentCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  equipmentName String
+  checkName     String
+  doneAt        DateTime       @db.Date
+  /// "ok" (godkänd) eller "failed" (underkänd).
+  result        String
+  note          String         @default("")
+  /// Var protokollet eller intyget finns (filen ligger kvar hos företaget).
+  location      String         @default("")
+  /// Nästa gång. Tomt när det blev underkänt: då gäller ingenting förrän det är gjort om.
+  nextAt        DateTime?      @db.Date
+  doneById      String?
+  doneBy        User?          @relation("equipmentRecordBy", fields: [doneById], references: [id], onDelete: SetNull)
+  doneByName    String         @default("")
+  createdAt     DateTime       @default(now())
+
+  @@index([unitId, checkId])
 }

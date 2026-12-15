@@ -48,6 +48,7 @@ tidigare Nej bockar appen av den, med kommentaren *Appen ser att det är gjort.*
 | `fire.practice` | en utrymningsövning eller utbildning de senaste tre åren | Brandskydd |
 | `competence.intro` | minst en som arbetar här har en klar introduktion | Kompetens |
 | `suppliers.reviewed` | de viktiga leverantörerna är bedömda det senaste året | Leverantörer |
+| `equipment.checked` | allt som görs regelbundet med utrustningen är i ordning | Utrustning |
 
 Stämmer uppgiften inte ställs frågan som vanligt. Den som har sina dokument på annat håll kan svara Ja
 själv.
@@ -77,8 +78,8 @@ med. Texten får ändras, nyckeln inte. En fråga som finns i flera paket är sa
 
 ## Frågorna i paketet Allmänt företag
 
-36 frågor i sju områden, och en till som bara ställs när modulen Leverantörer är på (den är inte med från
-början i paketet). Texterna i appen (`src/packs/general/guide.ts`) gäller om de skiljer sig från
+36 frågor i sju områden, och två till som bara ställs när modulerna Leverantörer och Utrustning är på (de
+är inte med från början i paketet). Texterna i appen (`src/packs/general/guide.ts`) gäller om de skiljer sig från
 tabellerna. Lagtexterna anges kort som stöd; texterna i appen ska vara enkla och inte låta som en jurist.
 
 ### 1. Ansvar
@@ -135,6 +136,10 @@ Inget av det här är lagkrav. Frågorna följer det ISO 9001 frågar efter: avv
 När modulen Leverantörer är på ställs också frågan *Bedömer ni era viktigaste leverantörer regelbundet,
 till exempel en gång om året?* (`kvalitet.leverantorer`, ISO 9001 8.4.1). Appen besvarar den själv
 (docs/leverantorer.md).
+
+När modulen Utrustning är på ställs frågan *Håller ni reda på när mätverktyg, maskiner och fordon ska
+kalibreras, servas eller besiktas?* (`kvalitet.utrustning`, ISO 9001 7.1.5). Appen besvarar den själv
+(docs/utrustning.md).
 
 ### 6. Dokument och rutiner
 

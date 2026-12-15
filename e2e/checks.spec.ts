@@ -251,9 +251,12 @@ test("kontrollerna går att stänga av för sig, och QR-koden följer med", asyn
   try {
     await expect(nav(page).getByRole("link", { name: "Kontroller" })).toHaveCount(0);
     for (const path of ["/checks", "/checks/new"]) expect((await page.goto(path))?.status(), path).toBe(404);
-    // QR-koden i lagret har nu bara en sak: rakt till rapporten. Samma skylt, ingen ny kod.
+    // QR-koden i lagret har inte kontrollen kvar: bara rapporten och trucken som står där. Samma skylt,
+    // ingen ny kod.
     await phone.goto(lagret);
-    await expect(phone).toHaveURL(/\/r\/[a-z2-9]{12}$/);
+    await expect(phone.getByRole("link", { name: "Rapportera en avvikelse" })).toBeVisible();
+    await expect(phone.getByRole("link", { name: "Se om utrustningen får användas" })).toBeVisible();
+    await expect(phone.getByRole("link", { name: "Gör en kontroll" })).toHaveCount(0);
     expect((await phone.goto(lagret.replace("/p/", "/k/")))?.status()).toBe(404);
     await page.goto("/overview");
     await expect(page.getByRole("region", { name: "Kontroller" })).toHaveCount(0);

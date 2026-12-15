@@ -44,7 +44,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Brandskydd | Vem som ansvarar, utrustning, regler, utbildning och utrymningsövningar (docs/brandskydd.md). Kontrollen görs i Kontroller | Dokument, Årshjul, Åtgärd | forskola-app, kok-app | 7c, klar |
 | Kompetens | Personalen, kurser och intyg som går ut, och introduktionen (docs/kompetens.md) | Register med datum, Årshjul | kok-app | 8a, klar |
 | Leverantörer | Register, intyg och avtal som går ut, bedömning en gång om året, och avvikelser per leverantör (docs/leverantorer.md) | Register med datum, Årshjul, Åtgärd | kok-app | 8b, klar |
-| Utrustning och kalibrering | Service och kalibrering, spärr när det gått ut | Register med datum, Rapport | ny | 8c |
+| Utrustning och kalibrering | Mätverktyg, maskiner och fordon med kalibrering, service och besiktning. Spärr när det har gått ut, även via platsens QR-kod (docs/utrustning.md) | Register med datum, Årshjul, Åtgärd | ny | 8c, klar |
 | Revision och tillsyn | Krav för krav med underlag, läslänk, revisionsmappen | Frågelista, Export | forskola-app | 9 |
 | Loggar | Temperaturer och andra mätvärden via QR | Logg, Åtgärd | kok-app | 10 |
 | Allergener och leveranser | Branschmodul för kök | Register, Kontroll | kok-app | 10 |
@@ -106,11 +106,11 @@ De här krokarna kopplar ihop moduler utan att de känner till varandra:
 | --- | --- | --- |
 | `receiveIssue` | Tar emot en brist från en annan modul | Avvikelserna gör ett ärende av en brist vid en kontroll |
 | `scheduled` | Det modulen har med datum, som Året visar | Kontrollerna |
-| `placeAvailable` | Om modulen har något på en viss plats | Kontrollerna |
+| `placeAvailable` | Om modulen har något på en viss plats | Kontrollerna, utrustningen |
 | `due` | Det modulen har med datum som någon ansvarar för, till påminnelserna via e-post | Granskningar, aktiviteter, kontroller |
 | `facts` | Det modulen kan se själv, som guiden frågar efter (docs/guiden.md) | Att det finns dokument, aktiviteter eller en checklista |
-| `subjects` | Det modulen har som en annan moduls rader kan gälla | Leverantörerna, som en avvikelse kan gälla |
-| `linked` | Modulens rader som gäller något i en annan modul | Avvikelserna om leverantörer |
+| `subjects` | Det modulen har som en annan moduls rader kan gälla | Leverantörerna och utrustningen, som en avvikelse kan gälla |
+| `linked` | Modulens rader som gäller något i en annan modul | Avvikelserna om leverantörer och utrustning |
 
 **Det en rad gäller.** En avvikelse kan gälla något i en annan modul. Avvikelserna frågar de andra
 påslagna modulerna vad som finns att välja (`subjectsFor`), och sparar modulens nyckel, radens id och
@@ -146,6 +146,7 @@ Det här har ett paket i dag:
 | Brandskydd | Förslaget på regler och punkterna vid en utrymningsövning | Frivilligt, som för Arbetsmiljö |
 | Kompetens | Förslagen på kompetenser och introduktionens punkter | Frivilligt, som för Arbetsmiljö |
 | Leverantörer | Förslagen på intyg och bedömningens punkter | Frivilligt, som för Arbetsmiljö |
+| Utrustning | Förslagen på vad som görs regelbundet | Frivilligt, som för Arbetsmiljö |
 
 Det här kommer med modulerna som behöver det: **mallarna** till rutiner och planer, **rapportens sorter** på QR-sidan, **orden** (vad en enhet kallas),
 **reglerna om personuppgifter** i branschen och **paketets eget demoföretag** (steg 10 och 11).
@@ -164,7 +165,7 @@ Paketen i dag:
 
 | Paket | Moduler från början | Guiden |
 | --- | --- | --- |
-| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Dokument, Året | 36 frågor i sju områden, och en till när Leverantörer slås på |
+| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Dokument, Året | 36 frågor i sju områden, och en till var när Leverantörer och Utrustning slås på |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
 Planerade: *Verkstad och tillverkning (ISO 9001)*, *Kök* och *Förskola*.

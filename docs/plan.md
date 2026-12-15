@@ -232,10 +232,14 @@ Delvis nytt. Alla tre byggs på samma kloss: ett register där varje sak har ett
 - **Avvikelser per leverantör:** ett ärende kan gälla en leverantör, när båda modulerna är på.
 - Modulen slås på för sig: den är inte med från början i Allmänt företag.
 
-**8c – kvar:**
+**8c – Utrustning och kalibrering (klart december 2026).** Hur det fungerar: docs/utrustning.md.
 
-- **Utrustning och kalibrering:** mätverktyg och maskiner med datum för service och kalibrering. Det
-  som har gått ut spärras.
+- **Registret** över mätverktyg, maskiner och fordon, med märkning, plats och ansvarig.
+- **Det som görs regelbundet:** kalibrering, service och besiktning, med eget intervall per utrustning.
+- **Spärren:** det som är märkt så spärrar utrustningen när det har gått ut, blev underkänt eller aldrig
+  har gjorts. Spärren syns i appen och via platsens QR-kod, utan inloggning.
+- **Avvikelser per utrustning,** på samma sätt som per leverantör.
+- Modulen slås på för sig: den är inte med från början i Allmänt företag.
 
 ### Steg 9 – Revision och tillsyn
 

@@ -11,7 +11,7 @@ test("leverantörerna: registret, ett intyg som har gått ut, en bedömning och 
   // Modulen är inte med från början i paketet Allmänt företag: den slås på under Inställningar.
   await expect(nav(page).getByRole("link", { name: "Leverantörer", exact: true })).toHaveCount(0);
   await page.goto("/reports/new");
-  await expect(page.locator("#rep-subject-suppliers")).toHaveCount(0);
+  await expect(page.locator("#rep-subject")).toHaveCount(0);
   await page.goto("/settings/modules");
   await page.getByRole("switch", { name: "Slå på Leverantörer" }).click();
   await expect(page.getByRole("switch", { name: "Stäng av Leverantörer" })).toBeVisible();
@@ -109,8 +109,8 @@ test("leverantörerna: registret, ett intyg som har gått ut, en bedömning och 
   await expect(about).toContainText("Inga avvikelser än.");
   await about.getByRole("link", { name: "Rapportera en avvikelse" }).click();
   await expect(page.getByRole("heading", { name: "Rapportera", level: 1 })).toBeVisible();
-  await expect(page.locator("#rep-subject-suppliers")).toHaveValue(/^suppliers:/);
-  await expect(page.locator("#rep-subject-suppliers").locator("option:checked")).toHaveText("Stål AB");
+  await expect(page.locator("#rep-subject")).toHaveValue(/^suppliers:/);
+  await expect(page.locator("#rep-subject").locator("option:checked")).toHaveText("Stål AB");
   await page.getByLabel("Vad har hänt?").fill("En plåt i leveransen var 2 mm för kort.");
   await page.getByRole("button", { name: "Lägg in ärendet" }).click();
   await expect(page.getByRole("heading", { name: /^Ärende \d+$/, level: 1 })).toBeVisible();
@@ -119,11 +119,11 @@ test("leverantörerna: registret, ett intyg som har gått ut, en bedömning och 
   await expect(report.locator("dl")).toContainText("LeverantörStål AB");
   // Det går att ändra vad ärendet gäller i efterhand, till exempel för en rapport som kom via en QR-kod.
   await report.getByText("Vad gäller ärendet?").click();
-  await page.locator("#rep-subject-edit-suppliers").selectOption({ label: "Ingen leverantör" });
+  await page.locator("#rep-subject-edit").selectOption({ label: "Ingen leverantör" });
   await report.getByRole("button", { name: "Spara", exact: true }).click();
   await expect(report.getByRole("status")).toHaveText("Sparat.");
   await expect(report.locator("dl")).not.toContainText("Stål AB");
-  await page.locator("#rep-subject-edit-suppliers").selectOption({ label: "Stål AB" });
+  await page.locator("#rep-subject-edit").selectOption({ label: "Stål AB" });
   await report.getByRole("button", { name: "Spara", exact: true }).click();
   await expect(report.locator("dl")).toContainText("LeverantörStål AB");
 
@@ -196,7 +196,7 @@ test("leverantörerna: registret, ett intyg som har gått ut, en bedömning och 
   await page.getByRole("link", { name: "Visa även de som inte används" }).click();
   await expect(row("Stål AB")).toContainText("Används inte");
   await page.goto("/reports/new");
-  await expect(page.locator("#rep-subject-suppliers").locator("option")).toHaveText(["Ingen leverantör", "Kontorsvaror AB"]);
+  await expect(page.locator("#rep-subject").locator("option")).toHaveText(["Ingen leverantör", "Kontorsvaror AB"]);
 });
 
 test("demon har leverantörer, och rollerna styr vad som går att göra", async ({ page }) => {

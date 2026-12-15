@@ -2,6 +2,28 @@
 
 Nyaste överst.
 
+## December 2026 – utrustning och kalibrering
+
+- **Utrustning är inte med från början i Allmänt företag,** av samma skäl som Leverantörer. Den slås på
+  under Inställningar, och kommer med i paketet för verkstad.
+- **En utrustning kan ha flera saker som återkommer,** var och en med eget intervall, i stället för två
+  fasta fält för service och kalibrering. En truck har både besiktning och service.
+- **Appen föreslår inget intervall.** Det beror på utrustningen, tillverkaren och reglerna, och ett
+  förslag som är fel vore värre än inget. Förslagen fyller bara i namnet och om det spärrar.
+- **Spärren är ett val per sak.** Kalibrering och besiktning spärrar från början, service gör det inte.
+  En försenad service ska synas, men stoppar inte arbetet.
+- **Det som spärrar och aldrig är gjort spärrar direkt.** Ett mätverktyg som ingen vet när det
+  kalibrerades ska inte användas. Därför frågar formuläret när det gjordes senast.
+- **Ett underkännande gäller tills det är gjort om.** Det får inget nästa datum, och kan bli en åtgärd
+  med hög prioritet. Formuläret påminner om att tidigare mätningar kan behöva kontrolleras (ISO 9001).
+- **Spärren syns via platsens QR-kod,** utan inloggning. Det är där den gör nytta: hos den som ska använda
+  utrustningen. Sidan visar bara läget, och inga namn. Den använder platsernas QR-koder som redan finns,
+  i stället för en egen kod per utrustning: en skylt per plats räcker, och den behöver aldrig bytas.
+- **Appen stoppar ingen.** Spärren är ett besked. Att låsa något på riktigt ligger utanför appen.
+- **På en avvikelse är det ett enda fält för vad ärendet gäller,** med grupper när både leverantörer och
+  utrustning finns. Två fält bredvid varandra hade kunnat fyllas i båda två, och bara ett hade sparats.
+- **Steg 8 är klart** med de tre modulerna Kompetens, Leverantörer och Utrustning.
+
 ## December 2026 – leverantörer
 
 - **Leverantörer är inte med från början i Allmänt företag.** Bedömning av leverantörer är inget lagkrav,
