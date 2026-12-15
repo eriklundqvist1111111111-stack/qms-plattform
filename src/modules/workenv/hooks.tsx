@@ -1,6 +1,6 @@
 /** Det arbetsmiljömodulen hakar in i grunden: översikten, menyn, Året, påminnelserna, guiden, ändringsloggen och demon. */
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
-import { fromIso, todayIso } from "@/core/dates";
+import { fromIso, toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
@@ -8,7 +8,7 @@ import type { TodoItem } from "@/core/overview";
 import { isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { PACKS } from "@/packs/registry";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
 import { nextDue, readResults, repKnown, summary } from "./rules";
@@ -164,6 +164,33 @@ export const hooks: ModuleHooks = {
       repKnown(rep) || repUsers > 0 ? ev("workenv.rep", "ok", m.evRepOk, "/workenv") : ev("workenv.rep", "missing", m.evRepNone, "/workenv"),
       !review ? ev("workenv.review", "missing", m.evReviewNone, "/workenv/review") : nextDue(todayIso(review.doneAt)) >= todayIso() ? ev("workenv.review", "ok", m.evReviewOk, "/workenv/review") : ev("workenv.review", "review", m.evReviewOld, "/workenv/review"),
     ];
+  },
+
+  /** Revisionsmappen: policyn, skyddsombudet, uppgiftsfördelningarna och uppföljningarna under perioden. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const range = exportRange(ctx);
+    const [policy, rep, tasks, reviews] = await Promise.all([
+      prisma.workPolicy.findFirst({ select: { adoptedAt: true, adoptedByName: true } }),
+      prisma.safetyRep.findFirst(),
+      // De som gäller, och de som avslutades under perioden.
+      prisma.taskAssignment.findMany({ where: { OR: [{ endedAt: null }, { endedAt: range }] }, orderBy: { validFrom: "asc" } }),
+      prisma.annualReview.findMany({ where: { doneAt: range }, orderBy: { doneAt: "asc" } }),
+    ]);
+    const day = (d: Date) => toIso(exportDay(d)!);
+    return [{
+      name: m.exFile,
+      columns: exportColumns(m.exCols, [34, 13, 26, 90]),
+      rows: [
+        ...(policy?.adoptedAt ? [[m.exPolicy, exportDay(policy.adoptedAt), policy.adoptedByName || null, null]] : []),
+        ...(rep ? [[m.exRep, exportDay(rep.updatedAt), rep.name || m.exRepNone, rep.contact || null]] : []),
+        ...tasks.map((t) => [
+          m.exTask, t.validFrom, t.assigneeName,
+          [fmt(m.exTaskDetail, { role: t.assigneeRole, area: t.area, n: t.tasks.length + (t.otherTasks ? 1 : 0), by: t.assignedBy }), t.acknowledgedAt ? fmt(m.exTaskAck, { day: day(t.acknowledgedAt) }) : "", t.endedAt ? fmt(m.exTaskEnded, { day: day(t.endedAt) }) : ""].filter(Boolean).join(" "),
+        ]),
+        ...reviews.map((r) => [m.exReview, exportDay(r.doneAt), r.doneByName || null, [fmt(m.exReviewDetail, summary(readResults(r.results))), r.note].filter(Boolean).join(" ")]),
+      ],
+    }];
   },
 
   demo,

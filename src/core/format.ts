@@ -9,6 +9,13 @@ export function dayKey(d: Date): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
+/** Tidpunkten då en dag (ÅÅÅÅ-MM-DD) börjar i svensk tid. Sverige ligger en eller två timmar före UTC. */
+export function dayStart(iso: string): Date {
+  const utc = new Date(`${iso}T00:00:00Z`).getTime();
+  const summer = new Date(utc - 2 * 3_600_000);
+  return dayKey(summer) === iso ? summer : new Date(utc - 3_600_000);
+}
+
 /** T.ex. "5 dec" (engelska: "5 Dec"), med år när det inte är i år: "5 dec 2027". */
 export function formatDay(d: Date, now = new Date(), lang: Lang = "sv"): string {
   const sameYear = dayKey(d).slice(0, 4) === dayKey(now).slice(0, 4);

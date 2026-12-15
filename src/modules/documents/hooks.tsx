@@ -7,7 +7,8 @@ import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
+import { fieldTitle, TEMPLATE_FIELDS } from "./import";
 import { messages } from "./messages";
 import { monthsLabel } from "./rules";
 import { demo, onEnable } from "./setup";
@@ -153,6 +154,18 @@ export const hooks: ModuleHooks = {
     const c = counts(await registerRows(warnDays, m));
     if (c.all === 0) return [ev("documents.register", "missing", m.evNone, "/documents")];
     return [c.late ? ev("documents.register", "review", fmt(m.evLate, { n: c.all, late: c.late }), "/documents?status=late") : ev("documents.register", "ok", fmt(m.evOk, { n: c.all }), "/documents")];
+  },
+
+  /** Revisionsmappen: registret som det är nu, med samma kolumner som Excel-filen från registret. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const rows = await registerRows(ctx.warnDays, m);
+    const widths: Record<string, number> = { code: 14, title: 44, area: 18, type: 16, version: 10, signedAt: 13, validMonths: 20, owner: 22, location: 36 };
+    return [{
+      name: m.exFile,
+      columns: [...TEMPLATE_FIELDS.map((f) => ({ title: fieldTitle(f, m), width: widths[f] })), { title: m.colReview, width: 16 }, { title: m.colStatus, width: 16 }],
+      rows: [...rows].sort((a, b) => a.code.localeCompare(b.code)).map((r) => [r.code, r.title, r.area, r.type, r.version, fromIso(r.signedAt), r.validMonths, r.owner, r.location, fromIso(r.reviewAt), r.status.label]),
+    }];
   },
 
   demo,

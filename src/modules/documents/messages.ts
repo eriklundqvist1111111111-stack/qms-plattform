@@ -3,6 +3,7 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Dokument",
+  exFile: "Dokument",
   evNone: "Inga dokument i registret.",
   evLate: "Dokument: {n}. Försenade granskningar: {late}.",
   evOk: "Dokument: {n}. Alla är granskade i tid.",
@@ -164,6 +165,7 @@ export type DocMessages = typeof sv;
 
 const en: DocMessages = {
   title: "Documents",
+  exFile: "Documents",
   evNone: "No documents in the register.",
   evLate: "Documents: {n}. Late reviews: {late}.",
   evOk: "Documents: {n}. All are reviewed on time.",

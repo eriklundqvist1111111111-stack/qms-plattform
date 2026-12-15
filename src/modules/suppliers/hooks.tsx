@@ -3,11 +3,12 @@ import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import { fromIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
-import { fmt, type Lang } from "@/core/i18n";
+import { expiryChip } from "@/core/expiry";
+import { fmt, MESSAGES, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { byName } from "@/core/sort";
 import { PACKS } from "@/packs/registry";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
 import { verdictLabel } from "./rules";
@@ -135,6 +136,28 @@ export const hooks: ModuleHooks = {
     const key = "suppliers.reviewed";
     if (critical.length === 0) return [ev(key, "review", m.evNoCritical, "/suppliers")];
     return [bad ? ev(key, "missing", fmt(m.evNotReviewed, { n: bad, total: critical.length }), "/suppliers") : ev(key, "ok", fmt(m.evOk, { total: critical.length }), "/suppliers")];
+  },
+
+  /** Revisionsmappen: leverantörerna som används, deras intyg, och bedömningarna som gjordes under perioden. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const words = MESSAGES[ctx.lang].expiry;
+    const range = exportRange(ctx);
+    const active = (await loadSuppliers(ctx.warnDays)).active;
+    const reviews = active.flatMap((s) => s.reviews.filter((r) => r.reviewedAt >= range.gte && r.reviewedAt < range.lt)).sort((a, b) => a.reviewedAt.getTime() - b.reviewedAt.getTime());
+    return [
+      {
+        name: m.exFile,
+        columns: exportColumns(m.exCols, [34, 34, 10, 15, 26, 17, 22]),
+        rows: active.map((s) => [s.name, s.supplies || null, s.critical ? m.exYes : m.exNo, s.review.reviewedAt ? fromIso(s.review.reviewedAt) : null, s.review.verdict ? verdictLabel(s.review.verdict, m) : null, s.review.next ? fromIso(s.review.next) : null, s.owner?.name ?? null]),
+      },
+      {
+        name: m.exFileCerts,
+        columns: exportColumns(m.exColsCerts, [34, 34, 13, 16, 44]),
+        rows: active.flatMap((s) => s.certs.map((c) => [s.name, c.name, c.expiresAt, expiryChip(c.status, words), c.location || null])),
+      },
+      { name: m.exFileReviews, columns: exportColumns(m.exColsReviews, [13, 34, 26, 70, 22]), rows: reviews.map((r) => [r.reviewedAt, r.supplierName, verdictLabel(r.verdict, m), r.comment || null, r.doneByName || null]) },
+    ];
   },
 
   demo,

@@ -3,6 +3,11 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Brandskydd",
+  exFile: "Brandskydd",
+  exCols: "Vad|Datum|Vem|Detalj",
+  exDrill: "Utrymningsövning",
+  exDrillDetail: "Antal personer: {people}. Fungerade: {ok} av {total} punkter.",
+  exTraining: "Brandskyddsutbildning",
   evRespOk: "Det står vem som ansvarar för brandskyddet.",
   evRespNone: "Det står inte vem som ansvarar för brandskyddet.",
   evRulesOk: "Reglerna för det som kan orsaka brand är skrivna.",
@@ -153,6 +158,11 @@ export type FireMessages = typeof sv;
 
 const en: FireMessages = {
   title: "Fire safety",
+  exFile: "Fire safety",
+  exCols: "What|Date|Who|Detail",
+  exDrill: "Evacuation drill",
+  exDrillDetail: "Number of people: {people}. Worked: {ok} of {total} items.",
+  exTraining: "Fire safety training",
   evRespOk: "It says who is responsible for fire safety.",
   evRespNone: "It does not say who is responsible for fire safety.",
   evRulesOk: "The rules for what can cause a fire have been written.",

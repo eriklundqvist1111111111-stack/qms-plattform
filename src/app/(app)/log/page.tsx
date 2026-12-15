@@ -4,15 +4,11 @@ import { redirect } from "next/navigation";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
 import { auditPage, PAGE_SIZE } from "@/core/audit-store";
-import type { AuditWords } from "@/core/audit-text";
 import { requireUser } from "@/core/auth";
-import { findQuestion } from "@/core/guide";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { canReadLog } from "@/core/roles";
-import { describeModule } from "@/modules/hook-registry";
-import { MODULES } from "@/modules/registry";
-import { PACKS, packOf } from "@/packs/registry";
+import { auditWords } from "@/modules/audit-words";
 import { CheckLog } from "./check";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,16 +21,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   if (!canReadLog(user.role)) redirect("/settings");
   const { m, lang } = await getT();
   const t = m.log;
-  const words: AuditWords = {
-    m: m.audit,
-    roles: m.roles,
-    languages: { SV: m.settings.langSv, EN: m.settings.langEn },
-    onOff: { on: m.common.on, off: m.common.off },
-    moduleName: (key) => MODULES.find((mod) => mod.key === key)?.name[lang] ?? key,
-    describeModule: (entry) => describeModule(entry, lang),
-    packName: (key) => PACKS.find((p) => p.key === key)?.name[lang] ?? key,
-    guideQuestion: (key) => findQuestion(packOf(user.pack).guide, key)?.text[lang] ?? key,
-  };
+  const words = auditWords(m, lang, user.pack);
   const page = Math.max(1, Math.floor(Number((await searchParams).page)) || 1);
   const { rows, total } = await auditPage(user, page, words);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));

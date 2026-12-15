@@ -6,11 +6,12 @@ import type { TodoItem } from "@/core/overview";
 import { withUnit } from "@/core/scope";
 import { byName } from "@/core/sort";
 import { warnDaysFor } from "@/core/unit-store";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { messages } from "./messages";
 import { label } from "./rules";
 import { demo } from "./setup";
-import { statuses } from "./store";
+import { statusWord } from "./status";
+import { loadEquipment, statuses } from "./store";
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
@@ -131,6 +132,23 @@ export const hooks: ModuleHooks = {
     const late = list.filter((x) => x.late).length;
     if (blocked) return [ev(key, "missing", fmt(m.evBlocked, { n: blocked }), "/equipment")];
     return [late ? ev(key, "review", fmt(m.evLate, { n: late }), "/equipment") : ev(key, "ok", fmt(m.evOk, { n: new Set(list.map((x) => x.equipmentId)).size }), "/equipment")];
+  },
+
+  /** Revisionsmappen: läget för allt som görs regelbundet, och det som gjordes under perioden. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const range = exportRange(ctx);
+    const active = (await loadEquipment(ctx.warnDays, undefined, { active: true })).active;
+    const result = (r: string) => (r === "failed" ? m.resultFailed : m.resultOk);
+    const records = active.flatMap((e) => e.checks.flatMap((c) => c.records.filter((r) => r.doneAt >= range.gte && r.doneAt < range.lt))).sort((a, b) => a.doneAt.getTime() - b.doneAt.getTime());
+    return [
+      {
+        name: m.exFile,
+        columns: exportColumns(m.exCols, [34, 18, 22, 16, 10, 14, 14, 14, 16]),
+        rows: active.flatMap((e) => e.checks.map((c) => [e.label, e.place?.name ?? null, c.name, c.months, c.blocks ? m.exYes : m.exNo, c.latest?.doneAt ?? null, c.latest ? result(c.latest.result) : null, c.latest?.nextAt ?? null, statusWord(c.state.kind, m)])),
+      },
+      { name: m.exFileRecords, columns: exportColumns(m.exColsRecords, [13, 34, 22, 14, 50, 40, 22]), rows: records.map((r) => [r.doneAt, r.equipmentName, r.checkName, result(r.result), r.note || null, r.location || null, r.doneByName || null]) },
+    ];
   },
 
   demo,

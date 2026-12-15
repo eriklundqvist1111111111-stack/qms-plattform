@@ -17,7 +17,7 @@ Brandskydd (ansvar, regler, utbildning, utrymningsövningar): docs/brandskydd.md
 Kompetens (personal, kurser och intyg som går ut, introduktionen) och byggklossen Register med datum:
 docs/kompetens.md. Leverantörer (register, intyg, bedömning, avvikelser per leverantör): docs/leverantorer.md.
 Utrustning och kalibrering (det som görs regelbundet, spärren, QR-sidan): docs/utrustning.md.
-Revision och tillsyn (kravlistor, underlag från modulerna, egen bedömning): docs/revision.md.
+Revision och tillsyn (kravlistor, underlag från modulerna, egen bedömning, revisionsmappen): docs/revision.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -143,7 +143,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 4. Ändras databasen: ny migrering med `npx prisma migrate dev --name <namn>`, och kontrollera att
    `npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url <tom databas>`
    svarar "No difference detected".
-5. Ny modell eller nytt fält: uppdatera demoföretagen.
+5. Ny modell eller nytt fält: uppdatera demoföretagen, och det modulen lämnar till revisionsmappen
+   (`exports` i modulens `hooks.tsx`, docs/revision.md).
 
 ## Lärdomar
 

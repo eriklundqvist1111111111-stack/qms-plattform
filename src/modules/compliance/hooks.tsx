@@ -2,9 +2,10 @@
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import { fromIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
-import { fmt, type Lang } from "@/core/i18n";
+import { fmt, MESSAGES, type Lang } from "@/core/i18n";
 import { PACKS } from "@/packs/registry";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
+import { MODULES } from "../registry";
 import { requirements, type RequirementList } from "./content";
 import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
@@ -64,6 +65,27 @@ export const hooks: ModuleHooks = {
       prisma.action.count({ where: { doneAt: { gte: new Date(Date.now() - 365 * 86_400_000) } } }),
     ]);
     return [late ? ev("compliance.plan", "review", fmt(m.evPlanLate, { open, late }), "/plan?show=late") : ev("compliance.plan", "ok", fmt(m.evPlanOk, { open, done }), "/plan")];
+  },
+
+  /**
+   * Revisionsmappen: handlingsplanen, som hör till grunden. Det som är öppet, och det som lades in eller
+   * blev klart under perioden. Varifrån en åtgärd kom står med modulens namn.
+   */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const words = MESSAGES[ctx.lang].audit;
+    const range = exportRange(ctx);
+    const actions = await prisma.action.findMany({
+      where: { OR: [{ doneAt: null }, { doneAt: range }, { createdAt: range }] },
+      orderBy: { createdAt: "asc" },
+      include: { responsible: { select: { name: true } }, doneBy: { select: { name: true } } },
+    });
+    const from = (source: string) => (source === "manual" ? words.valueManual : source === "guide" ? words.valueGuide : (MODULES.find((x) => x.key === source)?.name[ctx.lang] ?? source));
+    return [{
+      name: m.exPlan,
+      columns: exportColumns(m.exPlanCols, [50, 50, 24, 22, 13, 13, 44, 22, 13]),
+      rows: actions.map((a) => [a.title, a.why || null, from(a.source), a.responsible?.name ?? null, exportDay(a.dueDate), exportDay(a.doneAt), a.doneComment || null, a.doneBy?.name ?? null, exportDay(a.createdAt)]),
+    }];
   },
 
   audit,
