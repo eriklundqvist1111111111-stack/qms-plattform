@@ -24,6 +24,9 @@ och för läsaren. Upplägget kommer från qms-appen och finns här från först
 - **När en läslänk öppnas** är det en ändring (antalet gånger räknas upp), och står i loggen med namnet
   länken är till (docs/grunden.md).
 - **Inloggningar** är inte ändringar av uppgifter och loggas inte här.
+- **Mätvärdena i Loggar** är själva en logg: ett nytt värde skrivs inte en gång till här. Tas ett värde
+  bort, eller ändras, står det i loggen (triggern på `LogReading` gäller bara ändring och borttagning,
+  docs/loggar.md).
 
 ## Vad man ser
 

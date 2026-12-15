@@ -50,6 +50,7 @@ tidigare Nej bockar appen av den, med kommentaren *Appen ser att det är gjort.*
 | `suppliers.reviewed` | de viktiga leverantörerna är bedömda det senaste året | Leverantörer |
 | `equipment.checked` | allt som görs regelbundet med utrustningen är i ordning | Utrustning |
 | `compliance.reviewed` | ledningens genomgång är gjord det senaste året | Revision och tillsyn |
+| `logs.any` | det finns en mätpunkt som används | Loggar |
 
 Stämmer uppgiften inte ställs frågan som vanligt. Den som har sina dokument på annat håll kan svara Ja
 själv.
