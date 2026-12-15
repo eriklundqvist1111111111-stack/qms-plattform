@@ -7,6 +7,7 @@ import type { ModuleDef } from "@/core/modules";
 import { allergens } from "./allergens/module";
 import { checks } from "./checks/module";
 import { competence } from "./competence/module";
+import { deliveries } from "./deliveries/module";
 import { compliance } from "./compliance/module";
 import { documents } from "./documents/module";
 import { equipment } from "./equipment/module";
@@ -18,4 +19,4 @@ import { suppliers } from "./suppliers/module";
 import { workenv } from "./workenv/module";
 import { year } from "./year/module";
 
-export const MODULES: ModuleDef[] = [reports, checks, logs, allergens, risks, workenv, fire, competence, suppliers, equipment, compliance, documents, year];
+export const MODULES: ModuleDef[] = [reports, checks, logs, deliveries, allergens, risks, workenv, fire, competence, suppliers, equipment, compliance, documents, year];

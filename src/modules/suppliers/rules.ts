@@ -87,10 +87,14 @@ export function reviewState(critical: boolean, latest: { reviewedAt: string; ver
   return { verdict, reviewedAt: latest.reviewedAt, next, due: dateStatus(next, today, warnDays).kind };
 }
 
-/** Avvikelserna om en leverantör: hur många det senaste året, och hur många som är öppna. */
-export function countLinked(rows: { day: string; open: boolean }[], today: string): { year: number; open: number } {
+/**
+ * Det en annan modul har om en leverantör (avvikelserna, leveranserna): hur många det senaste året, hur många
+ * som är öppna, och hur många av årets som är öppna (för leveranser: med anmärkning).
+ */
+export function countLinked(rows: { day: string; open: boolean }[], today: string): { year: number; open: number; openYear: number } {
   const from = addMonths(today, -12);
-  return { year: rows.filter((r) => r.day >= from).length, open: rows.filter((r) => r.open).length };
+  const year = rows.filter((r) => r.day >= from);
+  return { year: year.length, open: rows.filter((r) => r.open).length, openYear: year.filter((r) => r.open).length };
 }
 
 type ErrorKey = Extract<keyof SuppliersMessages, `err${string}`>;

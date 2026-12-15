@@ -84,7 +84,8 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
                   )}
                   {linked.map((l) => {
                     const count = countLinked(l.rows.filter((r) => r.subjectId === s.id), today);
-                    return count.year + count.open > 0 ? <p key={l.key} className="text-sm">{fmt(m.linkedLine, { title: l.title, n: count.year, open: count.open })}</p> : null;
+                    // En modul med egna ord (leveranserna) räknar det senaste året; annars gäller ärendenas: öppna oavsett ålder.
+                    return count.year + count.open > 0 ? <p key={l.key} className="text-sm">{l.words ? fmt(l.words.line, { n: count.year, open: count.openYear }) : fmt(m.linkedLine, { title: l.title, n: count.year, open: count.open })}</p> : null;
                   })}
                 </li>
               );

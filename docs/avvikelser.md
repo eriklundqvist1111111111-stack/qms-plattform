@@ -42,6 +42,10 @@ Går rapporten via QR-kod inte att skicka sparas den **i mobilen** och skickas a
 - Mobilen sätter ett id på varje rapport, så att en omsändning aldrig blir två ärenden.
 - Det servern säger nej till (t.ex. en avstängd plats) tas bort ur kön.
 
+**Från andra moduler.** En brist vid en kontroll (docs/kontroller.md) och en leverans med anmärkning
+(docs/leveranser.md) blir ärenden här, genom kroken `receiveIssue` (docs/moduler.md). Ärendet från en
+leverans gäller leverantören, när den finns i registret.
+
 ## Ärendet går i steg
 
 | Läge | Vad som händer | Vad som krävs |

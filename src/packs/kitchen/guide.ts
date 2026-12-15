@@ -80,6 +80,8 @@ const selfChecks: GuideArea = {
       text: t("Kontrollerar ni varorna när de levereras: temperatur, förpackning och datum?", "Do you check the goods when they are delivered: temperature, packaging and date?"),
       action: t("Skriv en rutin för kontroll av leveranser", "Write a routine for checking deliveries"),
       why: t("Fel på varorna ska upptäckas innan de kommer in i köket.", "Faulty goods should be found before they get into the kitchen."),
+      auto: { fact: "deliveries.checked", text: t("Appen ser att leveranserna kontrolleras när de kommer.", "The app can see that the deliveries are checked when they arrive.") },
+      link: { href: "/deliveries", label: t("Kontrollera leveranserna under Leveranser", "Check the deliveries under Deliveries"), needs: "deliveries" },
     },
     {
       key: "kok-egen.rengoring", priority: 2,

@@ -2,6 +2,33 @@
 
 Nyaste överst.
 
+## December 2026 – leveranser
+
+- **Leveranser är en egen modul, med innehållet i paketet.** Mottagningskontrollen är samma sak i ett kök
+  och i en verkstad (ankomstkontroll): det som skiljer är vad som mäts och frågas. Köket har temperaturer,
+  modulens eget innehåll har inga.
+- **Frysvaror får vara −15 °C vid leveransen, men frysen har kvar −18 °C.** Undantaget i LIVSFS 2006:12,
+  5 §, gäller transporten. Kök-appen hade samma gräns, men hänvisade till kommuners vägledningar. Nu står
+  föreskriften som källa.
+- **En anmärkning blir en avvikelse, inte en egen lista att följa upp.** En röd tråd: det som ska åtgärdas
+  ligger hos Avvikelser (eller i handlingsplanen om den modulen är av), och leveransen pekar dit.
+- **Tre saker ger en anmärkning:** ett värde utanför gränsen, ett nej, eller något som skickas tillbaka.
+  Också den som tar emot allt trots att kylvarorna var för varma får en avvikelse: det ska gå att se
+  efteråt.
+- **Leverantören skrivs som text, och kopplas om namnet finns i registret.** Det ska gå att ta emot en
+  leverans utan att först lägga upp leverantören, särskilt via QR-koden. Namnet sparas som det står i
+  registret, så att samma leverantör inte står på flera sätt.
+- **QR-sidan föreslår leverantörernas namn.** Det är namn på företag, inte personer, och koden går inte att
+  gissa. Utan förslagen tar det för lång tid att fylla i.
+- **Leveranser tas emot på alla platser tills några väljs.** Då fungerar QR-koden direkt, och den som har
+  flera platser kan ta bort knappen där den inte hör hemma.
+- **Alla frågor ska besvaras, och inget är förvalt.** Ett förvalt ja skulle bli ett ja som ingen har tänkt.
+- **Mätvärden skrivs med vanligt tangentbord, inte sifferknapparna.** Sifferknapparna på en iPhone har
+  inget minustecken, och frysvaror har minusgrader. Det gäller nu även loggarna.
+- **Talen och det som läses ur mobilens kö flyttades till grunden** (`numbers.ts`, `offline-input.ts`), när
+  en andra modul behövde dem. Moduler importerar inte varandra.
+- **Inga bilder vid leveransen än.** Kön i mobilen för leveranser skickar bara text. Det går att bygga på.
+
 ## December 2026 – allergener
 
 - **Steg 10d delades:** allergener först, leveranser som 10e, och krisplanen i steg 11 där förskolan

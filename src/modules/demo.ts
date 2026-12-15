@@ -1,15 +1,18 @@
 /** Modulernas exempel i demoföretaget. Körs av prisma/seed.ts, utanför appen. */
 import type { Db } from "@/core/audit";
+import { fmt } from "@/core/i18n";
 import type { DemoIds } from "@/core/demo";
 import { demo as checks } from "./checks/setup";
 import { demo as competence } from "./competence/setup";
 import { demo as compliance } from "./compliance/setup";
+import { demo as deliveries } from "./deliveries/setup";
 import { demo as documents } from "./documents/setup";
 import { DEMO_EQUIPMENT, demo as equipment } from "./equipment/setup";
 import { label } from "./equipment/rules";
 import { demo as fire } from "./fire/setup";
 import { demo as logs } from "./logs/setup";
 import { MODULES } from "./registry";
+import { messages as reportWords } from "./reports/messages";
 import { demo as reports } from "./reports/setup";
 import { demo as risks } from "./risks/setup";
 import { DEMO_SUPPLIER, demo as suppliers } from "./suppliers/setup";
@@ -33,6 +36,9 @@ export async function seedModuleDemos(db: Db, ids: DemoIds): Promise<void> {
   await checks(db, ids);
   // Efter kontrollerna: två av mätpunkterna loggas via QR-koden i Lagret, som läggs upp där.
   await logs(db, ids);
+  // Leveransen med anmärkning är plåten med fel mått: den pekar på avvikelsen som redan finns om leverantören.
+  const about = supplier ? await db.report.findFirst({ where: { subjectKind: "suppliers", subjectId: supplier.id }, select: { id: true, number: true } }) : null;
+  await deliveries(db, ids, { supplier: supplier ? { kind: "suppliers", ...supplier } : null, issue: about ? { kind: "reports", id: about.id, label: fmt(reportWords.sv.caseNo, { n: about.number }) } : null });
   await risks(db, ids);
   await workenv(db, ids);
   await fire(db, ids);

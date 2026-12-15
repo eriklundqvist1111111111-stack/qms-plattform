@@ -131,7 +131,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
               supplierId={supplier.id}
               points={content.review.map((p) => ({ key: p.key, label: p.label[lang] }))}
               today={today}
-              hint={about.map((l) => fmt(m.linkedHint, { title: l.title, n: countLinked(l.rows, today).year }))}
+              hint={about.map((l) => (l.words ? fmt(l.words.hint, { n: countLinked(l.rows, today).year, open: countLinked(l.rows, today).openYear }) : fmt(m.linkedHint, { title: l.title, n: countLinked(l.rows, today).year })))}
             />
           </Fold>
         )}
@@ -180,7 +180,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
                 <li key={r.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Link href={r.href} className="flex min-h-12 items-center font-semibold text-brand-text underline">{r.title}</Link>
-                    <Chip tone={r.open ? "brand" : "ok"}>{r.open ? m.linkedOpenChip : m.linkedClosedChip}</Chip>
+                    <Chip tone={r.open ? (l.words ? "warn" : "brand") : "ok"}>{r.open ? (l.words?.open ?? m.linkedOpenChip) : (l.words?.closed ?? m.linkedClosedChip)}</Chip>
                     <span className="text-sm text-muted">{day(r.day)}</span>
                   </div>
                   <p className="text-sm">{r.detail}</p>

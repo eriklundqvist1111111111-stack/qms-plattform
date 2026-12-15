@@ -39,7 +39,7 @@ describe("modulens kravlistor", () => {
     // Avsnitt 10.3 finns inte i 2026 års utgåva: ständig förbättring är 10.1.
     expect(requirements(iso).some((r) => r.ref === "10.3")).toBe(false);
     expect(Object.fromEntries(requirements(iso).filter((r) => r.evidence?.length).map((r) => [r.ref, r.evidence]))).toEqual({
-      "7.1.5": ["equipment.checked"], "7.2": ["competence.records"], "7.5": ["documents.register"], "8.2.1": ["reports.complaints"], "8.4": ["suppliers.reviewed"],
+      "7.1.5": ["equipment.checked"], "7.2": ["competence.records"], "7.5": ["documents.register"], "8.2.1": ["reports.complaints"], "8.4": ["suppliers.reviewed", "deliveries.checked"],
       "8.7": ["reports.handling"], "9.3": ["compliance.review"], "10.1": ["compliance.plan"], "10.2": ["reports.handling", "compliance.plan"],
     });
     // Riskbedömningen under Risker gäller arbetsmiljön, och är inte underlag för standardens risker och möjligheter.
@@ -48,7 +48,7 @@ describe("modulens kravlistor", () => {
 
   it("varje moduls underlag börjar med modulens nyckel, och det som listorna pekar på finns", () => {
     for (const mod of MODULES) for (const e of mod.evidence ?? []) expect(e.startsWith(`${mod.key}.`), e).toBe(true);
-    expect([...known].sort()).toEqual(["allergens.list", "checks.done", "competence.intro", "competence.records", "compliance.plan", "compliance.review", "documents.register", "equipment.checked", "fire.practice", "fire.responsibility", "fire.rules", "logs.kept", "reports.complaints", "reports.handling", "risks.assessment", "suppliers.reviewed", "workenv.policy", "workenv.rep", "workenv.review", "workenv.tasks", "year.activities"]);
+    expect([...known].sort()).toEqual(["allergens.list", "checks.done", "competence.intro", "competence.records", "compliance.plan", "compliance.review", "deliveries.checked", "documents.register", "equipment.checked", "fire.practice", "fire.responsibility", "fire.rules", "logs.kept", "reports.complaints", "reports.handling", "risks.assessment", "suppliers.reviewed", "workenv.policy", "workenv.rep", "workenv.review", "workenv.tasks", "year.activities"]);
   });
 
   it("hittar dubbla nycklar, saknad text och underlag som inte finns", () => {

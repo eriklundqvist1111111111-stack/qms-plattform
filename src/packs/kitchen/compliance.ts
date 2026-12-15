@@ -65,7 +65,7 @@ export const foodList: RequirementList = {
       title: t("Maten", "The food"),
       items: [
         {
-          key: "livsmedel.mottagning", ref: "Bil. II kap. IX p. 1",
+          key: "livsmedel.mottagning", ref: "Bil. II kap. IX p. 1", evidence: ["deliveries.checked"],
           text: t("Ni kontrollerar varorna när de kommer, och tar inte emot det som är skadat, för varmt eller för gammalt.", "You check the goods when they arrive, and do not accept what is damaged, too warm or too old."),
         },
         {

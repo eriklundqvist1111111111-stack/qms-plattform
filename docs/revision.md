@@ -54,6 +54,7 @@ kan ha det på annat sätt, och bedömer det självt.
 | `suppliers.reviewed` | Leverantörer | De viktiga leverantörerna är bedömda det senaste året. |
 | `equipment.checked` | Utrustning | Kalibrering, service och besiktning är i ordning, och inget är spärrat. |
 | `allergens.list` | Allergener | Det finns en allergenlista, och den är kontrollerad och stämmer med menyn. Ingen rätt: brist. Inte kontrollerad, ändrad eller äldre än tre månader: se över. |
+| `deliveries.checked` | Leveranser | Minst en leverans är kontrollerad de senaste trettio dagarna. Annars: se över. |
 | `logs.kept` | Loggar | Det som ska mätas är mätt i tid och inom gränserna. Inte mätt i tid: se över. Utanför gränsen: brist. |
 | `compliance.plan` | (grunden) | Handlingsplanen: öppna åtgärder, och om någon är försenad. Grunden har inga krokar, så modulen svarar för den. |
 | `compliance.review` | Revision | Ledningens genomgång är gjord det senaste året. Äldre: se över. Aldrig gjord: brist. |
@@ -166,7 +167,7 @@ läsa igenom listan** innan den används inför en certifiering.
 | 7.5 | Dokumenten finns, granskas och är i rätt version. | Dokument |
 | 8.1, 8.2, 8.3, 8.5, 8.6 | Styrning av arbetet, kundens krav, utveckling, produktion och frisläppning. | Inget |
 | 8.2.1 | Ett bestämt sätt att ta emot och svara på kundens synpunkter och reklamationer. | Avvikelser (kundreklamationer) |
-| 8.4 | Leverantörer väljs, bedöms och följs upp. | Leverantörer |
+| 8.4 | Leverantörer väljs, bedöms och följs upp. | Leverantörer, Leveranser |
 | 8.7 | Det som inte uppfyller kraven tas om hand. | Avvikelser |
 | 9.1, 9.1.2, 9.2 | Mätning och analys, kundnöjdhet och internrevision. | Inget |
 | 9.3 | Ledningen går igenom ledningssystemet med planerade mellanrum. | Revision (ledningens genomgång) |
@@ -208,6 +209,7 @@ utrustning) har inget datum att välja på: det är listan som den är när mapp
 | Avvikelser | Avvikelser | Ärenden som kom in eller stängdes under perioden, med orsak, åtgärd, kontroll och vad de gäller |
 | Kontroller | Kontroller | Kontroller och ronder som gjordes under perioden, med antal brister |
 | Loggar | Loggar, Mätvärden under perioden | Mätpunkterna som de är i dag, och alla mätvärden under perioden |
+| Leveranser | Leveranser under perioden | Varje mottagen leverans med mätvärden, svar, vad som gjordes och vad en anmärkning blev |
 | Risker | Risker, Riskgenomgångar | Riskbedömningen som den är i dag, och genomgångarna under perioden |
 | Arbetsmiljö | Arbetsmiljö | Policyn, skyddsombudet, uppgiftsfördelningarna och de årliga uppföljningarna |
 | Brandskydd | Brandskydd | Ansvaret, utrustningen, återsamlingsplatsen, reglerna och utbildningen som de är i dag, och övningarna under perioden |
@@ -289,7 +291,7 @@ en egen punkt, så att ett litet företag kan ha en genomgång för allt.
 | Avvikelser och åtgärder | d) avvikelser och korrigerande åtgärder | Avvikelser |
 | Kontroller och mätningar | d) resultat av övervakning och mätning, hur processerna fungerar och om det som levereras är rätt | Kontroller, Loggar, Utrustning |
 | Revisioner och krav | d) revisionsresultat | Läget i kravlistorna |
-| Leverantörerna | d) hur de externa leverantörerna fungerar | Leverantörer |
+| Leverantörerna | d) hur de externa leverantörerna fungerar | Leverantörer, Leveranser |
 | Resurser och kompetens | f) om resurserna räcker | Kompetens |
 | Riskerna | g) om åtgärderna mot risker har hjälpt (egen punkt sedan 2026) | Risker |
 | Möjligheterna | h) om åtgärderna för möjligheter har gett resultat (egen punkt sedan 2026) | – |

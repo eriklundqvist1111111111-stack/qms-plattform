@@ -68,6 +68,13 @@ Kopplingen går genom två krokar (docs/moduler.md), så att modulerna inte kän
 `subjects` (leverantörerna säger vad ett ärende kan gälla) och `linked` (avvikelserna svarar vilka ärenden
 som gäller leverantörer). Utrustningen i steg 8c använder samma krokar.
 
+## Leveranser per leverantör
+
+När **både Leverantörer och Leveranser är på** (docs/leveranser.md) föreslås leverantörerna när en leverans
+tas emot, och leveranserna räknas per leverantör: listan och bedömningens formulär visar hur många som kom
+det senaste året och hur många av dem som hade en anmärkning, och leverantörens sida visar leveranserna.
+En leverans med anmärkning blir dessutom en avvikelse om leverantören. Samma krokar som ovan.
+
 ## På översikten, i menyn, i Året och i guiden
 
 | Var | Vad |

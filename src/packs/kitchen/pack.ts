@@ -17,7 +17,7 @@ export const kitchen: AppPack = {
   key: "kitchen",
   name: t("Kök", "Kitchen"),
   short: t("Restaurang, kafé, bageri eller storkök: egenkontrollen med temperaturer och checklistor, arbetsmiljö och brandskydd.", "Restaurant, café, bakery or catering kitchen: food safety self-checks with temperatures and checklists, work environment and fire safety."),
-  modules: ["reports", "checks", "logs", "allergens", "risks", "workenv", "fire", "competence", "suppliers", "compliance", "documents", "year"],
+  modules: ["reports", "checks", "logs", "deliveries", "allergens", "risks", "workenv", "fire", "competence", "suppliers", "compliance", "documents", "year"],
   guide: kitchenGuide,
   content: {
     risks: { areas: kitchenRisks },
@@ -46,6 +46,20 @@ export const kitchen: AppPack = {
         ...LOGS.kinds.filter((k) => k.key === "temperatur"),
       ],
       handled: LOGS.handled,
+    },
+    /**
+     * Mottagningskontrollen (docs/kok.md): kylvaror högst +8 °C (Livsmedelsverkets riktvärde), och frysvaror
+     * −18 °C, där en kortvarig höjning till högst −15 °C godtas under transporten (LIVSFS 2006:12, 5 §).
+     */
+    deliveries: {
+      readings: [
+        { key: "kyl", label: t("Kylvaror", "Chilled goods"), measure: "°C", max: 8, help: t("Högst 8 °C. Står en lägre temperatur på förpackningen gäller den.", "At most 8 °C. If the packaging states a lower temperature, that applies.") },
+        { key: "frys", label: t("Frysvaror", "Frozen goods"), measure: "°C", max: -15, help: t("Ska hålla −18 °C. Upp till −15 °C godtas en kort stund under transporten.", "Should hold −18 °C. Up to −15 °C is accepted briefly during transport.") },
+      ],
+      checks: [
+        { key: "forpackning", text: t("Var förpackningarna hela och rena?", "Were the packages whole and clean?") },
+        { key: "datum", text: t("Var datum och märkning i ordning?", "Were the dates and the labelling in order?") },
+      ],
     },
     competence: {
       skills: [

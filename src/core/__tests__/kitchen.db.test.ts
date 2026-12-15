@@ -40,7 +40,7 @@ describe("ett kök läggs upp", () => {
   it("med paketets moduler, guidens frågor, riskerna och kravlistan för livsmedelskontrollen", async () => {
     const c = await kitchen("Kok1");
     expect(c.row.pack).toBe("kitchen");
-    expect(c.row.modules).toEqual(["reports", "checks", "logs", "allergens", "risks", "workenv", "fire", "competence", "suppliers", "compliance", "documents", "year"]);
+    expect(c.row.modules).toEqual(["reports", "checks", "logs", "deliveries", "allergens", "risks", "workenv", "fire", "competence", "suppliers", "compliance", "documents", "year"]);
     expect(guideAreas(c.row).map((a) => a.slug)).toEqual(["ansvar", "egenkontroll", "arbetsmiljo", "brandskydd", "dokument", "appen"]);
     expect(riskAreas(c.row.pack).flatMap((a) => a.questions)).toHaveLength(43);
     // Dokumentens områden kommer från paketet.

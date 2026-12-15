@@ -90,13 +90,15 @@ Källor till frågorna (från kök-appens genomgång, december 2026):
 - **Imkanalen:** hur ofta den ska rengöras bestämmer kommunen (MSBFS 2014:6). Appen skriver därför *så
   ofta som kommunen har bestämt* och inte en egen siffra.
 - **HLR varje år** (kompetensen): Svenska HLR-rådets rekommendation, som i modulens eget innehåll.
+- **Leveranser** (docs/leveranser.md): kylvaror högst 8 °C (Livsmedelsverkets riktvärde, som för kylen), och
+  frysvaror högst −15 °C vid leveransen. Frysvaror ska hålla −18 °C, men en kortvarig höjning till högst
+  −15 °C godtas vid transport (LIVSFS 2006:12, 5 §). Frågorna om förpackning och datum kommer från
+  kök-appen.
 
 ## Inte med än
 
 - **Alkohol.** Kök-appen har ett område i guiden för den som har serveringstillstånd. Det kräver att ett
   område kan gälla eller inte gälla ett företag, och guiden kan inte det än.
-- **Leveranser** som egen del (steg 10e). Guiden och kravlistan frågar om mottagningen, men det finns
-  ännu ingen mottagningskontroll i appen.
 - **Nedkylning** som egen logg.
 - **Ett demokafé.** Demon är fortfarande verkstaden i paketet Allmänt företag.
 

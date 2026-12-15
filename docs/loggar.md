@@ -132,6 +132,11 @@ kontrollera här. Paketet Kök har kyl, frys och varmhållning med Livsmedelsver
 
 Två tabeller, `LogPoint` och `LogReading`, som hör till enheten.
 
+Talen (hur ett värde skrivs och läses, `src/core/numbers.ts`) och det som läses ur mobilens kö (tiden och
+mobilens id, `src/core/offline-input.ts`) ligger i grunden: leveranserna (docs/leveranser.md) använder
+samma. Fälten för värden och gränser öppnar mobilens vanliga tangentbord: sifferknapparna på en iPhone har
+inget minustecken, och en frys har minusgrader.
+
 ## Demon
 
 Tre mätpunkter i *Lindqvist Mekaniska*: temperaturen och luftfuktigheten i lagret (loggas via QR-koden i

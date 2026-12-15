@@ -37,6 +37,8 @@ och ledningens genomgång, där dagordningen fylls med siffrorna från appen och
 (docs/revision.md), och loggar: mätvärden mot en gräns, i appen eller via platsens QR-kod (docs/loggar.md).
 Paketet Kök (docs/kok.md) är för restauranger, kaféer och bagerier: egenkontrollen med temperaturer och
 checklistor, och allergenlistan som gästerna ser via en QR-kod (docs/allergener.md). Loggarna fungerar
-också utan täckning. Nästa del är leveranser (docs/plan.md, steg 10).
+också utan täckning. Leveranserna kontrolleras när de kommer, i appen eller via QR-kod, och det som inte
+stämmer blir en avvikelse om leverantören (docs/leveranser.md). Nästa del är paketet Förskola
+(docs/plan.md, steg 11).
 
 Next.js, Prisma och PostgreSQL.

@@ -104,6 +104,8 @@ model Unit {
   logReadings           LogReading[]
   dishes                Dish[]
   allergenList          AllergenList?
+  deliveries            Delivery[]
+  deliveryPlaces        DeliveryPlace[]
   readLinks             ReadLink[]
   emailLog       EmailLog[]
 
@@ -174,6 +176,7 @@ model User {
   managementReviews     ManagementReview[]
   logReadings           LogReading[]
   allergenReviews       AllergenList[]
+  deliveries            Delivery[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -475,6 +478,8 @@ model Place {
   checklists Checklist[]
   equipment  Equipment[]
   logPoints  LogPoint[]
+  deliveries Delivery[]
+  deliveryPlaces DeliveryPlace[]
 
   @@unique([unitId, name])
 }
@@ -1227,4 +1232,67 @@ model AllergenList {
   /// Första gången en rätt lades till, ändrades eller togs bort efter den senaste kontrollen.
   changedAt      DateTime?
   createdAt      DateTime  @default(now())
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Leveranser (docs/leveranser.md)
+// ---------------------------------------------------------------------------------------------
+
+/// En mottagen leverans: vem som levererade, vad som mättes och kontrollerades, och vad som gjordes.
+model Delivery {
+  id           String   @id @default(cuid())
+  unitId       String   @default("")
+  unit         Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Vem som levererade, som det skrevs.
+  supplierName String
+  /// Leverantören i en annan modul (leverantörsregistret), om namnet finns där. Ingen relation: modulerna
+  /// känner inte varandra.
+  subjectKind  String   @default("")
+  subjectId    String   @default("")
+  what         String   @default("")
+  /// Mätvärdena: [{ key, label, value, measure, min, max, ok }]. Gränsen sparas som den var.
+  readings     Json     @default("[]")
+  /// Kontrollerna: [{ key, text, ok }]. Frågan sparas som den stod.
+  checks       Json     @default("[]")
+  /// "all", "part" eller "none": tog emot allt, skickade tillbaka en del, eller skickade tillbaka allt.
+  outcome      String
+  /// Utan anmärkning: alla värden inom gränsen, alla kontroller i ordning och allt togs emot.
+  ok           Boolean
+  note         String   @default("")
+  placeId      String?
+  place        Place?   @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  placeName    String   @default("")
+  doneById     String?
+  doneBy       User?    @relation(fields: [doneById], references: [id], onDelete: SetNull)
+  /// Namnet sparas: via QR-koden finns ingen inloggning, och en användare kan tas bort.
+  doneByName   String   @default("")
+  /// "app" eller "qr".
+  source       String   @default("app")
+  /// Från mobilen, så att samma leverans ur kön inte sparas två gånger.
+  clientId     String?
+  /// Vad anmärkningen blev: modulens nyckel (eller "action"), radens id och en kort text, t.ex. "Ärende 12".
+  issueKind    String   @default("")
+  issueId      String   @default("")
+  issueLabel   String   @default("")
+  /// När leveransen togs emot. Kan vara tidigare än createdAt, om den skickades utan täckning.
+  receivedAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@unique([unitId, clientId])
+  @@index([unitId, receivedAt])
+  @@index([unitId, subjectKind, subjectId])
+}
+
+/// En plats där leveranser tas emot: platsens QR-kod visar då "Ta emot en leverans". Inga rader = alla platser.
+model DeliveryPlace {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  placeId   String
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  /// Namnet sparas, så att ändringsloggen går att läsa.
+  placeName String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([unitId, placeId])
 }

@@ -66,11 +66,11 @@ export function PointForm({ m, kinds, places, point }: { m: M; kinds: KindOption
         </div>
         <div>
           <label htmlFor={`${id}-min`} className="label">{m.min}</label>
-          <input id={`${id}-min`} name="min" value={f.min} onChange={(e) => setF((p) => ({ ...p, min: e.target.value }))} inputMode="decimal" maxLength={12} autoComplete="off" className="field" />
+          <input id={`${id}-min`} name="min" value={f.min} onChange={(e) => setF((p) => ({ ...p, min: e.target.value }))} inputMode="text" maxLength={12} autoComplete="off" className="field" />
         </div>
         <div>
           <label htmlFor={`${id}-max`} className="label">{m.max}</label>
-          <input id={`${id}-max`} name="max" value={f.max} onChange={(e) => setF((p) => ({ ...p, max: e.target.value }))} inputMode="decimal" maxLength={12} autoComplete="off" className="field" />
+          <input id={`${id}-max`} name="max" value={f.max} onChange={(e) => setF((p) => ({ ...p, max: e.target.value }))} inputMode="text" maxLength={12} autoComplete="off" className="field" />
         </div>
       </div>
       <p className="text-[13px] text-muted">{m.limitHelp}</p>
