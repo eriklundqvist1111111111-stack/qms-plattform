@@ -5,7 +5,8 @@ passa företaget som bara vill ha ordning på sina dokument och företaget som v
 en certifiering. Den samlar det bästa ur förskoleappen, kök-appen, qms-appen och avvikelse-appen i en
 kodbas, i stället för en kopia per bransch.
 Planen: docs/plan.md. Byggklossar, moduler och branschpaket: docs/moduler.md. Beslut: docs/beslut.md.
-Grunden (enheter, roller, spärren, språk, demon): docs/grunden.md. Ändringsloggen: docs/andringslogg.md.
+Grunden (enheter, roller, läslänkar, spärren, språk, demon): docs/grunden.md.
+Ändringsloggen: docs/andringslogg.md.
 Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
 Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och ägarsidan: docs/demo.md.
 Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelser: docs/avvikelser.md.
@@ -119,12 +120,18 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - **E-post innehåller aldrig fritext från en rapport,** bara titlar, nummer, plats och datum
   (docs/paminnelser.md). Varje mejl har en nyckel i `EmailLog`, så att det aldrig skickas två gånger.
 - **Demon är inte öppen för alla** (docs/demo.md). Den öppnas bara med en personlig länk som ägaren har
-  skapat. Lägg aldrig tillbaka en öppen väg in i demon, inte heller för tester.
+  skapat. Lägg aldrig tillbaka en öppen väg in i demon, inte heller för tester. (Därför går det inte att
+  skapa läslänkar i demon.)
+- **Nycklar till länkar sparas bara som hash och loggas aldrig.** En ny tabell med en nyckel läggs till i
+  databasens funktion `qms_audit` (bland tabellerna vars `tokenHash` tas bort), i en ny migrering. Ett
+  databastest kontrollerar att nyckeln inte står i loggen.
 - Kontrollera regler, gränsvärden och intervall mot källan (Arbetsmiljöverket, Livsmedelsverket,
   räddningstjänsten, standarden) innan de skrivs in i ett paket. Skriv källan i docs/.
 - Varje ändring dokumenteras i `docs/` och varje beslut i `docs/beslut.md`.
 - Commit-meddelanden och PR-beskrivningar på svenska. Varje steg i planen blir en egen PR.
-  Användaren mergar själv.
+  **Efter en större ändring (t.ex. ett steg eller en del av ett steg i planen) görs en PR direkt, utan att
+  fråga.** Säg till användaren att den finns, och vänta på att hen säger att den är mergad (bestämt
+  december 2026). Användaren mergar själv.
 
 ## Före varje push
 
@@ -194,6 +201,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   test, som går igenom alla företag: gör klart eller ta bort det i slutet av testet.
 - Meningar med antal skrivs så att de stämmer för ett och för flera (*Försenade: 1.*, inte *1 är
   försenade*).
+- Den som listar användare att välja bland (ansvarig, ägare) tar bara de aktiva (`active: true`). En
+  läslänks användare är avstängd och kommer därför aldrig med.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

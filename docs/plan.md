@@ -262,7 +262,14 @@ Steget byggs i fyra delar, en PR i taget.
 - **Val av listor:** en standard är ett val, en lag är med från början.
 - **Kundreklamationer** är ett eget underlag.
 
-**Kvar:** läslänken till revisorn och revisionsmappen (9c) och ledningens genomgång (9d). Hela steget:
+**9c – Läslänken till revisorn (klart december 2026).** Hur det fungerar: docs/grunden.md.
+
+- **En tidsbegränsad inloggning som läsare,** utan eget konto. Den ansvariga skapar länken, som visas en
+  gång, och kan återkalla den.
+- **Varje gång den öppnas står det i ändringsloggen.**
+- Länken hör till grunden (Inställningar), så den finns även utan modulen Revision.
+
+**Kvar:** revisionsmappen (9d) och ledningens genomgång (9e). Hela steget:
 
 - **Kravlistor** som ligger ovanpå modulerna: ISO 9001, arbetsmiljöföreskrifterna och det kommunen
   frågar efter. Varje krav visar underlaget från modulerna: i ordning, se över eller brist.

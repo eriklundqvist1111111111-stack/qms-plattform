@@ -18,7 +18,11 @@ och för läsaren. Upplägget kommer från qms-appen och finns här från först
 - **Kedja av fingeravtryck.** Varje rad har ett löpnummer och ett fingeravtryck (SHA-256) av raden och av
   raden före, en kedja per företag. Knappen *Kontrollera loggen* räknar om hela kedjan. Ändras eller tas en
   rad bort i efterhand syns det från den raden.
-- **Lösenord och länkar loggas aldrig**, bara att lösenordet ändrades.
+- **Lösenord och länkar loggas aldrig**, bara att lösenordet ändrades. Det gäller inbjudningar, länken
+  till den som åtgärdar ett ärende och läslänkar: nyckeln tas bort ur raden innan den skrivs, även som
+  hash. En ny tabell med en nyckel läggs till i databasens funktion (`qms_audit`), annars loggas den.
+- **När en läslänk öppnas** är det en ändring (antalet gånger räknas upp), och står i loggen med namnet
+  länken är till (docs/grunden.md).
 - **Inloggningar** är inte ändringar av uppgifter och loggas inte här.
 
 ## Vad man ser

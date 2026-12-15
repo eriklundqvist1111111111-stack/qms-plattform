@@ -5,8 +5,12 @@ modulerna: en lag eller standard som en lista med krav, där varje krav visar un
 appen och läget för det. Idén kommer från förskoleappens Tillsynsklar, och att varje krav visar sitt
 underlag från AeroClean.
 
-Steget byggs i delar. Klart: kravlistorna med listan för arbetsmiljöarbetet (9a), och ISO 9001 som lista
-med val av listor (9b). Kvar: läslänken till revisorn och revisionsmappen (9c) och ledningens genomgång (9d).
+Steget byggs i delar. Klart: kravlistorna med listan för arbetsmiljöarbetet (9a), ISO 9001 som lista med
+val av listor (9b), och läslänken till revisorn (9c). Kvar: revisionsmappen (9d) och ledningens
+genomgång (9e).
+
+**Läslänken** hör till grunden och står i docs/grunden.md: en tidsbegränsad inloggning som läsare, till
+en revisor eller inspektör. Sidan med kravlistorna har en knapp dit för den ansvariga.
 
 ## Så fungerar det
 

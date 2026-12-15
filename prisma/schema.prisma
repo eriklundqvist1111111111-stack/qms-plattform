@@ -99,6 +99,7 @@ model Unit {
   equipmentRecords EquipmentRecord[]
   requirementJudgements RequirementJudgement[]
   complianceSettings    ComplianceSettings?
+  readLinks             ReadLink[]
   emailLog       EmailLog[]
 
   @@index([companyId])
@@ -149,6 +150,7 @@ model User {
 
   sessions       Session[]
   invitation     Invitation?
+  readLink       ReadLink?
   responsibleFor Action[]    @relation("actionResponsible")
   completed      Action[]    @relation("actionDoneBy")
   guideAnswers   GuideAnswer[] @relation("guideAnsweredBy")
@@ -214,6 +216,28 @@ model DemoRequest {
   uses          Int       @default(0)
 
   @@index([createdAt])
+}
+
+/// En läslänk (docs/grunden.md): en tidsbegränsad inloggning som läsare, till en revisor eller inspektör.
+/// Bara en hash av nyckeln sparas. Länken har en egen användare, som är avstängd som vanlig användare:
+/// den går inte att logga in med på annat sätt, och syns inte bland dem som kan få ansvar för något.
+model ReadLink {
+  id            String    @id @default(cuid())
+  unitId        String    @default("")
+  unit          Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  userId        String    @unique
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Vem länken är till, t.ex. "Maria Berg, Certifiering AB".
+  name          String
+  tokenHash     String    @unique
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  lastUsedAt    DateTime?
+  uses          Int       @default(0)
+  createdByName String    @default("")
+  createdAt     DateTime  @default(now())
+
+  @@index([unitId])
 }
 
 /// En länk där en ny användare väljer sitt lösenord. Bara en hash av nyckeln sparas.

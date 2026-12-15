@@ -33,12 +33,15 @@ export type SessionUser = Pick<User, "id" | "name" | "role" | "unitId" | "accoun
   theme: ThemeColors | null;
   /** När logotypen byttes (src/core/logo.ts), eller null när företaget inte har någon. */
   logoAt: number | null;
+  /** Inne med en läslänk (src/core/read-links.ts): när länken slutar gälla. Annars null. */
+  readLinkUntil: number | null;
 };
 
-/** Skapar en session för användaren och sätter kakan. */
-export async function startSession(userId: string): Promise<void> {
+/** Skapar en session för användaren och sätter kakan. `until`: sessionen gäller inte längre än så (en läslänk). */
+export async function startSession(userId: string, until?: Date): Promise<void> {
   const token = newToken();
-  const expiresAt = new Date(Date.now() + SESSION_HOURS * 3_600_000);
+  const latest = new Date(Date.now() + SESSION_HOURS * 3_600_000);
+  const expiresAt = until && until < latest ? until : latest;
   await prisma.session.create({ data: { id: hashToken(token), userId, expiresAt } });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -61,9 +64,12 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const session = await unscoped(() =>
-    prisma.session.findUnique({ where: { id: hashToken(token) }, include: { user: { include: { unit: { include: { company: true } }, account: true } } } }),
+    prisma.session.findUnique({ where: { id: hashToken(token) }, include: { user: { include: { unit: { include: { company: true } }, account: true, readLink: { select: { expiresAt: true, revokedAt: true } } } } } }),
   );
-  if (!session || session.expiresAt < new Date() || !session.user.active) return null;
+  if (!session || session.expiresAt < new Date()) return null;
+  // En läslänks användare är avstängd som vanlig användare, och gäller bara så länge länken gäller.
+  const link = session.user.readLink;
+  if (link ? link.revokedAt !== null || link.expiresAt < new Date() || session.user.role !== "READER" : !session.user.active) return null;
   const { id, name, role, unitId, unit, accountId, account } = session.user;
   // Enheten och inloggningen ska höra till samma företag.
   if (account.companyId !== unit.companyId) return null;
@@ -71,6 +77,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   return {
     id, name, role, unitId, accountId, email: account.email, unitName: unit.name, companyId: company.id, companyName: company.name,
     isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, pack: company.pack, theme: themeOf(company.theme), logoAt: company.logoAt?.getTime() ?? null,
+    readLinkUntil: link ? link.expiresAt.getTime() : null,
   };
 });
 

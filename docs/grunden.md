@@ -41,6 +41,31 @@ Uppdelningen finns redan nu, så att inget behöver byggas om då.
 - Ett nytt företag läggs upp på ägarsidan (docs/demo.md) eller med `scripts/create-company.ts`
   (docs/drift.md), och får då sitt branschpaket (docs/moduler.md).
 
+## Läslänkar
+
+En **läslänk** släpper in någon utan eget konto, som läsare, så länge länken gäller. Den är till för en
+revisor eller inspektör. Den ansvariga skapar den under *Inställningar*, *Läslänkar* (`/settings/links`).
+
+- **Vem länken är till** och **hur många dagar** den gäller: 14 från början, högst 90.
+- Länken **visas en gång**, direkt när den skapas, och den ansvariga skickar den vidare. I appen sparas
+  bara en hash av nyckeln, så den går inte att ta fram igen. Behövs den igen skapas en ny.
+- Den som öppnar länken (`/l/<nyckel>`) är inne som **läsare**: ser allt en läsare ser, även
+  ändringsloggen, men kan inte ändra något. Överst på varje sida står hur länge länken gäller.
+- **Varje gång länken öppnas står det i ändringsloggen,** med namnet länken är till. Sidan med länkarna
+  visar hur många gånger den har öppnats och när senast.
+- Länken går att **återkalla**. Den som är inne loggas då ut direkt, och länken går inte att öppna igen.
+  En länk som har gått ut eller återkallats leder till en sida som säger det.
+- Högst 20 länkar kan gälla samtidigt på en enhet.
+
+Så är den byggd (`src/core/read-links.ts`): länken har **en egen användare** med rollen Läsare. Den är
+avstängd som vanlig användare: den har ingen riktig e-post och inget lösenord, får inga mejl, står inte
+bland användarna under Inställningar och går inte att välja som ansvarig för något. Den gäller bara
+genom länken. Inloggningen varar aldrig längre än länken, och rollen kontrolleras varje gång: blir
+användaren något annat än läsare öppnas länken inte.
+
+**I demon går det inte att skapa läslänkar.** En läslänk dit vore en väg in utan den personliga
+demolänken (docs/demo.md).
+
 ## Spärren mellan enheter
 
 Allt som läser eller sparar i databasen går genom samma spärr (`src/core/scope.ts`):

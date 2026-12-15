@@ -53,7 +53,7 @@ const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "cre
 const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "logoAt", "notifyReminders", "notifyWeekly", "notifyReports", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
 
 /** Det som redan står i meningen visas inte en gång till när något läggs till eller tas bort. */
-const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], Action: ["title"], Place: ["name"], GuideAnswer: ["value"] };
+const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], ReadLink: ["name"], Action: ["title"], Place: ["name"], GuideAnswer: ["value"] };
 
 /** Förvalda värden visas inte när något läggs till. */
 const DEFAULTS: Record<string, unknown> = { priority: 2, source: "manual", active: true };
@@ -163,6 +163,13 @@ export function title(entry: AuditEntry, w: AuditWords): string {
     }
     case "Invitation":
       return fmt(op === "INSERT" ? m.inviteCreated : m.inviteGone, { name: s(ctx.user) || m.someone });
+    case "ReadLink": {
+      const name = s(r.name);
+      if (op === "INSERT") return fmt(m.readLinkCreated, { name });
+      if (op === "DELETE") return fmt(m.readLinkRemoved, { name });
+      if (!o.revokedAt && n.revokedAt) return fmt(m.readLinkRevoked, { name });
+      return fmt(o.uses !== n.uses ? m.readLinkOpened : m.readLinkChanged, { name });
+    }
     case "Action": {
       const t = `"${s(r.title)}"`;
       if (op === "INSERT") return fmt(m.actionAdded, { title: t });

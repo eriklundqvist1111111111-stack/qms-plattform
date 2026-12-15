@@ -31,7 +31,8 @@ utrymningsövningar (docs/brandskydd.md), och kompetensregistret med kurser och 
 (docs/kompetens.md), och leverantörerna med intyg, bedömning och avvikelser per leverantör
 (docs/leverantorer.md), utrustningen med kalibrering, service och spärr (docs/utrustning.md), och
 kravlistor där varje krav visar sitt underlag, för arbetsmiljöreglerna och ISO 9001:2026
-(docs/revision.md). Nästa del är resten av revision och
+(docs/revision.md), och läslänkar som släpper in en revisor som läsare under en viss tid
+(docs/grunden.md). Nästa del är resten av revision och
 tillsyn (docs/plan.md, steg 9).
 
 Next.js, Prisma och PostgreSQL.

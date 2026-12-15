@@ -2,6 +2,28 @@
 
 Nyaste överst.
 
+## December 2026 – läslänken till revisorn
+
+- **Revisionsmappen blir en egen del (9d).** Läslänken och mappen är två olika saker, och varje del ska
+  gå att granska för sig. Ledningens genomgång blir 9e.
+- **Läslänken hör till grunden,** inte till modulen Revision. Den skapar en användare och en inloggning,
+  och det är grundens sak. Den finns därför även för företaget som bara har dokumenten.
+- **Länken är en inloggning som läsare,** inte en egen sida för revisorn. Rollen Läsare fanns redan för
+  det (bestämt i steg 1). Revisorn ser allt, också ändringsloggen, och appen behöver inte bygga varje
+  sida en gång till.
+- **Länken har en egen användare, som är avstängd som vanlig användare.** Då syns den inte bland dem
+  som kan få ansvar för något, får ingen e-post och går inte att logga in med på annat sätt. Den
+  hanteras bara på sidan Läslänkar.
+- **Länken visas en gång och sparas bara som hash,** som inbjudningarna. En läckt databas ger inga
+  giltiga länkar. Nyckeln loggas inte heller: databasens funktion för ändringsloggen fick läslänken
+  tillagd, eftersom den bara dolde nyckeln för inbjudningar.
+- **Högst 90 dagar, 14 från början.** En revision tar dagar, inte månader. Den som behöver längre är en
+  användare med rollen Läsare.
+- **Varje öppning loggas,** med namnet länken är till. Det är samma spårbarhet som för allt annat: det
+  ska gå att se vem som har varit inne.
+- **Inga läslänkar i demon.** Demon är inte öppen för alla, och en läslänk dit vore en väg runt det.
+- **Läslänken kostar inget** (står redan under Pris i planen).
+
 ## December 2026 – ISO 9001 som kravlista
 
 - **Listan följer 2026 års utgåva,** som kom den 16 september 2026. Certifikat mot 2015 års utgåva gäller
