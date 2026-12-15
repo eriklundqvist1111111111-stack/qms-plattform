@@ -5,7 +5,7 @@ import { Hero } from "@/components/app/hero";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { emailConfigured, recentEmails } from "@/core/email";
-import { formatStamp } from "@/core/format";
+import { formatDay, formatStamp } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { logoUrl } from "@/core/logo";
@@ -30,7 +30,8 @@ export default async function SettingsPage() {
   const admin = isAdmin(user.role);
   const users = admin
     ? await withUnit(user.unitId, () =>
-        prisma.user.findMany({ select: { id: true, name: true, role: true, active: true, account: { select: { email: true, passwordHash: true } } }, orderBy: [{ active: "desc" }, { name: "asc" }] }),
+        // En läslänks användare hör till länken och sköts där (Läslänkar), inte bland användarna.
+        prisma.user.findMany({ where: { readLink: null }, select: { id: true, name: true, role: true, active: true, account: { select: { email: true, passwordHash: true } } }, orderBy: [{ active: "desc" }, { name: "asc" }] }),
       )
     : [];
   const warnDays = admin ? await warnDaysFor(user.unitId) : 0;
@@ -39,6 +40,9 @@ export default async function SettingsPage() {
   const placeCount = usesPlaces ? await withUnit(user.unitId, () => prisma.place.count({ where: { active: true } })) : 0;
   const prefs = await withUnit(user.unitId, () => prisma.user.findFirstOrThrow({ where: { id: user.id }, select: { notifyReminders: true, notifyWeekly: true, notifyReports: true } }));
   const emails = admin ? await withUnit(user.unitId, () => recentEmails()) : [];
+  const viaLink = user.readLinkUntil !== null;
+  const now = new Date();
+  const linkCount = admin ? await withUnit(user.unitId, () => prisma.readLink.count({ where: { revokedAt: null, expiresAt: { gt: now } } })) : 0;
   const mailTone = { SENT: "ok", SKIPPED: "neutral", FAILED: "danger" } as const;
   const mailLabel = { SENT: s.mailSent, SKIPPED: s.mailSkipped, FAILED: s.mailFailed } as const;
   const available = availableModules(MODULES, user).length;
@@ -52,12 +56,14 @@ export default async function SettingsPage() {
       <section aria-labelledby="you" className="card flex flex-col gap-3 p-6">
         <h2 id="you" className="h2">{s.you}</h2>
         <p>{fmt(s.loggedInAs, { name: user.name, role: m.roles[user.role] })}</p>
-        <p className="id text-muted">{user.email}</p>
+        {/* En läslänk har ingen egen e-post: där står i stället hur länge länken gäller. */}
+        {viaLink ? <p className="text-muted">{fmt(m.readLinks.youVia, { day: formatDay(new Date(user.readLinkUntil!), now, lang) })}</p> : <p className="id text-muted">{user.email}</p>}
         <form action="/logout" method="post">
           <button type="submit" className="btn-secondary">{m.nav.logout}</button>
         </form>
       </section>
 
+      {!viaLink && (
       <section aria-labelledby="notify" className="card flex flex-col gap-3 p-6">
         <div className="flex flex-col gap-1">
           <h2 id="notify" className="h2">{s.notifyTitle}</h2>
@@ -84,6 +90,7 @@ export default async function SettingsPage() {
           </div>
         )}
       </section>
+      )}
 
       {admin && (
         <section aria-labelledby="company" className="card flex flex-col gap-4 p-6">
@@ -123,6 +130,13 @@ export default async function SettingsPage() {
             <h2 id="places" className="h2">{s.places}</h2>
             <p className="text-muted">{placeCount ? fmt(s.placesText, { n: placeCount }) : s.placesNone}</p>
             <Link href="/settings/places" className="btn-secondary mt-auto">{s.openPlaces}</Link>
+          </section>
+        )}
+        {admin && (
+          <section aria-labelledby="read-links" className="card flex flex-col items-start gap-3 p-6">
+            <h2 id="read-links" className="h2">{m.readLinks.title}</h2>
+            <p className="text-muted">{linkCount ? fmt(m.readLinks.settingsText, { n: linkCount }) : m.readLinks.settingsNone}</p>
+            <Link href="/settings/links" className="btn-secondary mt-auto">{m.readLinks.open}</Link>
           </section>
         )}
         {canReadLog(user.role) && (

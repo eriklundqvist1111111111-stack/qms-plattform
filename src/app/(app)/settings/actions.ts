@@ -52,7 +52,7 @@ export async function reinviteUser(userId: string, _prev: InviteState): Promise<
   const s = (await getT()).m.settings;
   if (admin.isDemo) return { error: s.errDemoInvite };
   const found = await asUser(admin, async (db) => {
-    const user = await db.user.findFirst({ where: { id: userId, account: { passwordHash: "" } }, select: { id: true, name: true } });
+    const user = await db.user.findFirst({ where: { id: userId, readLink: null, account: { passwordHash: "" } }, select: { id: true, name: true } });
     return user ? { token: await createInvitation(db, user.id), name: user.name } : null;
   });
   if (!found) return { error: s.errHasPassword };
@@ -63,7 +63,8 @@ export async function reinviteUser(userId: string, _prev: InviteState): Promise<
 export async function setUserActive(userId: string, active: boolean): Promise<void> {
   const admin = await requireUser({ admin: true });
   if (userId === admin.id) return;
-  const n = await asUser(admin, (db) => db.user.updateMany({ where: { id: userId }, data: { active } }));
+  // En läslänks användare sköts genom länken: den ska aldrig kunna sättas på som en vanlig användare.
+  const n = await asUser(admin, (db) => db.user.updateMany({ where: { id: userId, readLink: null }, data: { active } }));
   // Sessionerna är en gemensam tabell: ta bara bort dem när användaren fanns på enheten.
   if (n.count && !active) await prisma.session.deleteMany({ where: { userId } });
   revalidatePath("/settings");
