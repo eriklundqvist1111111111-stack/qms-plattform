@@ -38,6 +38,7 @@ tidigare Nej bockar appen av den, med kommentaren *Appen ser att det är gjort.*
 | `documents.any` | det finns ett dokument i registret | Dokument och rutiner |
 | `year.any` | det finns en aktivitet i Året | Året |
 | `checks.any` | det finns en checklista | Kontroller och ronder |
+| `risks.done` | riskbedömningen är genomgången det senaste året | Risker |
 
 Stämmer uppgiften inte ställs frågan som vanligt. Den som har sina dokument på annat håll kan svara Ja
 själv.

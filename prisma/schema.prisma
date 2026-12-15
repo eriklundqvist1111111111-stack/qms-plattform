@@ -80,6 +80,8 @@ model Unit {
   reportCounters ReportCounter[]
   checklists     Checklist[]
   checkRuns      CheckRun[]
+  risks          Risk[]
+  riskReviews    RiskReview[]
   emailLog       EmailLog[]
 
   @@index([companyId])
@@ -133,6 +135,8 @@ model User {
   responsibleFor Action[]    @relation("actionResponsible")
   completed      Action[]    @relation("actionDoneBy")
   guideAnswers   GuideAnswer[] @relation("guideAnsweredBy")
+  risksAnswered  Risk[]
+  riskReviews    RiskReview[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -582,4 +586,60 @@ model EmailLog {
 
   @@unique([unitId, key])
   @@index([unitId, createdAt])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Risker (docs/risker.md)
+// ---------------------------------------------------------------------------------------------
+
+enum RiskAnswer {
+  /// Det är bra som det är.
+  YES
+  /// En risk, med sannolikhet och konsekvens.
+  NO
+  /// Gäller inte oss.
+  NA
+}
+
+/// En rad i riskbedömningen: svaret på en av paketets frågor (`questionKey`), eller en egen risk (`title`).
+/// Vid Nej sparas sannolikhet och konsekvens (1–3). Nivån räknas ut: 1–2 låg, 3–4 medel, 6–9 hög.
+/// Åtgärden ligger i handlingsplanen (Action.source "risks", sourceKey "risk:<id>").
+model Risk {
+  id           String     @id @default(cuid())
+  unitId       String     @default("")
+  unit         Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Frågans fasta nyckel i paketet. Tomt för en egen risk.
+  questionKey  String?
+  /// Vad risken är, för en egen risk.
+  title        String?
+  answer       RiskAnswer
+  probability  Int?
+  consequence  Int?
+  /// Vad risken består i, kort.
+  note         String     @default("")
+  answeredById String?
+  answeredBy   User?      @relation(fields: [answeredById], references: [id], onDelete: SetNull)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([unitId, questionKey])
+  @@index([unitId, answer])
+}
+
+/// En genomgång av riskbedömningen: en rad per gång, med läget just då. Ändras aldrig.
+model RiskReview {
+  id         String   @id @default(cuid())
+  unitId     String   @default("")
+  unit       Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  doneAt     DateTime @default(now())
+  doneById   String?
+  doneBy     User?    @relation(fields: [doneById], references: [id], onDelete: SetNull)
+  /// Namnet sparas, så att raden går att läsa även när personen är borttagen.
+  doneByName String   @default("")
+  note       String   @default("")
+  high       Int      @default(0)
+  medium     Int      @default(0)
+  low        Int      @default(0)
+
+  @@index([unitId, doneAt])
 }

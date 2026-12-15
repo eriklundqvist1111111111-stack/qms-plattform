@@ -7,6 +7,7 @@ import type { ModuleDef } from "@/core/modules";
 import { checks } from "./checks/module";
 import { documents } from "./documents/module";
 import { reports } from "./reports/module";
+import { risks } from "./risks/module";
 import { year } from "./year/module";
 
-export const MODULES: ModuleDef[] = [reports, checks, documents, year];
+export const MODULES: ModuleDef[] = [reports, checks, risks, documents, year];

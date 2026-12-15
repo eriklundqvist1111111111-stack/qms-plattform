@@ -13,9 +13,10 @@ import { hooks as documents } from "./documents/hooks";
 import type { ModuleHooks } from "./hooks";
 import { MODULES } from "./registry";
 import { hooks as reports } from "./reports/hooks";
+import { hooks as risks } from "./risks/hooks";
 import { hooks as year } from "./year/hooks";
 
-export const HOOKS: Record<string, ModuleHooks> = { reports, checks, documents, year };
+export const HOOKS: Record<string, ModuleHooks> = { reports, checks, risks, documents, year };
 
 /** Krokarna för modulerna som är på för den inloggades företag, i registrets ordning. */
 export function activeHooks(user: Pick<SessionUser, "isDemo" | "modules">): { key: string; hooks: ModuleHooks }[] {
