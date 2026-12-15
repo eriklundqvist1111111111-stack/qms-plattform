@@ -23,6 +23,14 @@ export type IssueRef = { kind: string; id: string; label: string };
 /** Något med datum som en modul visar i Året, t.ex. en kontroll. Datum som ÅÅÅÅ-MM-DD. */
 export type ScheduledItem = { key: string; name: string; detail: string; owner: string | null; nextAt: string; href: string };
 
+/** Det i en modul som en annan moduls rader kan gälla, t.ex. leverantörerna på en avvikelse. */
+export type Subjects = { label: string; none: string; items: { id: string; name: string }[] };
+/** Det ett ärende gäller i en annan modul: modulens nyckel, radens id och namnet. */
+export type SubjectRef = { kind: string; id: string; name: string };
+/** En rad i en modul som gäller något i en annan, t.ex. en avvikelse om en leverantör. Dagen som ÅÅÅÅ-MM-DD. */
+export type LinkedRow = { subjectId: string; id: string; title: string; detail: string; href: string; day: string; open: boolean };
+export type Linked = { title: string; empty: string; add: { label: string; href: (subjectId: string) => string }; rows: LinkedRow[] };
+
 export type ModuleHooks = {
   /**
    * Körs i samma ändring när modulen slås på: lägger in det modulen behöver för att börja (t.ex. förslag
@@ -56,6 +64,13 @@ export type ModuleHooks = {
    * (docs/guiden.md). Körs inom enheten.
    */
   facts?: () => Promise<string[]>;
+  /**
+   * Det modulen har som andra modulers rader kan gälla (docs/moduler.md): leverantörerna, som en avvikelse
+   * kan gälla. Körs inom enheten. Kopplingen finns bara när båda modulerna är på.
+   */
+  subjects?: (lang: Lang) => Promise<Subjects | null>;
+  /** Modulens rader som gäller något i modulen `kind`, t.ex. avvikelserna om leverantörer. Körs inom enheten. */
+  linked?: (kind: string, lang: Lang) => Promise<Linked | null>;
   /** Modulens exempel i demoföretaget. */
   demo?: (db: Db, ids: DemoIds) => Promise<void>;
 };

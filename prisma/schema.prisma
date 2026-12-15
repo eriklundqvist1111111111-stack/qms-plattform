@@ -91,6 +91,9 @@ model Unit {
   staff          Staff[]
   skills         Skill[]
   staffSkills    StaffSkill[]
+  suppliers       Supplier[]
+  supplierCerts   SupplierCert[]
+  supplierReviews SupplierReview[]
   emailLog       EmailLog[]
 
   @@index([companyId])
@@ -151,6 +154,8 @@ model User {
   annualReviews  AnnualReview[]
   fireDrills     FireDrill[]
   staffProfiles  Staff[]
+  suppliersOwned  Supplier[]       @relation("supplierOwner")
+  supplierReviews SupplierReview[] @relation("supplierReviewBy")
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -488,6 +493,11 @@ model Report {
   closedById    String?
   closedBy      User?        @relation("reportClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
   closedAt      DateTime?
+  /// Det ärendet gäller i en annan modul, t.ex. en leverantör (docs/moduler.md): modulens nyckel, radens id
+  /// och namnet när det valdes. Tomt = inget. Visas bara när den modulen är på.
+  subjectKind   String       @default("")
+  subjectId     String       @default("")
+  subjectName   String       @default("")
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
@@ -496,6 +506,7 @@ model Report {
   @@unique([unitId, number])
   @@unique([unitId, clientId])
   @@index([unitId, status])
+  @@index([unitId, subjectKind, subjectId])
 }
 
 /// En bild till ett ärende, förminskad i mobilen. Ligger i databasen tills vidare och loggas inte.
@@ -873,4 +884,73 @@ model StaffSkill {
 
   @@index([unitId, staffId])
   @@index([unitId, expiresAt])
+}
+
+/// En leverantör (docs/leverantorer.md). Tas aldrig bort: den som inte används längre göms.
+model Supplier {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name      String
+  /// Vad som köps härifrån, t.ex. "Stål och plåt".
+  supplies  String   @default("")
+  contact   String   @default("")
+  phone     String   @default("")
+  email     String   @default("")
+  note      String   @default("")
+  /// Viktig för kvaliteten: ska bedömas en gång om året.
+  critical  Boolean  @default(false)
+  /// Den hos oss som har kontakten. Påminnelserna går dit.
+  ownerId   String?
+  owner     User?    @relation("supplierOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  certs   SupplierCert[]
+  reviews SupplierReview[]
+
+  @@unique([unitId, name])
+  @@index([unitId, active])
+}
+
+/// Ett intyg, certifikat eller avtal från en leverantör. Filen ligger kvar hos företaget: här står var.
+model SupplierCert {
+  id           String    @id @default(cuid())
+  unitId       String    @default("")
+  unit         Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  supplierId   String
+  supplier     Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  /// Leverantörens namn, så att ändringsloggen går att läsa.
+  supplierName String
+  name         String
+  /// Sista dagen det gäller. Tomt = tills vidare.
+  expiresAt    DateTime? @db.Date
+  location     String    @default("")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([unitId, supplierId])
+}
+
+/// En bedömning av en leverantör. En rad per gång, som aldrig ändras.
+model SupplierReview {
+  id           String   @id @default(cuid())
+  unitId       String   @default("")
+  unit         Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  supplierId   String
+  supplier     Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  supplierName String
+  reviewedAt   DateTime @db.Date
+  /// "approved", "remarks" (godkänd med anmärkning) eller "rejected".
+  verdict      String
+  /// Nycklarna på de punkter som fungerar (modulens innehåll).
+  checks       String[]
+  comment      String   @default("")
+  doneById     String?
+  doneBy       User?    @relation("supplierReviewBy", fields: [doneById], references: [id], onDelete: SetNull)
+  doneByName   String   @default("")
+  createdAt    DateTime @default(now())
+
+  @@index([unitId, supplierId])
 }

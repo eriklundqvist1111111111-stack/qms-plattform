@@ -17,6 +17,8 @@ export type NewReport = {
   clientId?: string;
   photos: { type: ImageType; data: Uint8Array }[];
   createdAt?: Date;
+  /** Det ärendet gäller i en annan modul, t.ex. en leverantör. */
+  subject?: { kind: string; id: string; name: string } | null;
 };
 
 /** Bilderna från formuläret, kontrollerade: högst tre, inte för stora, och verkligen bilder. Null om något inte stämmer. */
@@ -47,7 +49,8 @@ export async function createReport(db: Db, r: NewReport): Promise<{ id: string; 
   const report = await db.report.create({
     data: {
       number: await nextNumber(db), text: r.text, reporterName: r.reporterName, source: r.source, clientId: r.clientId ?? null, kind: r.kind ?? "deviation", customer: r.customer ?? "", orderNo: r.orderNo ?? "",
-      placeId: r.place?.id ?? null, placeName: r.place?.name ?? "", ...(r.createdAt ? { createdAt: r.createdAt } : {}),
+      placeId: r.place?.id ?? null, placeName: r.place?.name ?? "",
+      subjectKind: r.subject?.kind ?? "", subjectId: r.subject?.id ?? "", subjectName: r.subject?.name ?? "", ...(r.createdAt ? { createdAt: r.createdAt } : {}),
     },
     select: { id: true, number: true },
   });

@@ -12,11 +12,12 @@ import { isModuleOn } from "@/core/modules";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
+import { subjectsFor } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { messages } from "@/modules/reports/messages";
 import { AV_NEEDS, avState, excerpt, kindLabel, statusLabel, statusTone, stepsFrom, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
-import { ActionForm, AvReportForm, CloseForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, TakeForm } from "../forms";
+import { ActionForm, AvReportForm, CloseForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, SubjectForm, TakeForm } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -38,10 +39,15 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       settings: await reportSettings(),
       actions: await prisma.action.findMany({ where: { source: "reports", sourceKey: id }, select: { id: true, title: true, doneAt: true, dueDate: true, responsible: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
       people: await prisma.user.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      // Det ärendet kan gälla i andra påslagna moduler, t.ex. leverantörerna.
+      subjects: await subjectsFor(user, "reports", user.lang),
     };
   });
   if (!data) notFound();
-  const { report, settings, actions, people } = data;
+  const { report, settings, actions, people, subjects } = data;
+  // Det ärendet gäller visas bara när den modulen är på. Namnet är det som gällde när det valdes.
+  const subjectGroup = subjects.find((g) => g.kind === report.subjectKind);
+  const choices = subjects.filter((g) => g.items.length > 0 || g.kind === report.subjectKind);
   // Har företaget valt det ska en annan person än den som åtgärdade kontrollera och stänga.
   const mustBeOther = settings.verifyByOther && report.fixedById === user.id;
   const linkUntil = report.fixTokenHash && report.fixLinkUntil && report.fixLinkUntil > new Date() ? dayKey(report.fixLinkUntil) : null;
@@ -52,6 +58,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const facts: [string, string][] = [
     ...(report.kind === "complaint" ? ([[m.fieldKind, kindLabel(report.kind, m)], [m.customer, report.customer], [m.orderNo, report.orderNo || "–"]] as [string, string][]) : []),
     [m.colPlace, report.placeName || m.noPlace],
+    ...(subjectGroup && report.subjectName ? ([[subjectGroup.label, report.subjectName]] as [string, string][]) : []),
     [m.reportedBy, report.reporterName || m.unknownReporter],
     [m.cameIn, formatStamp(report.createdAt)],
     [m.howItCame, report.source === "qr" ? m.viaQr : m.viaApp],
@@ -87,6 +94,12 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
               </div>
             ))}
           </dl>
+          {canWrite(user.role) && choices.length > 0 && (
+            <details className="rounded-2xl bg-surface-2 px-4">
+              <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.subjectTitle}</summary>
+              <SubjectForm m={m} id={report.id} groups={choices} chosen={report.subjectKind ? `${report.subjectKind}:${report.subjectId}` : ""} />
+            </details>
+          )}
         </section>
 
         <section aria-labelledby="rep-state-title" className="bg-soft-card flex min-w-0 flex-[1_1_280px] flex-col gap-3 rounded-2xl p-6">

@@ -6,6 +6,7 @@ import "server-only";
 import { toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { expiryStatus } from "@/core/expiry";
+import { byName } from "@/core/sort";
 import { cellsFor, countCells, latestRecords, type RecordRow } from "./rules";
 
 export { warnDaysFor } from "@/core/unit-store";
@@ -19,7 +20,7 @@ async function rows() {
     prisma.staffSkill.findMany({ orderBy: [{ takenAt: "desc" }, { createdAt: "desc" }] }),
   ]);
   const all: RecordRow[] = records.map((r) => ({ id: r.id, staffId: r.staffId, skillId: r.skillId, takenAt: toIso(r.takenAt), expiresAt: iso(r.expiresAt), note: r.note, createdAt: r.createdAt }));
-  return { staff, skills, records: all, latest: latestRecords(all) };
+  return { staff: byName(staff), skills: byName(skills), records: all, latest: latestRecords(all) };
 }
 
 /** Hela registret: varje person med sina kompetenser och lägen, och summan för enheten. */

@@ -28,6 +28,7 @@ och Avvikelser och rapporter via QR-kod (även utan täckning), med kundreklamat
 Kom igång-guiden (docs/guiden.md), riskbedömningen (docs/risker.md) och arbetsmiljön med policy,
 uppgiftsfördelning och årlig uppföljning (docs/arbetsmiljo.md), och brandskyddet med
 utrymningsövningar (docs/brandskydd.md), och kompetensregistret med kurser och intyg som går ut
-(docs/kompetens.md). Nästa del är leverantörer och utrustning (docs/plan.md, steg 8).
+(docs/kompetens.md), och leverantörerna med intyg, bedömning och avvikelser per leverantör
+(docs/leverantorer.md). Nästa del är utrustning och kalibrering (docs/plan.md, steg 8).
 
 Next.js, Prisma och PostgreSQL.

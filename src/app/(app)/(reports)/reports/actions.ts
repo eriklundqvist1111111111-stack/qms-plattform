@@ -11,12 +11,14 @@ import { fmt } from "@/core/i18n";
 import { isModuleOn } from "@/core/modules";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
+import { subjectsFor } from "@/modules/hook-registry";
+import type { SubjectRef } from "@/modules/hooks";
 import { MODULES } from "@/modules/registry";
 import { messages } from "@/modules/reports/messages";
 import { createReport, readPhotos, withRetry } from "@/modules/reports/report-write";
 import { baseUrl } from "@/core/base-url";
 import { createFixLink, removeFixLink } from "@/modules/reports/fix-link";
-import { actionSchema, AV_NEEDS, avSchema, closeSchema, complaintSchema, firstError, fixSchema, reportSchema, takeSchema, type Status } from "@/modules/reports/rules";
+import { actionSchema, AV_NEEDS, avSchema, closeSchema, complaintSchema, firstError, fixSchema, parseSubject, reportSchema, takeSchema, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
 
 export type FormState = { error: string | null; done?: number };
@@ -37,6 +39,20 @@ function changed() {
   revalidatePath("/", "layout");
 }
 
+/**
+ * Det ärendet gäller i en annan modul (t.ex. en leverantör), som formuläret skickade det. Namnet kommer
+ * från den modulen, aldrig från webbläsaren, och bara det som en påslagen modul erbjuder går att välja.
+ * Null = inget valt. "gone" = det valda finns inte (längre).
+ */
+async function subjectFrom(user: Awaited<ReturnType<typeof writer>>["user"], form: FormData): Promise<SubjectRef | null | "gone"> {
+  const picked = parseSubject(form.getAll("subject").find((v) => v !== "") ?? "");
+  if (picked === null) return null;
+  if (picked === "bad") return "gone";
+  const groups = await withUnit(user.unitId, () => subjectsFor(user, "reports", user.lang));
+  const item = groups.find((g) => g.kind === picked.kind)?.items.find((i) => i.id === picked.id);
+  return item ? { kind: picked.kind, id: item.id, name: item.name } : "gone";
+}
+
 /** Ett ärende som läggs in i appen, av någon som är inloggad: en avvikelse eller en kundreklamation. */
 export async function createInApp(_prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer();
@@ -48,8 +64,10 @@ export async function createInApp(_prev: FormState, form: FormData): Promise<For
   const extra = complaint?.success ? { kind: "complaint" as const, ...complaint.data } : {};
   const photos = await readPhotos(form.getAll("photo"));
   if (typeof photos === "string") return { error: m[photos] };
+  const subject = await subjectFrom(user, form);
+  if (subject === "gone") return { error: m.errSubject };
   const place = parsed.data.placeId ? await withUnit(user.unitId, () => prisma.place.findFirst({ where: { id: parsed.data.placeId }, select: { id: true, name: true } })) : null;
-  const report = await withRetry(() => asUser(user, (db) => createReport(db, { text: parsed.data.text, reporterName: user.name, source: "app", place, photos, ...extra })));
+  const report = await withRetry(() => asUser(user, (db) => createReport(db, { text: parsed.data.text, reporterName: user.name, source: "app", place, photos, subject, ...extra })));
   changed();
   redirect(`/reports/${report.id}`);
 }
@@ -178,6 +196,19 @@ export async function deleteReport(id: string, _prev: FormState, form: FormData)
   if (n === 0) return { error: m.errNotFound };
   changed();
   redirect("/reports");
+}
+
+/** Vad ärendet gäller i en annan modul, t.ex. vilken leverantör. Tomt val tar bort kopplingen. */
+export async function setSubject(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const { user, m } = await writer();
+  const subject = await subjectFrom(user, form);
+  if (subject === "gone") return { error: m.errSubject };
+  const data = { subjectKind: subject?.kind ?? "", subjectId: subject?.id ?? "", subjectName: subject?.name ?? "" };
+  // Det som inte har ändrats sparas inte om: varje sparning ger en rad i ändringsloggen.
+  const n = await asUser(user, (db) => db.report.updateMany({ where: { id: String(id).slice(0, 40), NOT: data }, data }));
+  if (n.count === 0 && !(await withUnit(user.unitId, () => prisma.report.findFirst({ where: { id: String(id).slice(0, 40) }, select: { id: true } })))) return { error: m.errNotFound };
+  changed();
+  return { error: null, done: Date.now() };
 }
 
 /**

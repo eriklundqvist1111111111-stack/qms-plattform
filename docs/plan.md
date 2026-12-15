@@ -224,10 +224,16 @@ Delvis nytt. Alla tre byggs på samma kloss: ett register där varje sak har ett
   översikten.
 - **Introduktionen** för den som är ny: nio punkter att bocka av.
 
-**8b och 8c – kvar:**
+**8b – Leverantörer (klart december 2026).** Hur det fungerar: docs/leverantorer.md.
 
-- **Leverantörer:** register, intyg med slutdatum och en enkel bedömning per år. Avvikelser räknas per
-  leverantör.
+- **Registret** över de företaget köper av. De viktigaste märks ut.
+- **Intyg och avtal** med slutdatum. Filerna ligger kvar hos företaget.
+- **En bedömning en gång om året** av de viktiga: fem punkter och ett omdöme. En anmärkning kan bli en åtgärd.
+- **Avvikelser per leverantör:** ett ärende kan gälla en leverantör, när båda modulerna är på.
+- Modulen slås på för sig: den är inte med från början i Allmänt företag.
+
+**8c – kvar:**
+
 - **Utrustning och kalibrering:** mätverktyg och maskiner med datum för service och kalibrering. Det
   som har gått ut spärras.
 

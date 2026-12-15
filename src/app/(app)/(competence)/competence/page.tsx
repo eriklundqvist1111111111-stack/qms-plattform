@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip, type Tone } from "@/components/app/chip";
+import { Fold } from "@/components/app/fold";
 import { Hero } from "@/components/app/hero";
 import { EXPIRY_TONE, expiryChip } from "@/core/expiry";
 import { fmt } from "@/core/i18n";
@@ -12,7 +13,7 @@ import { messages } from "@/modules/competence/messages";
 import { introState, type Cell } from "@/modules/competence/rules";
 import { loadCompetence, loadUsers, warnDaysFor } from "@/modules/competence/store";
 import { requireModule } from "@/modules/guard";
-import { Fold, StaffForm } from "./parts";
+import { StaffForm } from "./parts";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };

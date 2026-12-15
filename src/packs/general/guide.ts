@@ -230,6 +230,15 @@ const quality: GuideArea = {
       why: t("En genomgång om året fångar det som inte syns i vardagen.", "A review once a year catches what does not show from day to day."),
       link: { href: "/year/new", label: t("Lägg in den i Året", "Add it to the annual plan"), needs: "year" },
     },
+    {
+      // Ställs bara när modulen Leverantörer är på: den är inte med från början i det här paketet.
+      key: "kvalitet.leverantorer", priority: 3, needs: "suppliers",
+      text: t("Bedömer ni era viktigaste leverantörer regelbundet, till exempel en gång om året?", "Do you assess your most important suppliers regularly, for example once a year?"),
+      action: t("Märk ut de viktigaste leverantörerna och bedöm dem", "Mark the most important suppliers and assess them"),
+      why: t("Det ni köper in påverkar kvaliteten på det ni själva levererar.", "What you buy affects the quality of what you deliver yourselves."),
+      auto: { fact: "suppliers.reviewed", text: t("Appen ser att era viktiga leverantörer är bedömda det senaste året.", "The app can see that your important suppliers have been assessed in the past year.") },
+      link: { href: "/suppliers", label: t("Öppna leverantörerna", "Open the suppliers") },
+    },
   ],
 };
 
