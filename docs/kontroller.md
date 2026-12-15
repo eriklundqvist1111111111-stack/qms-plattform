@@ -18,7 +18,7 @@ Den ansvariga lägger upp checklistorna (`/checks/new`):
 | --- | --- |
 | Vad ska kontrolleras | Krävs, och unikt i enheten. |
 | Punkter | En per rad, högst 60. Tomma rader och dubbletter tas bort. Skrivs så att *OK* betyder att allt är som det ska. |
-| Hur ofta | Varje vecka, varannan vecka, varje månad, varje kvartal, varje halvår eller varje år. |
+| Hur ofta | Varje dag, varje vecka, varannan vecka, varje månad, varje kvartal, varje halvår eller varje år. |
 | Nästa gång | Ett datum. |
 | Ansvarig, plats | Frivilligt. |
 | Via QR-kod | Kontrollen går att göra från platsens skylt, utan inloggning. Kräver en plats. |
@@ -69,6 +69,16 @@ extra val i onödan. Har platsen en enda kontroll öppnas den direkt.
 
 En checklista som inte är upplagd för QR, eller som hör till en annan plats, går inte att nå utan
 inloggning, inte heller med rätt adress.
+
+## Varje dag
+
+En kontroll som görs **varje dag**, till exempel att öppna och stänga ett kök, är till för vardagen:
+
+- **Den blir aldrig försenad.** Den som missades i går ska göras i dag: läget är *I dag*. Appen vet inte
+  vilka dagar ett företag har stängt, och en missad dag ska inte larma.
+- När den är gjord är nästa gång *I morgon*.
+- Den står inte i Året, och påminner inte via e-post.
+- Varje genomförd kontroll ger ett protokoll, som de andra.
 
 ## På översikten, i menyn och i Året
 

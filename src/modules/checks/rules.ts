@@ -7,8 +7,8 @@ import { addMonths, dateStatus, fromIso, isIsoDate, toIso, type DateStatus } fro
 import { fmt } from "@/core/i18n";
 import type { CheckMessages } from "./messages";
 
-/** Hur ofta en kontroll görs: veckor (w) eller månader (m). */
-export const INTERVALS = ["w1", "w2", "m1", "m3", "m6", "m12"] as const;
+/** Hur ofta en kontroll görs: dagar (d), veckor (w) eller månader (m). */
+export const INTERVALS = ["d1", "w1", "w2", "m1", "m3", "m6", "m12"] as const;
 export type Interval = (typeof INTERVALS)[number];
 
 export const MAX_ITEMS = 60;
@@ -16,24 +16,34 @@ export const MAX_ITEMS = 60;
 export const PHOTO_MAX_SIDE = 1200;
 
 export function intervalLabel(interval: string, m: CheckMessages): string {
-  const labels: Record<Interval, string> = { w1: m.everyWeek, w2: m.every2Weeks, m1: m.everyMonth, m3: m.everyQuarter, m6: m.everyHalfYear, m12: m.everyYear };
+  const labels: Record<Interval, string> = { d1: m.everyDay, w1: m.everyWeek, w2: m.every2Weeks, m1: m.everyMonth, m3: m.everyQuarter, m6: m.everyHalfYear, m12: m.everyYear };
   return labels[interval as Interval] ?? interval;
 }
 
 /** Nästa gång: dagen då kontrollen gjordes plus intervallet. */
 export function nextDate(doneIso: string, interval: string): string {
   const n = Number(interval.slice(1)) || 1;
+  if (interval.startsWith("d")) return toIso(new Date(fromIso(doneIso).getTime() + n * 86_400_000));
   if (interval.startsWith("w")) return toIso(new Date(fromIso(doneIso).getTime() + n * 7 * 86_400_000));
   return addMonths(doneIso, n);
 }
 
 export type CheckStatus = DateStatus & { tone: "danger" | "brand" | "neutral"; label: string };
 
-/** Läget för en checklista: försenad, snart (inom varningstiden) eller planerad. Alltid med ett ord. */
-export function checkStatus(nextIso: string, today: string, warnDays: number, m: CheckMessages): CheckStatus {
-  const s = dateStatus(nextIso, today, warnDays);
+/** En kontroll som görs varje dag. */
+export function isDaily(interval: string): boolean {
+  return interval.startsWith("d");
+}
+
+/**
+ * Läget för en checklista: försenad, snart (inom varningstiden) eller planerad. Alltid med ett ord. En
+ * kontroll som görs varje dag blir aldrig försenad: den som missades i går ska göras i dag. Appen vet inte
+ * vilka dagar ett företag har stängt, och en missad dag ska inte larma.
+ */
+export function checkStatus(nextIso: string, today: string, warnDays: number, m: CheckMessages, interval = ""): CheckStatus {
+  const s = dateStatus(isDaily(interval) && nextIso < today ? today : nextIso, today, warnDays);
   if (s.kind === "late") return { ...s, tone: "danger", label: m.statusLate };
-  if (s.kind === "soon") return { ...s, tone: "brand", label: s.days === 0 ? m.statusToday : fmt(m.statusSoon, { n: s.days }) };
+  if (s.kind === "soon" || isDaily(interval)) return { ...s, kind: "soon", tone: "brand", label: s.days === 0 ? m.statusToday : s.days === 1 ? m.statusTomorrow : fmt(m.statusSoon, { n: s.days }) };
   return { ...s, tone: "neutral", label: m.statusPlanned };
 }
 

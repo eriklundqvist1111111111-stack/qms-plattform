@@ -42,7 +42,7 @@ export default async function ChecklistPage({ params }: { params: Promise<{ id: 
   if (!data) notFound();
   const { checklist, warnDays, people, places } = data;
   const nextAt = toIso(checklist.nextAt);
-  const status = checkStatus(nextAt, today, warnDays, m);
+  const status = checkStatus(nextAt, today, warnDays, m, checklist.interval);
   const last = checklist.runs[0];
   const facts: [string, string][] = [
     [m.interval, intervalLabel(checklist.interval, m)],

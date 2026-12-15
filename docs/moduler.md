@@ -170,9 +170,10 @@ Paketen i dag:
 | Paket | Moduler från början | Guiden |
 | --- | --- | --- |
 | **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Revision, Dokument, Året | 36 frågor i sju områden, och en till var när Leverantörer och Utrustning slås på |
+| **Kök** (`kitchen`, docs/kok.md) | Avvikelser, Kontroller, Loggar, Risker, Arbetsmiljö, Brandskydd, Kompetens, Leverantörer, Revision, Dokument, Året | 41 frågor i sex områden |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
-Planerade: *Verkstad och tillverkning (ISO 9001)*, *Kök* och *Förskola*.
+Planerade: *Verkstad och tillverkning (ISO 9001)* och *Förskola*.
 
 ## Ett nytt önskemål: så går det till
 
