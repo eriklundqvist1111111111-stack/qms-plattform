@@ -7,7 +7,7 @@ import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
-import type { ModuleHooks } from "../hooks";
+import { ev, type ModuleHooks } from "../hooks";
 import { messages } from "./messages";
 import { intervalLabel, readResults, resultText } from "./rules";
 import { demo } from "./setup";
@@ -158,6 +158,14 @@ export const hooks: ModuleHooks = {
   /** Guiden kan se om det finns något inlagt. */
   async facts() {
     return (await prisma.checklist.count({ where: { active: true } })) > 0 ? ["checks.any"] : [];
+  },
+
+  /** Underlaget till kravlistorna: att arbetsmiljön och annat kontrolleras regelbundet. */
+  async evidence({ lang, warnDays }) {
+    const m = messages[lang];
+    const c = counts(await checklistRows(warnDays, m));
+    if (c.all === 0) return [ev("checks.done", "missing", m.evNone, "/checks")];
+    return [c.late ? ev("checks.done", "review", fmt(m.evLate, { n: c.all, late: c.late }), "/checks") : ev("checks.done", "ok", fmt(m.evOk, { n: c.all }), "/checks")];
   },
 
   demo,

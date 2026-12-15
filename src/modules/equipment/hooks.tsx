@@ -6,7 +6,7 @@ import type { TodoItem } from "@/core/overview";
 import { withUnit } from "@/core/scope";
 import { byName } from "@/core/sort";
 import { warnDaysFor } from "@/core/unit-store";
-import type { ModuleHooks } from "../hooks";
+import { ev, type ModuleHooks } from "../hooks";
 import { messages } from "./messages";
 import { label } from "./rules";
 import { demo } from "./setup";
@@ -120,6 +120,18 @@ export const hooks: ModuleHooks = {
   },
 
   audit,
+
+  /** Underlaget till kravlistorna: att mätverktyg och maskiner kalibreras, servas och besiktas. */
+  async evidence({ lang, warnDays }) {
+    const m = messages[lang];
+    const list = await statuses(warnDays);
+    const key = "equipment.checked";
+    if (list.length === 0) return [ev(key, "review", m.evNone, "/equipment")];
+    const blocked = new Set(list.filter((x) => x.late && x.blocks).map((x) => x.equipmentId)).size;
+    const late = list.filter((x) => x.late).length;
+    if (blocked) return [ev(key, "missing", fmt(m.evBlocked, { n: blocked }), "/equipment")];
+    return [late ? ev(key, "review", fmt(m.evLate, { n: late }), "/equipment") : ev(key, "ok", fmt(m.evOk, { n: new Set(list.map((x) => x.equipmentId)).size }), "/equipment")];
+  },
 
   demo,
 };

@@ -31,6 +31,19 @@ export type SubjectRef = { kind: string; id: string; name: string };
 export type LinkedRow = { subjectId: string; id: string; title: string; detail: string; href: string; day: string; open: boolean };
 export type Linked = { title: string; empty: string; add: { label: string; href: (subjectId: string) => string }; rows: LinkedRow[] };
 
+/**
+ * Underlag som en modul visar för ett krav (docs/revision.md): läget just nu, en mening om det och var i
+ * appen det finns. `ok` = i ordning, `review` = se över, `missing` = brist.
+ */
+export type EvidenceStatus = "ok" | "review" | "missing";
+export type Evidence = { key: string; status: EvidenceStatus; text: string; href: string };
+export type EvidenceContext = { lang: Lang; warnDays: number; pack: string };
+
+/** Ett underlag, kort skrivet: `ev("workenv.policy", "ok", "Policyn är fastställd.", "/workenv")`. */
+export function ev(key: string, status: EvidenceStatus, text: string, href: string): Evidence {
+  return { key, status, text, href };
+}
+
 export type ModuleHooks = {
   /**
    * Körs i samma ändring när modulen slås på: lägger in det modulen behöver för att börja (t.ex. förslag
@@ -71,6 +84,11 @@ export type ModuleHooks = {
   subjects?: (lang: Lang) => Promise<Subjects | null>;
   /** Modulens rader som gäller något i modulen `kind`, t.ex. avvikelserna om leverantörer. Körs inom enheten. */
   linked?: (kind: string, lang: Lang) => Promise<Linked | null>;
+  /**
+   * Underlaget modulen har just nu (`evidence` i module.ts), till kravlistorna (docs/revision.md). Körs inom
+   * enheten. Modulen svarar alltid för allt sitt underlag: saknas något är det en brist.
+   */
+  evidence?: (ctx: EvidenceContext) => Promise<Evidence[]>;
   /** Modulens exempel i demoföretaget. */
   demo?: (db: Db, ids: DemoIds) => Promise<void>;
 };

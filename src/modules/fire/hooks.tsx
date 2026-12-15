@@ -7,7 +7,7 @@ import { fmt, type Lang } from "@/core/i18n";
 import type { TodoItem } from "@/core/overview";
 import { withUnit } from "@/core/scope";
 import { PACKS } from "@/packs/registry";
-import type { ModuleHooks } from "../hooks";
+import { ev, type ModuleHooks } from "../hooks";
 import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
 import { duration, filled, trainingDue } from "./rules";
@@ -107,6 +107,20 @@ export const hooks: ModuleHooks = {
     const today = todayIso();
     const recent = (d: Date | null | undefined) => !!d && trainingDue(toIso(d)) >= today;
     return [...(done.responsibility ? ["fire.responsibility"] : []), ...(done.rules ? ["fire.rules"] : []), ...(recent(info?.trainingAt) || recent(drill?.heldAt) ? ["fire.practice"] : [])];
+  },
+
+  /** Underlaget till kravlistorna: ansvaret, reglerna, och att personalen har övat eller utbildats. */
+  async evidence({ lang }) {
+    const m = messages[lang];
+    const [info, drill] = await Promise.all([prisma.fireInfo.findFirst(), prisma.fireDrill.findFirst({ orderBy: { heldAt: "desc" }, select: { heldAt: true } })]);
+    const done = filled(info);
+    const today = todayIso();
+    const recent = (d: Date | null | undefined) => !!d && trainingDue(toIso(d)) >= today;
+    return [
+      done.responsibility ? ev("fire.responsibility", "ok", m.evRespOk, "/fire") : ev("fire.responsibility", "missing", m.evRespNone, "/fire"),
+      done.rules ? ev("fire.rules", "ok", m.evRulesOk, "/fire") : ev("fire.rules", "missing", m.evRulesNone, "/fire"),
+      recent(info?.trainingAt) || recent(drill?.heldAt) ? ev("fire.practice", "ok", m.evPracticeOk, "/fire/drills") : ev("fire.practice", "missing", m.evPracticeNone, "/fire/drills"),
+    ];
   },
 
   demo,

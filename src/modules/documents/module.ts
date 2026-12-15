@@ -8,4 +8,5 @@ export const documents: ModuleDef = {
   menu: { label: { sv: "Dokument", en: "Documents" }, icon: "file-text" },
   search: { sv: "Sök dokument", en: "Search documents" },
   facts: ["documents.any"],
+  evidence: ["documents.register"],
 };

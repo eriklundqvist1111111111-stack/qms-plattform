@@ -10,6 +10,7 @@ export const checks: ModuleDef = {
   },
   menu: { label: { sv: "Kontroller", en: "Checks" }, icon: "clipboard-check" },
   facts: ["checks.any"],
+  evidence: ["checks.done"],
   place: {
     path: "/k",
     label: { sv: "Gör en kontroll", en: "Do a check" },

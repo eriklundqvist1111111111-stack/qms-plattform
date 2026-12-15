@@ -8,7 +8,7 @@ import type { TodoItem } from "@/core/overview";
 import { isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { PACKS } from "@/packs/registry";
-import type { ModuleHooks } from "../hooks";
+import { ev, type ModuleHooks } from "../hooks";
 import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
 import { nextDue, readResults, repKnown, summary } from "./rules";
@@ -145,6 +145,24 @@ export const hooks: ModuleHooks = {
       ...(tasks > 0 ? ["workenv.tasks"] : []),
       ...(repKnown(rep) || repUsers > 0 ? ["workenv.rep"] : []),
       ...(review && nextDue(todayIso(review.doneAt)) >= todayIso() ? ["workenv.review"] : []),
+    ];
+  },
+
+  /** Underlaget till kravlistorna: policyn, uppgiftsfördelningen, skyddsombudet och den årliga uppföljningen. */
+  async evidence({ lang }) {
+    const m = messages[lang];
+    const [policy, tasks, rep, repUsers, review] = await Promise.all([
+      prisma.workPolicy.findFirst({ select: { adoptedAt: true } }),
+      prisma.taskAssignment.count({ where: { endedAt: null } }),
+      prisma.safetyRep.findFirst({ select: { kind: true, name: true } }),
+      prisma.user.count({ where: { active: true, role: "SAFETY_REP" } }),
+      prisma.annualReview.findFirst({ orderBy: { doneAt: "desc" }, select: { doneAt: true } }),
+    ]);
+    return [
+      policy?.adoptedAt ? ev("workenv.policy", "ok", m.evPolicyOk, "/workenv/policy") : ev("workenv.policy", "missing", m.evPolicyNone, "/workenv/policy"),
+      tasks > 0 ? ev("workenv.tasks", "ok", fmt(m.evTasksOk, { n: tasks }), "/workenv/tasks") : ev("workenv.tasks", "missing", m.evTasksNone, "/workenv/tasks"),
+      repKnown(rep) || repUsers > 0 ? ev("workenv.rep", "ok", m.evRepOk, "/workenv") : ev("workenv.rep", "missing", m.evRepNone, "/workenv"),
+      !review ? ev("workenv.review", "missing", m.evReviewNone, "/workenv/review") : nextDue(todayIso(review.doneAt)) >= todayIso() ? ev("workenv.review", "ok", m.evReviewOk, "/workenv/review") : ev("workenv.review", "review", m.evReviewOld, "/workenv/review"),
     ];
   },
 

@@ -16,6 +16,7 @@ Brandskydd (ansvar, regler, utbildning, utrymningsövningar): docs/brandskydd.md
 Kompetens (personal, kurser och intyg som går ut, introduktionen) och byggklossen Register med datum:
 docs/kompetens.md. Leverantörer (register, intyg, bedömning, avvikelser per leverantör): docs/leverantorer.md.
 Utrustning och kalibrering (det som görs regelbundet, spärren, QR-sidan): docs/utrustning.md.
+Revision och tillsyn (kravlistor, underlag från modulerna, egen bedömning): docs/revision.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -189,6 +190,10 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   med `byName` (`src/core/sort.ts`).
 - Ett formulär som fälls ut (`Fold`) är hopfällt igen efter att sidan har laddats om: ett test som går
   till en annan sida och tillbaka fäller ut det på nytt.
+- Ett databastest som lämnar något försenat efter sig (en åtgärd med gammalt datum) stör påminnelsernas
+  test, som går igenom alla företag: gör klart eller ta bort det i slutet av testet.
+- Meningar med antal skrivs så att de stämmer för ett och för flera (*Försenade: 1.*, inte *1 är
+  försenade*).
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

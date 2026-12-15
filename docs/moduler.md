@@ -111,6 +111,7 @@ De här krokarna kopplar ihop moduler utan att de känner till varandra:
 | `facts` | Det modulen kan se själv, som guiden frågar efter (docs/guiden.md) | Att det finns dokument, aktiviteter eller en checklista |
 | `subjects` | Det modulen har som en annan moduls rader kan gälla | Leverantörerna och utrustningen, som en avvikelse kan gälla |
 | `linked` | Modulens rader som gäller något i en annan modul | Avvikelserna om leverantörer och utrustning |
+| `evidence` | Underlaget modulen kan visa för ett krav i en kravlista: läget, en mening och var det finns (docs/revision.md) | Att policyn är fastställd, att kontrollerna görs i tid |
 
 **Det en rad gäller.** En avvikelse kan gälla något i en annan modul. Avvikelserna frågar de andra
 påslagna modulerna vad som finns att välja (`subjectsFor`), och sparar modulens nyckel, radens id och
@@ -147,6 +148,7 @@ Det här har ett paket i dag:
 | Kompetens | Förslagen på kompetenser och introduktionens punkter | Frivilligt, som för Arbetsmiljö |
 | Leverantörer | Förslagen på intyg och bedömningens punkter | Frivilligt, som för Arbetsmiljö |
 | Utrustning | Förslagen på vad som görs regelbundet | Frivilligt, som för Arbetsmiljö |
+| Revision och tillsyn | Egna kravlistor, t.ex. det kommunen frågar efter | Läggs till modulens egna listor |
 
 Det här kommer med modulerna som behöver det: **mallarna** till rutiner och planer, **rapportens sorter** på QR-sidan, **orden** (vad en enhet kallas),
 **reglerna om personuppgifter** i branschen och **paketets eget demoföretag** (steg 10 och 11).
@@ -165,7 +167,7 @@ Paketen i dag:
 
 | Paket | Moduler från början | Guiden |
 | --- | --- | --- |
-| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Dokument, Året | 36 frågor i sju områden, och en till var när Leverantörer och Utrustning slås på |
+| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Revision, Dokument, Året | 36 frågor i sju områden, och en till var när Leverantörer och Utrustning slås på |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
 Planerade: *Verkstad och tillverkning (ISO 9001)*, *Kök* och *Förskola*.

@@ -3,6 +3,13 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Kompetens",
+  evNoStaff: "Ingen personal är inlagd.",
+  evExpired: "Kurser eller intyg som har gått ut: {n}.",
+  evSoon: "Kurser eller intyg som går ut snart: {soon}. Saknas: {missing}.",
+  evOk: "Personer i registret: {people}. Alla kurser och intyg gäller.",
+  evIntroNone: "Ingen har en klar introduktion.",
+  evIntroSome: "{n} av {total} har en klar introduktion.",
+  evIntroAll: "Alla i personalen har en klar introduktion ({total}).",
   eyebrow: "Kurser, intyg och behörigheter",
   summary: "{people}. {expired} har gått ut, {soon} går ut inom {days} dagar och {missing} saknas.",
   countPeople: "{n} personer",
@@ -141,6 +148,13 @@ export type CompetenceMessages = typeof sv;
 
 const en: CompetenceMessages = {
   title: "Competence",
+  evNoStaff: "No staff have been added.",
+  evExpired: "Courses or certificates that have expired: {n}.",
+  evSoon: "Courses or certificates that expire soon: {soon}. Missing: {missing}.",
+  evOk: "People in the register: {people}. All courses and certificates are valid.",
+  evIntroNone: "No one has a completed introduction.",
+  evIntroSome: "{n} of {total} have a completed introduction.",
+  evIntroAll: "Everyone on the staff has a completed introduction ({total}).",
   eyebrow: "Courses, certificates and authorisations",
   summary: "{people}. {expired} have expired, {soon} expire within {days} days and {missing} are missing.",
   countPeople: "{n} people",

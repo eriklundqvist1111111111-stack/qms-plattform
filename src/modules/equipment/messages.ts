@@ -3,6 +3,10 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Utrustning",
+  evNone: "Inget som ska göras regelbundet med utrustningen är inlagt.",
+  evBlocked: "Spärrade utrustningar: {n}.",
+  evLate: "Datum för kalibrering, service eller besiktning som har passerat: {n}.",
+  evOk: "Utrustningar med något som görs regelbundet: {n}. Allt är i ordning.",
   eyebrow: "Mätverktyg, maskiner och fordon",
   summary: "{equipment}. {blocked} är spärrade, {late} datum har passerat och {soon} kommer inom {days} dagar.",
   countMany: "{n} utrustningar",
@@ -162,6 +166,10 @@ export type EquipmentMessages = typeof sv;
 
 const en: EquipmentMessages = {
   title: "Equipment",
+  evNone: "Nothing that is to be done regularly with the equipment has been added.",
+  evBlocked: "Blocked pieces of equipment: {n}.",
+  evLate: "Dates for calibration, service or inspection that have passed: {n}.",
+  evOk: "Pieces of equipment with something done regularly: {n}. Everything is in order.",
   eyebrow: "Measuring tools, machines and vehicles",
   summary: "{equipment}. {blocked} are blocked, {late} dates have passed and {soon} are due within {days} days.",
   countMany: "{n} pieces of equipment",

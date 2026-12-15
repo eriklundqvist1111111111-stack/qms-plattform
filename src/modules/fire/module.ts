@@ -10,6 +10,7 @@ export const fire: ModuleDef = {
   },
   menu: { label: { sv: "Brandskydd", en: "Fire safety" }, icon: "flame" },
   facts: ["fire.responsibility", "fire.rules", "fire.practice"],
+  evidence: ["fire.responsibility", "fire.rules", "fire.practice"],
   links: [
     { with: "checks", text: { sv: "Kontrollen av släckare, varnare och utrymningsvägar görs med en checklista under Kontroller.", en: "The check of extinguishers, detectors and escape routes is done with a checklist under Checks." } },
     { with: "year", text: { sv: "Nästa utrymningsövning och nästa utbildning syns i Året.", en: "The next evacuation drill and the next training show in the annual plan." } },

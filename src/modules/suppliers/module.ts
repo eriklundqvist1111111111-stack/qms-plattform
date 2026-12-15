@@ -10,6 +10,7 @@ export const suppliers: ModuleDef = {
   },
   menu: { label: { sv: "Leverantörer", en: "Suppliers" }, icon: "truck" },
   facts: ["suppliers.reviewed"],
+  evidence: ["suppliers.reviewed"],
   links: [
     { with: "reports", text: { sv: "En avvikelse kan gälla en leverantör, och räknas då per leverantör.", en: "A deviation can concern a supplier, and is then counted per supplier." } },
     { with: "year", text: { sv: "Intyg som går ut och nästa bedömning syns i Året.", en: "Certificates that expire and the next assessment show in the annual plan." } },

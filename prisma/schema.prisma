@@ -97,6 +97,7 @@ model Unit {
   equipment        Equipment[]
   equipmentChecks  EquipmentCheck[]
   equipmentRecords EquipmentRecord[]
+  requirementJudgements RequirementJudgement[]
   emailLog       EmailLog[]
 
   @@index([companyId])
@@ -161,6 +162,7 @@ model User {
   supplierReviews SupplierReview[] @relation("supplierReviewBy")
   equipmentOwned   Equipment[]       @relation("equipmentOwner")
   equipmentRecords EquipmentRecord[] @relation("equipmentRecordBy")
+  requirementJudgements RequirementJudgement[] @relation("requirementJudgedBy")
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -1034,4 +1036,25 @@ model EquipmentRecord {
   createdAt     DateTime       @default(now())
 
   @@index([unitId, checkId])
+}
+
+/// Företagets egen bedömning av ett krav i en kravlista (docs/revision.md). En rad per krav: en ny
+/// bedömning ändrar raden, och den förra står kvar i ändringsloggen.
+model RequirementJudgement {
+  id           String   @id @default(cuid())
+  unitId       String   @default("")
+  unit         Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Listans och kravets nycklar i modulens innehåll, t.ex. "sam" och "sam.policy".
+  listKey      String
+  reqKey       String
+  /// "ok" (i ordning), "review" (se över), "missing" (brist) eller "na" (gäller inte oss).
+  status       String
+  /// Var underlaget finns, eller varför.
+  note         String   @default("")
+  judgedAt     DateTime @default(now())
+  judgedById   String?
+  judgedBy     User?    @relation("requirementJudgedBy", fields: [judgedById], references: [id], onDelete: SetNull)
+  judgedByName String   @default("")
+
+  @@unique([unitId, listKey, reqKey])
 }

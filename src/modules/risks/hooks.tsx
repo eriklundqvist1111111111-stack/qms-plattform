@@ -5,7 +5,7 @@ import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
-import type { ModuleHooks } from "../hooks";
+import { ev, type ModuleHooks } from "../hooks";
 import { anyRiskQuestion, riskAreas } from "./areas";
 import { messages } from "./messages";
 import { answerLabel, nextReview, type Answer } from "./rules";
@@ -88,6 +88,15 @@ export const hooks: ModuleHooks = {
   async facts() {
     const last = await prisma.riskReview.findFirst({ orderBy: { doneAt: "desc" }, select: { doneAt: true } });
     return last && nextReview(todayIso(last.doneAt)) >= todayIso() ? ["risks.done"] : [];
+  },
+
+  /** Underlaget till kravlistorna: att riskerna är bedömda skriftligt, och att bedömningen hålls aktuell. */
+  async evidence({ lang, warnDays, pack }) {
+    const m = messages[lang];
+    const s = await riskState(riskAreas(pack), warnDays);
+    const key = "risks.assessment";
+    if (!s.review) return [s.started ? ev(key, "review", fmt(m.evStarted, { left: s.left }), "/risks") : ev(key, "missing", m.evNone, "/risks")];
+    return [s.review.kind === "late" ? ev(key, "review", m.evOld, "/risks") : ev(key, "ok", m.evOk, "/risks")];
   },
 
   demo,

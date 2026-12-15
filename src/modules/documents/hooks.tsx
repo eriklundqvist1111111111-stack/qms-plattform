@@ -7,7 +7,7 @@ import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
-import type { ModuleHooks } from "../hooks";
+import { ev, type ModuleHooks } from "../hooks";
 import { messages } from "./messages";
 import { monthsLabel } from "./rules";
 import { demo, onEnable } from "./setup";
@@ -145,6 +145,14 @@ export const hooks: ModuleHooks = {
   /** Guiden kan se om det finns något inlagt. */
   async facts() {
     return (await prisma.document.count()) > 0 ? ["documents.any"] : [];
+  },
+
+  /** Underlaget till kravlistorna: att rutiner och instruktioner finns skrivna, och hålls aktuella. */
+  async evidence({ lang, warnDays }) {
+    const m = messages[lang];
+    const c = counts(await registerRows(warnDays, m));
+    if (c.all === 0) return [ev("documents.register", "missing", m.evNone, "/documents")];
+    return [c.late ? ev("documents.register", "review", fmt(m.evLate, { n: c.all, late: c.late }), "/documents?status=late") : ev("documents.register", "ok", fmt(m.evOk, { n: c.all }), "/documents")];
   },
 
   demo,

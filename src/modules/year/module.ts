@@ -10,4 +10,5 @@ export const year: ModuleDef = {
   },
   menu: { label: { sv: "Året", en: "Annual plan" }, icon: "calendar" },
   facts: ["year.any"],
+  evidence: ["year.activities"],
 };

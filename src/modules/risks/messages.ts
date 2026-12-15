@@ -3,6 +3,10 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Risker",
+  evNone: "Ingen riskbedömning är gjord.",
+  evStarted: "Riskbedömningen är påbörjad. {left} frågor är kvar.",
+  evOld: "Riskbedömningen är mer än ett år gammal.",
+  evOk: "Riskbedömningen är gjord, och gås igenom varje år.",
   eyebrow: "Riskbedömning",
   summary: "{answered} av {total} frågor är besvarade. {risks}",
   risksLine: "{high} höga, {medium} medel och {low} låga risker.",
@@ -135,6 +139,10 @@ export type RiskMessages = typeof sv;
 
 const en: RiskMessages = {
   title: "Risks",
+  evNone: "No risk assessment has been made.",
+  evStarted: "The risk assessment has been started. {left} questions remain.",
+  evOld: "The risk assessment is more than a year old.",
+  evOk: "The risk assessment has been made, and is gone through every year.",
   eyebrow: "Risk assessment",
   summary: "{answered} of {total} questions have been answered. {risks}",
   risksLine: "{high} high, {medium} medium and {low} low risks.",

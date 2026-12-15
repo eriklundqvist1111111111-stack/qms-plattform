@@ -3,6 +3,7 @@ import type { Db } from "@/core/audit";
 import type { DemoIds } from "@/core/demo";
 import { demo as checks } from "./checks/setup";
 import { demo as competence } from "./competence/setup";
+import { demo as compliance } from "./compliance/setup";
 import { demo as documents } from "./documents/setup";
 import { DEMO_EQUIPMENT, demo as equipment } from "./equipment/setup";
 import { label } from "./equipment/rules";
@@ -26,6 +27,7 @@ export async function seedModuleDemos(db: Db, ids: DemoIds): Promise<void> {
   await workenv(db, ids);
   await fire(db, ids);
   await competence(db, ids);
+  await compliance(db, ids);
   await documents(db, ids);
   await year(db, ids);
 }
