@@ -129,7 +129,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   räddningstjänsten, standarden) innan de skrivs in i ett paket. Skriv källan i docs/.
 - Varje ändring dokumenteras i `docs/` och varje beslut i `docs/beslut.md`.
 - Commit-meddelanden och PR-beskrivningar på svenska. Varje steg i planen blir en egen PR.
-  Användaren mergar själv.
+  **Efter en större ändring (t.ex. ett steg eller en del av ett steg i planen) görs en PR direkt, utan att
+  fråga.** Säg till användaren att den finns, och vänta på att hen säger att den är mergad (bestämt
+  december 2026). Användaren mergar själv.
 
 ## Före varje push
 
