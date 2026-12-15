@@ -22,12 +22,16 @@ const responsibility: GuideArea = {
       text: t("Är arbetsmiljöuppgifterna fördelade skriftligt, så att det står vem som gör vad?", "Have the work environment tasks been allocated in writing, so that it says who does what?"),
       action: t("Gör en skriftlig fördelning av arbetsmiljöuppgifterna", "Allocate the work environment tasks in writing"),
       why: t("Är ni tio eller fler ska fördelningen vara skriftlig. Det är bra för alla att det står vem som gör vad.", "With ten or more employees the allocation must be in writing. It helps everyone to have it written down who does what."),
+      auto: { fact: "workenv.tasks", text: t("Appen ser att det finns en uppgiftsfördelning.", "The app can see that there is an allocation of tasks.") },
+      link: { href: "/workenv/tasks", label: t("Gör fördelningen i appen", "Make the allocation in the app"), needs: "workenv" },
     },
     {
       key: "ansvar.skyddsombud", priority: 2,
       text: t("Har ni ett skyddsombud, eller vet ni vilket regionalt skyddsombud ni kan vända er till?", "Do you have a safety representative, or do you know which regional safety representative you can turn to?"),
       action: t("Ta reda på vem som är ert skyddsombud", "Find out who your safety representative is"),
       why: t("Där minst fem arbetar regelbundet ska personalen utse ett skyddsombud.", "Where at least five people work regularly, the staff are to appoint a safety representative."),
+      auto: { fact: "workenv.rep", text: t("Appen ser att skyddsombudet är ifyllt.", "The app can see that the safety representative has been filled in.") },
+      link: { href: "/workenv#rep", label: t("Fyll i skyddsombudet i appen", "Fill in the safety representative in the app"), needs: "workenv" },
     },
     {
       key: "ansvar.brand", priority: 2,
@@ -54,6 +58,8 @@ const workEnvironment: GuideArea = {
       text: t("Finns en arbetsmiljöpolicy som säger hur ni vill ha det på jobbet?", "Is there a work environment policy that says how you want things to be at work?"),
       action: t("Skriv en arbetsmiljöpolicy", "Write a work environment policy"),
       why: t("Alla arbetsgivare ska ha en policy. Är ni tio eller fler ska den vara skriftlig.", "Every employer must have a policy. With ten or more employees it must be in writing."),
+      auto: { fact: "workenv.policy", text: t("Appen ser att policyn är fastställd.", "The app can see that the policy has been adopted.") },
+      link: { href: "/workenv/policy", label: t("Skriv policyn med förslaget i appen", "Write the policy with the suggestion in the app"), needs: "workenv" },
     },
     {
       key: "arbetsmiljo.samverkan", priority: 2,
@@ -66,7 +72,8 @@ const workEnvironment: GuideArea = {
       text: t("Följer ni upp arbetsmiljöarbetet en gång om året?", "Do you review the work environment management once a year?"),
       action: t("Planera en årlig uppföljning av arbetsmiljöarbetet", "Plan an annual review of the work environment management"),
       why: t("Uppföljningen ska göras varje år. Är ni tio eller fler ska den vara skriftlig.", "The review must be done every year. With ten or more employees it must be in writing."),
-      link: { href: "/year/new", label: t("Lägg in den i Året", "Add it to the annual plan"), needs: "year" },
+      auto: { fact: "workenv.review", text: t("Appen ser att uppföljningen är gjord det senaste året.", "The app can see that the review has been done in the past year.") },
+      link: { href: "/workenv/review", label: t("Gör uppföljningen i appen", "Do the review in the app"), needs: "workenv" },
     },
     {
       key: "arbetsmiljo.introduktion", priority: 2,

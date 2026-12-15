@@ -32,7 +32,9 @@ describe("ett nytt företag med paket", () => {
   it("Allmänt företag: paketets moduler är på, och dokumenten har paketets områden", async () => {
     const c = await company("general", "Allmant");
     expect(c.row.pack).toBe("general");
-    expect(c.row.modules).toEqual(["reports", "checks", "risks", "documents", "year"]);
+    // Paketets moduler, i menyns ordning (ett test i src/packs kontrollerar ordningen).
+    expect(c.row.modules).toEqual(packOf("general").modules);
+    expect(c.row.modules).toEqual(expect.arrayContaining(["reports", "checks", "documents", "year"]));
     expect(c.token.length).toBeGreaterThan(20);
     const areas = await withUnit(c.unitId, () => prisma.documentArea.findMany({ orderBy: { name: "asc" } }));
     expect(areas.map((a) => a.name)).toEqual(["Arbetsmiljö", "Brandskydd", "Kvalitet"]);

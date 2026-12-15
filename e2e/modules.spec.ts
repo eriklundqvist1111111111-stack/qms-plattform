@@ -31,7 +31,7 @@ test("en avstängd modul syns inte i menyn och dess sidor finns inte", async ({ 
     await expect(page.getByRole("region", { name: "Kommande granskningar" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Gör det här först" })).not.toContainText("granskning");
     await page.goto("/settings");
-    await expect(page.getByText("4 av 5 moduler är på.")).toBeVisible();
+    await expect(page.getByText("5 av 6 moduler är på.")).toBeVisible();
   } finally {
     // Slå på igen: allt är tillbaka, och dokumenten ligger kvar.
     await page.goto("/settings/modules");

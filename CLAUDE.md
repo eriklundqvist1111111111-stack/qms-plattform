@@ -11,6 +11,7 @@ Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och
 Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelser: docs/avvikelser.md.
 Kontroller och ronder: docs/kontroller.md. Påminnelser med e-post: docs/paminnelser.md.
 Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömningens frågor: docs/risker.md.
+Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -169,6 +170,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - Det som läggs in i demon körs vid varje bygge mot databasen hos Neon, där varje anrop tar tid: lägg in
   många rader med ett anrop (`createMany`), och kontrollera alltid att Vercels bygge går igenom efter en
   ändring i demon. Lokalt märks det inte.
+- `getByLabel("Roll")` hittar också kryssrutor vars text innehåller ordet (*kontroller*): peka ut fältets
+  id i formulär med många kryssrutor.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

@@ -39,6 +39,10 @@ tidigare Nej bockar appen av den, med kommentaren *Appen ser att det är gjort.*
 | `year.any` | det finns en aktivitet i Året | Året |
 | `checks.any` | det finns en checklista | Kontroller och ronder |
 | `risks.done` | riskbedömningen är genomgången det senaste året | Risker |
+| `workenv.policy` | arbetsmiljöpolicyn är fastställd | Arbetsmiljö |
+| `workenv.tasks` | det finns en uppgiftsfördelning som gäller | Arbetsmiljö |
+| `workenv.rep` | skyddsombudet är ifyllt, eller någon i appen har rollen | Arbetsmiljö |
+| `workenv.review` | den årliga uppföljningen är gjord det senaste året | Arbetsmiljö |
 
 Stämmer uppgiften inte ställs frågan som vanligt. Den som har sina dokument på annat håll kan svara Ja
 själv.
