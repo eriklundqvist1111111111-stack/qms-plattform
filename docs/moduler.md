@@ -45,7 +45,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Kompetens | Personalen, kurser och intyg som går ut, och introduktionen (docs/kompetens.md) | Register med datum, Årshjul | kok-app | 8a, klar |
 | Leverantörer | Register, intyg och avtal som går ut, bedömning en gång om året, och avvikelser per leverantör (docs/leverantorer.md) | Register med datum, Årshjul, Åtgärd | kok-app | 8b, klar |
 | Utrustning och kalibrering | Mätverktyg, maskiner och fordon med kalibrering, service och besiktning. Spärr när det har gått ut, även via platsens QR-kod (docs/utrustning.md) | Register med datum, Årshjul, Åtgärd | ny | 8c, klar |
-| Revision och tillsyn | Krav för krav med underlag, läslänk, revisionsmappen | Frågelista, Export | forskola-app | 9 |
+| Revision och tillsyn | Krav för krav med underlag, revisionsmappen och ledningens genomgång (docs/revision.md). Läslänken hör till grunden | Frågelista, Export, Åtgärd, Årshjul | forskola-app | 9, klar |
 | Loggar | Temperaturer och andra mätvärden via QR | Logg, Åtgärd | kok-app | 10 |
 | Allergener och leveranser | Branschmodul för kök | Register, Kontroll | kok-app | 10 |
 | Flera enheter | Översikt över alla enheter, samlad lägesrapport | Översikten | forskola-app | 12 |
@@ -149,7 +149,7 @@ Det här har ett paket i dag:
 | Kompetens | Förslagen på kompetenser och introduktionens punkter | Frivilligt, som för Arbetsmiljö |
 | Leverantörer | Förslagen på intyg och bedömningens punkter | Frivilligt, som för Arbetsmiljö |
 | Utrustning | Förslagen på vad som görs regelbundet | Frivilligt, som för Arbetsmiljö |
-| Revision och tillsyn | Egna kravlistor, t.ex. det kommunen frågar efter | Läggs till modulens egna listor |
+| Revision och tillsyn | Egna kravlistor, t.ex. det kommunen frågar efter, och en egen dagordning för ledningens genomgång | Listorna läggs till modulens egna. Dagordningen ersätter modulens |
 
 Det här kommer med modulerna som behöver det: **mallarna** till rutiner och planer, **rapportens sorter** på QR-sidan, **orden** (vad en enhet kallas),
 **reglerna om personuppgifter** i branschen och **paketets eget demoföretag** (steg 10 och 11).

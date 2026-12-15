@@ -2,6 +2,28 @@
 
 Nyaste överst.
 
+## December 2026 – ledningens genomgång
+
+- **Genomgången hör till modulen Revision,** inte en egen modul. Den använder samma underlag som
+  kravlistorna, och är själv underlag för ett krav (ISO 9001, 9.3).
+- **Siffrorna är samma underlag som kravlistorna visar** (kroken `evidence`), inte en ny krok. Då säger
+  appen samma sak till ledningen som till revisorn, och en ny modul kommer med av sig själv.
+- **Dagordningen är innehåll, inte kod.** Ett branschpaket kan ha en egen. Den följer underlaget i ISO
+  9001:2026, avsnitt 9.3.2, med de två nyheterna mot 2015 som egna punkter. Arbetsmiljön och brandskyddet
+  är med, så att ett litet företag kan ha en genomgång för allt.
+- **Besluten skrivs ett per rad och blir åtgärder,** med den som skrev protokollet som ansvarig. Det är
+  snabbt under ett möte. Ansvarig och datum ändras i handlingsplanen, som redan kan det.
+- **Protokollet ändras aldrig,** som riskgenomgången och den årliga uppföljningen. Det sparar siffrorna
+  från den dagen, så att det går att se vad ledningen hade framför sig.
+- **Protokollet läses av den ansvariga och läsaren,** som ändringsloggen. Det kan stå saker om personal
+  och resurser i det. Personalen ser att genomgången är gjord. Behörighet per roll kommer i steg 12.
+- **Ett år till nästa genomgång.** Standarden säger med planerade mellanrum. Appen tjatar inte om den
+  första: den som inte arbetar mot ISO 9001 behöver inte göra någon.
+- **Genomgången kan skrivas in i efterhand,** högst ett år tillbaka: många håller mötet först och skriver
+  protokollet sedan.
+- **Demons Året har inte längre aktiviteten Ledningens genomgång.** Nästa genomgång kommer från Revision,
+  så att den inte står två gånger.
+
 ## December 2026 – revisionsmappen
 
 - **Varje modul lämnar sina egna filer** (kroken `exports`), och modulen Revision packar dem. Revision

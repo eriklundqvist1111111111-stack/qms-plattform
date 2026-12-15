@@ -9,11 +9,11 @@ import { safeFileName, zipFiles, zipResponse } from "@/core/zip";
 import { auditWords } from "@/modules/audit-words";
 import { listHtml, periodSchema, readme } from "@/modules/compliance/folder";
 import { messages } from "@/modules/compliance/messages";
+import { evidenceSource } from "@/modules/compliance/source";
 import { warnDaysFor } from "@/modules/compliance/store";
 import { requireModule } from "@/modules/guard";
 import { exportsFor } from "@/modules/hook-registry";
 import { exportColumns, exportRange } from "@/modules/hooks";
-import { MODULES } from "@/modules/registry";
 import { listsFor } from "../../load";
 
 /**
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   if (!period.success) redirect("/compliance/folder?error=period");
   const { from, to } = period.data;
 
-  const moduleName = (k: string) => (k === "compliance" ? m.planModule : (MODULES.find((x) => x.key === k)?.menu.label[lang] ?? k));
+  const source = evidenceSource(m, lang);
   const [{ lists }, exported, log] = await Promise.all([
     listsFor(user, lang),
     withUnit(user.unitId, async () => exportsFor(user, { lang, from, to, warnDays: await warnDaysFor(user.unitId), pack: user.pack })),
@@ -50,7 +50,7 @@ export async function GET(req: Request) {
   for (const l of lists) {
     const name = safeFileName(l.list.name[lang]);
     listNames.push(name);
-    files[unique(`${m.listsDir}/${name}`, "html")] = listHtml(l, { m, lang, company: user.companyName, unit: user.unitName, day: today, moduleName });
+    files[unique(`${m.listsDir}/${name}`, "html")] = listHtml(l, { m, lang, company: user.companyName, unit: user.unitName, day: today, source });
   }
 
   const sheets = [

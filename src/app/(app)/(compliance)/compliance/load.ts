@@ -16,6 +16,7 @@ export async function listsFor(user: SessionUser, lang: Lang) {
   return withUnit(user.unitId, async () => {
     // Bara listorna som företaget använder. En lista som är bortvald finns inte, men dess bedömningar ligger kvar.
     const lists = activeLists(all, await chosenLists());
-    return { all, lists: await loadLists(lists, await evidenceFor(user, { lang, warnDays: await warnDaysFor(user.unitId), pack: user.pack })) };
+    const evidence = await evidenceFor(user, { lang, warnDays: await warnDaysFor(user.unitId), pack: user.pack });
+    return { all, lists: await loadLists(lists, evidence), evidence };
   });
 }

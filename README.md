@@ -32,7 +32,8 @@ utrymningsövningar (docs/brandskydd.md), och kompetensregistret med kurser och 
 (docs/leverantorer.md), utrustningen med kalibrering, service och spärr (docs/utrustning.md), och
 kravlistor där varje krav visar sitt underlag, för arbetsmiljöreglerna och ISO 9001:2026
 (docs/revision.md), och läslänkar som släpper in en revisor som läsare under en viss tid
-(docs/grunden.md), och revisionsmappen: allt för en period som en mapp att ladda ner (docs/revision.md).
-Nästa del är ledningens genomgång (docs/plan.md, steg 9).
+(docs/grunden.md), och revisionsmappen: allt för en period som en mapp att ladda ner (docs/revision.md),
+och ledningens genomgång, där dagordningen fylls med siffrorna från appen och besluten blir åtgärder
+(docs/revision.md). Nästa steg är loggar och paketet Kök (docs/plan.md, steg 10).
 
 Next.js, Prisma och PostgreSQL.

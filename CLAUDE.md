@@ -17,7 +17,8 @@ Brandskydd (ansvar, regler, utbildning, utrymningsövningar): docs/brandskydd.md
 Kompetens (personal, kurser och intyg som går ut, introduktionen) och byggklossen Register med datum:
 docs/kompetens.md. Leverantörer (register, intyg, bedömning, avvikelser per leverantör): docs/leverantorer.md.
 Utrustning och kalibrering (det som görs regelbundet, spärren, QR-sidan): docs/utrustning.md.
-Revision och tillsyn (kravlistor, underlag från modulerna, egen bedömning, revisionsmappen): docs/revision.md.
+Revision och tillsyn (kravlistor, underlag från modulerna, egen bedömning, revisionsmappen, ledningens
+genomgång): docs/revision.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper

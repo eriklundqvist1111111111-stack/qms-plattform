@@ -16,7 +16,15 @@ export type RequirementGroup = { title: Text; items: Requirement[] };
  */
 export type RequirementList = { key: string; name: Text; short: Text; source: Text; optional?: boolean; groups: RequirementGroup[] };
 
-export type ComplianceContent = { lists: RequirementList[] };
+/**
+ * En punkt på dagordningen i ledningens genomgång. `help` är vad ni går igenom, och `evidence` nycklarna
+ * till siffrorna som modulerna kan visa (samma underlag som i kravlistorna). `show` är det modulen visar
+ * själv: besluten från förra genomgången, eller läget i kravlistorna.
+ */
+export type AgendaPoint = { key: string; title: Text; help: Text; evidence?: string[]; show?: "previous" | "lists" };
+
+/** `review` är dagordningen i ledningens genomgång. Har paketet ingen används modulens egen. */
+export type ComplianceContent = { lists: RequirementList[]; review?: AgendaPoint[] };
 
 export function requirements(list: RequirementList): Requirement[] {
   return list.groups.flatMap((g) => g.items);
@@ -47,5 +55,13 @@ export function contentProblems(c: ComplianceContent, known?: Set<string>): stri
       }
     }
   }
+  const points = new Set<string>();
+  for (const a of c.review ?? []) {
+    if (!/^[a-z][a-z0-9-]{1,30}$/.test(a.key) || points.has(a.key)) out.push(`compliance: dagordningens nyckel går inte att använda eller finns två gånger (${a.key}).`);
+    points.add(a.key);
+    if (!both(a.title) || !both(a.help)) out.push(`compliance: punkten ${a.key} på dagordningen saknar en text på ett språk.`);
+    for (const e of a.evidence ?? []) if (known && !known.has(e)) out.push(`compliance: punkten ${a.key} pekar på underlag som ingen modul har (${e}).`);
+  }
+  if (c.review && c.review.length === 0) out.push("compliance: dagordningen är tom.");
   return out;
 }

@@ -3,13 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { asUser } from "@/core/audit";
+import { todayIso } from "@/core/dates";
 import { formObject } from "@/core/form";
+import { fmt } from "@/core/i18n";
 import { requirements } from "@/modules/compliance/content";
 import { complianceContent, findList } from "@/modules/compliance/content-for";
 import { messages } from "@/modules/compliance/messages";
+import { headSchema, MAX_DECISIONS, readPointInputs } from "@/modules/compliance/review";
 import { firstError, judgeSchema } from "@/modules/compliance/rules";
-import { addToPlan, removeJudgement, saveJudgement, saveLists } from "@/modules/compliance/write";
+import { addToPlan, removeJudgement, saveJudgement, saveLists, saveManagementReview } from "@/modules/compliance/write";
 import { requireModule } from "@/modules/guard";
+import { agendaFor } from "./review/load";
 
 export type FormState = { error: string | null; done?: number };
 
@@ -66,4 +70,22 @@ export async function planRequirement(listKey: string, reqKey: string): Promise<
   });
   refresh();
   redirect(`/plan#a-${id}`);
+}
+
+/**
+ * Sparar ledningens genomgång som ett protokoll. Bara den ansvariga. Dagordningen och siffrorna hämtas på
+ * servern, inte från formuläret: därifrån kommer bara dagen, vilka som var med, anteckningarna och besluten.
+ */
+export async function submitManagementReview(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireModule("compliance", { admin: true });
+  const m = messages[user.lang];
+  const head = headSchema(todayIso()).safeParse({ heldAt: String(form.get("heldAt") ?? ""), attendees: String(form.get("attendees") ?? ""), conclusion: String(form.get("conclusion") ?? "") });
+  if (!head.success) return { error: firstError(head.error, m) };
+  const { agenda } = await agendaFor(user, user.lang);
+  const input = readPointInputs(agenda.map((a) => a.point), form);
+  if ("tooMany" in input) return { error: fmt(m.errDecisions, { n: input.tooMany, max: MAX_DECISIONS }) };
+  const points = agenda.map((a, i) => ({ key: a.point.key, title: a.point.title[user.lang], figures: a.figures, note: input.points[i]!.note, decisions: input.points[i]!.decisions }));
+  const review = await asUser(user, (db) => saveManagementReview(db, user, { ...head.data, points }));
+  refresh();
+  redirect(`/compliance/review/${review.id}`);
 }

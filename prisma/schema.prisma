@@ -99,6 +99,7 @@ model Unit {
   equipmentRecords EquipmentRecord[]
   requirementJudgements RequirementJudgement[]
   complianceSettings    ComplianceSettings?
+  managementReviews     ManagementReview[]
   readLinks             ReadLink[]
   emailLog       EmailLog[]
 
@@ -166,6 +167,7 @@ model User {
   equipmentOwned   Equipment[]       @relation("equipmentOwner")
   equipmentRecords EquipmentRecord[] @relation("equipmentRecordBy")
   requirementJudgements RequirementJudgement[] @relation("requirementJudgedBy")
+  managementReviews     ManagementReview[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -1092,4 +1094,26 @@ model ComplianceSettings {
   /// Nycklarna på listorna som används.
   lists     String[]
   updatedAt DateTime @updatedAt
+}
+
+/// En gjord ledningens genomgång (docs/revision.md): protokollet som det blev. Raden ändras aldrig.
+model ManagementReview {
+  id         String   @id @default(cuid())
+  unitId     String   @default("")
+  unit       Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Dagen genomgången hölls.
+  heldAt     DateTime
+  /// Vilka som var med, som text.
+  attendees  String   @default("")
+  /// Slutsatsen: fungerar arbetssättet, och räcker resurserna?
+  conclusion String   @default("")
+  doneById   String?
+  doneBy     User?    @relation(fields: [doneById], references: [id], onDelete: SetNull)
+  /// Namnet sparas, så att raden går att läsa även när personen är borttagen.
+  doneByName String   @default("")
+  /// Punkterna som de löd: rubriken, siffrorna från appen den dagen, anteckningen och besluten med sina åtgärder.
+  points     Json
+  createdAt  DateTime @default(now())
+
+  @@index([unitId, heldAt])
 }

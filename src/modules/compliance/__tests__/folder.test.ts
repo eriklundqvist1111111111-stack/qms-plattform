@@ -48,7 +48,7 @@ describe("kravlistan som fristående sida", () => {
     row(1, { status: "missing", by: "auto", auto: "missing", evidence: [{ key: "workenv.policy", status: "missing", text: "Ingen arbetsmiljöpolicy är fastställd.", href: "/workenv/policy", module: "workenv" }] }),
   ];
   const loaded: LoadedList = { list, groups: [{ title: list.groups[0]!.title, rows }], rows, summary: summarize(rows.map((r) => r.status)) };
-  const html = listHtml(loaded, { m, lang: "sv", company: "Lindqvist <Mekaniska>", unit: "Verkstaden", day: today, moduleName: (k) => (k === "workenv" ? "Arbetsmiljö" : k) });
+  const html = listHtml(loaded, { m, lang: "sv", company: "Lindqvist <Mekaniska>", unit: "Verkstaden", day: today, source: (e) => (e.module === "workenv" ? "Arbetsmiljö" : e.module) });
 
   it("har listans namn, källan, summan och varje krav med läge och underlag", () => {
     expect(html.startsWith("<!doctype html>")).toBe(true);

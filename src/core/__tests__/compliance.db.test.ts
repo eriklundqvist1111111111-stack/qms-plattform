@@ -8,10 +8,10 @@ import { unscoped, withUnit } from "../scope";
 import { requirements } from "../../modules/compliance/content";
 import { complianceContent, findList } from "../../modules/compliance/content-for";
 import { activeLists, judgeSchema, SOURCE } from "../../modules/compliance/rules";
-import { chosenLists, loadLists } from "../../modules/compliance/store";
-import { addToPlan, removeJudgement, saveJudgement, saveLists } from "../../modules/compliance/write";
+import { chosenLists, decisionsOf, lastReviewDay, loadLists, loadReview, loadReviews } from "../../modules/compliance/store";
+import { addToPlan, removeJudgement, saveJudgement, saveLists, saveManagementReview } from "../../modules/compliance/write";
 import { seedModuleDemos } from "../../modules/demo";
-import { evidenceFor, exportsFor } from "../../modules/hook-registry";
+import { dueItems, evidenceFor, exportsFor, moduleFacts } from "../../modules/hook-registry";
 import { MODULES } from "../../modules/registry";
 import { saveInfo } from "../../modules/fire/write";
 import { createReport } from "../../modules/reports/report-write";
@@ -172,7 +172,7 @@ describe("revisionsmappen", () => {
     expect(files.map((f) => `${f.module}: ${f.name}`)).toEqual([
       "reports: Avvikelser", "checks: Kontroller", "risks: Risker", "risks: Riskgenomgångar", "workenv: Arbetsmiljö", "fire: Brandskydd",
       "competence: Kompetens", "competence: Introduktion", "suppliers: Leverantörer", "suppliers: Leverantörernas intyg och avtal", "suppliers: Leverantörsbedömningar",
-      "equipment: Utrustning", "equipment: Utrustning, gjort under perioden", "compliance: Handlingsplan", "documents: Dokument", "year: Året", "year: Året, gjort under perioden",
+      "equipment: Utrustning", "equipment: Utrustning, gjort under perioden", "compliance: Handlingsplan", "compliance: Ledningens genomgång", "documents: Dokument", "year: Året", "year: Året, gjort under perioden",
     ]);
     for (const f of files) {
       expect(f.columns.length, f.name).toBeGreaterThan(2);
@@ -198,9 +198,92 @@ describe("revisionsmappen", () => {
     expect(oldFile("Kontroller").rows).toEqual([]);
     expect(oldFile("Leverantörsbedömningar").rows).toEqual([]);
     expect(oldFile("Dokument").rows.length).toBe(file("Dokument").rows.length);
+    // Demons genomgång: en rad för varje punkt på dagordningen och en för slutsatsen.
+    expect(file("Ledningens genomgång").rows).toHaveLength(16);
+    expect(file("Ledningens genomgång").rows.at(-1)!.slice(2, 5)).toEqual(["Slutsats", null, "Arbetssättet fungerar, och resurserna räcker med en ny montör till hösten."]);
+    expect(oldFile("Ledningens genomgång").rows).toEqual([]);
     // En avstängd modul lämnar inga filer.
     const some = await withUnit(unitId, () => exportsFor({ ...demo, modules: ["reports", "documents"] }, ctx));
     expect(some.map((f) => f.name)).toEqual(["Avvikelser", "Dokument"]);
+  });
+});
+
+describe("ledningens genomgång", () => {
+  const input = (heldAt: string) => ({
+    heldAt, attendees: "Anna och Johan", conclusion: "Arbetssättet fungerar.",
+    points: [
+      { key: "forra", title: "Sedan förra genomgången", figures: ["Handlingsplanen: Öppna åtgärder: 0. Ingen är försenad."], note: "Första genomgången.", decisions: [] },
+      { key: "mal", title: "Målen", figures: [], note: "", decisions: ["Sätt ett mål för reklamationer", "Mät leveranser i tid"] },
+    ],
+  });
+
+  it("sparas som ett protokoll, besluten blir åtgärder, och underlaget, guiden och påminnelserna följer med", async () => {
+    const c = await company("Genomgang1");
+    const facts = () => withUnit(c.unitId, () => moduleFacts(c.row));
+    const due = () => withUnit(c.unitId, () => dueItems({ company: c.row }, "sv"));
+    // Innan den första: en brist i underlaget, ingen uppgift till guiden och inget att påminna om.
+    expect((await c.evidence()).get("compliance.review")).toMatchObject({ module: "compliance", status: "missing", text: "Ingen ledningens genomgång är gjord.", href: "/compliance/review" });
+    expect(await facts()).not.toContain("compliance.reviewed");
+    expect((await due()).some((d) => d.key === "compliance-review")).toBe(false);
+
+    const held = addMonths(today, -1);
+    const { id } = await c.run((db) => saveManagementReview(db, c.by, input(held)));
+    const review = (await withUnit(c.unitId, () => loadReview(id)))!;
+    expect(review).toMatchObject({ heldAt: held, attendees: "Anna och Johan", conclusion: "Arbetssättet fungerar.", doneByName: c.admin.name });
+    expect(review.points.map((p) => [p.key, p.title, p.note, p.decisions.length])).toEqual([["forra", "Sedan förra genomgången", "Första genomgången.", 0], ["mal", "Målen", "", 2]]);
+    expect(review.points[0]!.figures).toEqual(["Handlingsplanen: Öppna åtgärder: 0. Ingen är försenad."]);
+    expect(await withUnit(c.unitId, () => lastReviewDay())).toBe(held);
+
+    // Varje beslut är en åtgärd i handlingsplanen, med den som skrev protokollet som ansvarig.
+    const actions = await withUnit(c.unitId, () => prisma.action.findMany({ where: { source: SOURCE, sourceKey: { startsWith: "review:" } }, orderBy: { sourceKey: "asc" } }));
+    expect(actions.map((a) => [a.title, a.sourceKey, a.responsibleId, a.why])).toEqual([
+      ["Sätt ett mål för reklamationer", `review:${held}:mal:1`, c.admin.id, `Beslut vid ledningens genomgång ${held}, under punkten Målen.`],
+      ["Mät leveranser i tid", `review:${held}:mal:2`, c.admin.id, `Beslut vid ledningens genomgång ${held}, under punkten Målen.`],
+    ]);
+    expect(review.points[1]!.decisions.map((d) => d.actionId)).toEqual(actions.map((a) => a.id));
+    // Besluten stör inte kravlistornas egna åtgärder.
+    expect((await c.req("sam.policy")).action).toBeNull();
+
+    // Läget för besluten följer handlingsplanen: pågår, försenat och klart.
+    const states = async () => (await withUnit(c.unitId, () => decisionsOf(review))).map((d) => d.state);
+    expect(await states()).toEqual(["open", "open"]);
+    await c.run((db) => db.action.update({ where: { id: actions[0]!.id }, data: { dueDate: fromIso(addMonths(today, -1)) } }));
+    expect(await states()).toEqual(["late", "open"]);
+    await c.run((db) => db.action.update({ where: { id: actions[0]!.id }, data: { doneAt: new Date(), doneById: c.admin.id } }));
+    await c.run((db) => db.action.update({ where: { id: actions[1]!.id }, data: { doneAt: new Date(), doneById: c.admin.id } }));
+    expect(await states()).toEqual(["done", "done"]);
+
+    // Nu är kravet i ISO-listan i ordning, guiden ser det, och nästa genomgång är med i påminnelserna.
+    const e = (await c.evidence()).get("compliance.review")!;
+    expect(e.status).toBe("ok");
+    expect(e.text).toMatch(/^Ledningens genomgång gjordes .+\. Nästa senast .+\.$/);
+    const iso = (await withUnit(c.unitId, async () => loadLists(c.lists, await evidenceFor(c.row, { lang: "sv", warnDays: 30, pack: c.row.pack })))).find((l) => l.list.key === "iso9001")!;
+    expect(iso.rows.find((r) => r.req.key === "iso9001.genomgang")).toMatchObject({ status: "ok", by: "auto" });
+    expect(await facts()).toContain("compliance.reviewed");
+    expect((await due()).find((d) => d.key === "compliance-review")).toMatchObject({ title: "Ledningens genomgång", due: addMonths(held, 12), ownerId: null });
+
+    // Revisionsmappen: en rad för varje punkt och en för slutsatsen. Ändringsloggen säger vad som gjordes.
+    const files = await withUnit(c.unitId, () => exportsFor(c.row, { lang: "sv", from: addMonths(today, -2), to: today, warnDays: 30, pack: c.row.pack }));
+    const rows = files.find((f) => f.name === "Ledningens genomgång")!.rows;
+    expect(rows.map((r) => [r[2], r[4], r[5]])).toEqual([["Sedan förra genomgången", "Första genomgången.", null], ["Målen", null, "Sätt ett mål för reklamationer; Mät leveranser i tid"], ["Slutsats", "Arbetssättet fungerar.", null]]);
+    const logged = await unscoped(() => prisma.auditLog.findFirstOrThrow({ where: { companyId: c.companyId, tableName: "ManagementReview" } }));
+    expect(logged.operation).toBe("INSERT");
+  });
+
+  it("en genomgång som är mer än ett år gammal ska ses över, och en annan enhet ser den inte", async () => {
+    const c = await company("Genomgang2");
+    const other = await company("Genomgang3");
+    const { id } = await c.run((db) => saveManagementReview(db, c.by, input(addMonths(today, -13))));
+    expect((await c.evidence()).get("compliance.review")).toMatchObject({ status: "review" });
+    expect((await c.evidence()).get("compliance.review")!.text).toContain("Det är mer än ett år sedan.");
+    expect(await withUnit(c.unitId, () => moduleFacts(c.row))).not.toContain("compliance.reviewed");
+    expect(await withUnit(c.unitId, () => loadReviews())).toHaveLength(1);
+    // Spärren: den andra enheten ser varken protokollet eller underlaget.
+    expect(await withUnit(other.unitId, () => loadReview(id))).toBeNull();
+    expect(await withUnit(other.unitId, () => loadReviews())).toEqual([]);
+    expect((await other.evidence()).get("compliance.review")).toMatchObject({ status: "missing" });
+    // Är modulen avstängd finns inget underlag om genomgången.
+    expect((await c.evidence(c.row.modules.filter((m) => m !== "compliance"))).has("compliance.review")).toBe(false);
   });
 });
 

@@ -30,7 +30,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
  * Kravlistan som en fristående sida (HTML), som går att öppna och skriva ut utan appen: krav för krav, med
  * läge, underlag och egna bedömningar. All text skrivs som text, aldrig som kod.
  */
-export function listHtml(loaded: LoadedList, opts: { m: ComplianceMessages; lang: Lang; company: string; unit: string; day: string; moduleName: (key: string) => string }): string {
+export function listHtml(loaded: LoadedList, opts: { m: ComplianceMessages; lang: Lang; company: string; unit: string; day: string; source: (e: { module: string; key: string }) => string }): string {
   const { m, lang } = opts;
   const { list, groups, summary } = loaded;
   const body = groups
@@ -38,7 +38,7 @@ export function listHtml(loaded: LoadedList, opts: { m: ComplianceMessages; lang
       const rows = g.rows
         .map((r) => {
           const lines = [
-            ...r.evidence.map((e) => fmt(m.evidenceLine, { module: opts.moduleName(e.module), text: e.text })),
+            ...r.evidence.map((e) => fmt(m.evidenceLine, { module: opts.source(e), text: e.text })),
             ...(r.own?.note ? [fmt(m.printOwn, { note: r.own.note })] : []),
             ...(r.own ? [fmt(m.printBy, { name: r.own.judgedByName || m.someone, day: r.own.judgedAt })] : []),
           ];
