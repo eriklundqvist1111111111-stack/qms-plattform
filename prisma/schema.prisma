@@ -102,6 +102,8 @@ model Unit {
   managementReviews     ManagementReview[]
   logPoints             LogPoint[]
   logReadings           LogReading[]
+  dishes                Dish[]
+  allergenList          AllergenList?
   readLinks             ReadLink[]
   emailLog       EmailLog[]
 
@@ -171,6 +173,7 @@ model User {
   requirementJudgements RequirementJudgement[] @relation("requirementJudgedBy")
   managementReviews     ManagementReview[]
   logReadings           LogReading[]
+  allergenReviews       AllergenList[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -1185,4 +1188,43 @@ model LogReading {
   @@unique([unitId, clientId])
   @@index([unitId, pointId, measuredAt])
   @@index([unitId, measuredAt])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Allergener (docs/allergener.md)
+// ---------------------------------------------------------------------------------------------
+
+/// En rätt i allergenlistan, med vilka av de 14 allergenerna den innehåller.
+model Dish {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name      String
+  /// Rubriken på menyn, t.ex. Lunch eller Fika. Tom = ingen rubrik.
+  heading   String   @default("")
+  /// Allergenernas nycklar (src/modules/allergens/list.ts). Tom lista = inga av de 14.
+  allergens String[]
+  /// En rad till gästen, t.ex. "Kan fås glutenfri".
+  guestNote String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([unitId])
+}
+
+/// Enhetens allergenlista: gästernas kod, och när hela listan senast kontrollerades. En rad per enhet.
+model AllergenList {
+  id             String    @id @default(cuid())
+  unitId         String    @unique @default("")
+  unit           Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Koden i gästernas QR-kod. Listan är inte hemlig, men koden går inte att gissa.
+  code           String    @unique
+  reviewedAt     DateTime?
+  reviewedById   String?
+  reviewedBy     User?     @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  /// Namnet sparas, så att raden går att läsa även när personen är borttagen.
+  reviewedByName String    @default("")
+  /// Första gången en rätt lades till, ändrades eller togs bort efter den senaste kontrollen.
+  changedAt      DateTime?
+  createdAt      DateTime  @default(now())
 }

@@ -17,7 +17,7 @@ export const kitchen: AppPack = {
   key: "kitchen",
   name: t("Kök", "Kitchen"),
   short: t("Restaurang, kafé, bageri eller storkök: egenkontrollen med temperaturer och checklistor, arbetsmiljö och brandskydd.", "Restaurant, café, bakery or catering kitchen: food safety self-checks with temperatures and checklists, work environment and fire safety."),
-  modules: ["reports", "checks", "logs", "risks", "workenv", "fire", "competence", "suppliers", "compliance", "documents", "year"],
+  modules: ["reports", "checks", "logs", "allergens", "risks", "workenv", "fire", "competence", "suppliers", "compliance", "documents", "year"],
   guide: kitchenGuide,
   content: {
     risks: { areas: kitchenRisks },

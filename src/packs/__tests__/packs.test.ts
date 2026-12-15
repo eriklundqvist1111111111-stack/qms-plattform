@@ -135,17 +135,19 @@ describe("paketet Kök", () => {
   it("står som andra val när ett företag läggs upp, och börjar med egenkontrollens moduler", () => {
     expect(PACKS.map((x) => x.key)).toEqual(["general", "kitchen", "documents"]);
     expect(p.name.sv).toBe("Kök");
-    expect(p.modules).toEqual(["reports", "checks", "logs", "risks", "workenv", "fire", "competence", "suppliers", "compliance", "documents", "year"]);
+    expect(p.modules).toEqual(["reports", "checks", "logs", "allergens", "risks", "workenv", "fire", "competence", "suppliers", "compliance", "documents", "year"]);
   });
 
   it("guiden har sex områden med 32 egna frågor, och appen besvarar det den ser", () => {
+    // Frågan om allergener leder till allergenlistan, och besvaras av appen när listan är kontrollerad.
+    expect(activeAreas(p.guide, p.modules).flatMap((a) => a.questions).find((q) => q.key === "kok-egen.allergener")!.link?.href).toBe("/allergens");
     const areas = activeAreas(p.guide, p.modules);
     expect(areas.map((a) => [a.slug, a.questions.length])).toEqual([["ansvar", 6], ["egenkontroll", 11], ["arbetsmiljo", 9], ["brandskydd", 6], ["dokument", 5], ["appen", 4]]);
     const own = areas.slice(0, 4).flatMap((a) => a.questions);
     expect(own.every((q) => q.key.startsWith("kok-"))).toBe(true);
     const auto = Object.fromEntries(own.filter((q) => q.auto).map((q) => [q.key, q.auto!.fact]));
     expect(auto).toEqual({
-      "kok-ansvar.uppgiftsfordelning": "workenv.tasks", "kok-ansvar.skyddsombud": "workenv.rep", "kok-ansvar.brand": "fire.responsibility", "kok-egen.temperatur": "logs.any",
+      "kok-ansvar.uppgiftsfordelning": "workenv.tasks", "kok-ansvar.skyddsombud": "workenv.rep", "kok-ansvar.brand": "fire.responsibility", "kok-egen.temperatur": "logs.any", "kok-egen.allergener": "allergens.reviewed",
       "kok-miljo.riskbedomning": "risks.done", "kok-miljo.policy": "workenv.policy", "kok-miljo.introduktion": "competence.intro", "kok-miljo.uppfoljning": "workenv.review", "kok-brand.utbildning": "fire.practice",
     });
     // Frågan om temperaturer leder till Loggar, och utan modulen ställs den ändå, men utan länken.
@@ -188,7 +190,7 @@ describe("paketet Kök", () => {
     expect([list.key, list.optional ?? false, reqs.length]).toEqual(["livsmedel", false, 17]);
     expect(reqs.every((r) => r.key.startsWith("livsmedel."))).toBe(true);
     expect(Object.fromEntries(reqs.filter((r) => r.evidence?.length).map((r) => [r.key, r.evidence]))).toEqual({
-      "livsmedel.dokumentation": ["documents.register"], "livsmedel.rengoring": ["checks.done"], "livsmedel.temperatur": ["logs.kept"],
+      "livsmedel.dokumentation": ["documents.register"], "livsmedel.rengoring": ["checks.done"], "livsmedel.temperatur": ["logs.kept"], "livsmedel.allergener": ["allergens.list"],
       "livsmedel.utbildning": ["competence.records"], "livsmedel.avvikelser": ["reports.handling", "compliance.plan"],
     });
     for (const r of reqs) for (const e of r.evidence ?? []) expect(known.has(e), e).toBe(true);

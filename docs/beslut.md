@@ -2,6 +2,26 @@
 
 Nyaste överst.
 
+## December 2026 – allergener
+
+- **Steg 10d delades:** allergener först, leveranser som 10e, och krisplanen i steg 11 där förskolan
+  behöver samma sak. Det är tre olika saker, och varje del ska gå att granska för sig.
+- **De 14 allergenerna är lag, inte innehåll i ett paket.** Listan är densamma för alla, och står i
+  modulen i förordningens ordning.
+- **En rätt sparas bara när någon har tänkt efter:** minst en allergen, eller Inga av de 14. En rätt utan
+  kryss skulle se ut som en rätt utan allergener.
+- **Gästernas kod är en egen kod, inte platsens.** Platsens QR-kod är för personalen och leder till att
+  rapportera och logga. Gästerna ska bara se rätterna.
+- **Koden går inte att byta.** Listan är inte hemlig, och en skylt som sitter uppe ska fortsätta fungera.
+- **Kontrollen blir en påminnelse, inte en åtgärd i handlingsplanen** (kök-appen lade in åtgärder). Den
+  står på översikten och i Året, som de andra återkommande genomgångarna.
+- **Tre månader, och en vecka efter en ändring, är appens val** från kök-appen. Det finns ingen regel om
+  hur ofta listan ska ses över.
+- **Alla som kan skriva sköter listan och kontrollen.** Det är ofta kocken som vet, och namnet sparas.
+- **Demon har ingen allergenlista.** Demoföretaget är en verkstad: modulen är inte på där.
+- **Förordningens undantag står inte i appen** (till exempel glukossirap av vete). Den som är osäker
+  kryssar i allergenen.
+
 ## December 2026 – loggar utan täckning
 
 - **Kön i mobilen blev en byggkloss** (`src/core/offline-queue.ts`) i stället för en kopia i varje modul.

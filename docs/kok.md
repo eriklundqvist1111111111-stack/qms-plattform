@@ -8,7 +8,7 @@ finns ett kök. Ägaren väljer paketet när ett företag läggs upp.
 
 | Del | Innehåll |
 | --- | --- |
-| Moduler från början | Avvikelser, Kontroller, Loggar, Risker, Arbetsmiljö, Brandskydd, Kompetens, Leverantörer, Revision, Dokument och Året. Utrustning slås på för sig. |
+| Moduler från början | Avvikelser, Kontroller, Loggar, Allergener (docs/allergener.md), Risker, Arbetsmiljö, Brandskydd, Kompetens, Leverantörer, Revision, Dokument och Året. Utrustning slås på för sig. |
 | Kom igång-guiden | 32 egna frågor i fyra områden (Ansvar och registrering, Egenkontrollen, Arbetsmiljön, Brandskyddet), och de gemensamma om dokument och appen. |
 | Loggar | Sorterna Kyl, Frys och Varmhållning med gränser som är regler, och egna val för vad man gjorde med maten. |
 | Kontroller | Sju förslag på checklistor: Öppna köket, Stänga köket och Städning varje dag, Städning varje vecka och varje månad, Kontroll av brandskyddet och Skyddsrond i köket. |
@@ -64,21 +64,22 @@ EUR-Lex (konsoliderad version 24 mars 2021, läst december 2026).
 | Avfall | Bil. II kap. VI | – |
 | Dricksvatten | Bil. II kap. VII | – |
 | Personlig hygien, och att den som är sjuk inte hanterar mat | Bil. II kap. VIII | – |
-| Mottagning, förvaring, skadedjur, temperatur, nedkylning och upptining, allergener | Bil. II kap. IX p. 1–7 och 9 | Loggar (temperaturen) |
+| Mottagning, förvaring, skadedjur, temperatur, nedkylning och upptining, allergener | Bil. II kap. IX p. 1–7 och 9 | Loggar (temperaturen), Allergener (allergenlistan) |
 | Utbildning i livsmedelshygien | Bil. II kap. XII | Kompetens |
 | Spårbarhet | Förordning (EG) nr 178/2002, art. 18 | – |
 
 Det appen inte kan se bedömer företaget självt, som i de andra kravlistorna (docs/revision.md).
-Spårbarheten och informationen om allergener (förordning (EU) nr 1169/2011) står i andra förordningar än
-852/2004: de artiklarna är inte lästa mot källan, bara hänvisade till. Listan ersätter inte
-förordningarna, och kommunens inspektör kan fråga efter mer.
+Informationen om allergener står i förordning (EU) nr 1169/2011: bilaga II och artikel 44 är kontrollerade
+mot förordningens text (docs/allergener.md). Spårbarheten står i förordning (EG) nr 178/2002, artikel 18:
+den artikeln är inte läst mot källan, bara hänvisad till. Listan ersätter inte förordningarna, och
+kommunens inspektör kan fråga efter mer.
 
 ## Guidens frågor
 
-Frågorna kommer från kök-appen, med nycklar som börjar med `kok-`. Nio av dem besvarar appen själv när
+Frågorna kommer från kök-appen, med nycklar som börjar med `kok-`. Tio av dem besvarar appen själv när
 den ser att det är gjort (docs/guiden.md): uppgiftsfördelningen, skyddsombudet, ansvaret för
-brandskyddet, att temperaturerna mäts (det finns en mätpunkt), riskbedömningen, policyn, introduktionen,
-den årliga uppföljningen och brandövningen.
+brandskyddet, att temperaturerna mäts (det finns en mätpunkt), att allergenlistan är kontrollerad,
+riskbedömningen, policyn, introduktionen, den årliga uppföljningen och brandövningen.
 
 Källor till frågorna (från kök-appens genomgång, december 2026):
 
@@ -94,8 +95,8 @@ Källor till frågorna (från kök-appens genomgång, december 2026):
 
 - **Alkohol.** Kök-appen har ett område i guiden för den som har serveringstillstånd. Det kräver att ett
   område kan gälla eller inte gälla ett företag, och guiden kan inte det än.
-- **Allergener och leveranser** som egna delar (steg 10c). Guiden och kravlistan frågar om dem, men det
-  finns ännu ingen lista över rätter eller mottagningskontroll i appen.
+- **Leveranser** som egen del (steg 10e). Guiden och kravlistan frågar om mottagningen, men det finns
+  ännu ingen mottagningskontroll i appen.
 - **Nedkylning** som egen logg.
 - **Ett demokafé.** Demon är fortfarande verkstaden i paketet Allmänt företag.
 

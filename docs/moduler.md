@@ -47,7 +47,8 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Utrustning och kalibrering | Mätverktyg, maskiner och fordon med kalibrering, service och besiktning. Spärr när det har gått ut, även via platsens QR-kod (docs/utrustning.md) | Register med datum, Årshjul, Åtgärd | ny | 8c, klar |
 | Revision och tillsyn | Krav för krav med underlag, revisionsmappen och ledningens genomgång (docs/revision.md). Läslänken hör till grunden | Frågelista, Export, Åtgärd, Årshjul | forskola-app | 9, klar |
 | Loggar | Mätvärden som loggas regelbundet mot en gräns, i appen eller via platsens QR-kod. Utanför gränsen blir en åtgärd som brådskar (docs/loggar.md) | Logg, Åtgärd | kok-app | 10a, klar |
-| Allergener och leveranser | Branschmodul för kök | Register, Kontroll | kok-app | 10 |
+| Allergener | Rätterna med de 14 allergenerna, kontroll av hela listan, och gästernas sida via QR-kod (docs/allergener.md) | Register, Årshjul | kok-app | 10d, klar |
+| Leveranser | Mottagningskontroll, kopplad till leverantörerna och avvikelserna | Kontroll, Åtgärd | kok-app | 10e |
 | Flera enheter | Översikt över alla enheter, samlad lägesrapport | Översikten | forskola-app | 12 |
 
 Senare, när ett paket behöver dem: kemikalier, lokalen, personalenkäten, arbetsplatsträffen, krisplanen,
@@ -170,7 +171,7 @@ Paketen i dag:
 | Paket | Moduler från början | Guiden |
 | --- | --- | --- |
 | **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Revision, Dokument, Året | 36 frågor i sju områden, och en till var när Leverantörer och Utrustning slås på |
-| **Kök** (`kitchen`, docs/kok.md) | Avvikelser, Kontroller, Loggar, Risker, Arbetsmiljö, Brandskydd, Kompetens, Leverantörer, Revision, Dokument, Året | 41 frågor i sex områden |
+| **Kök** (`kitchen`, docs/kok.md) | Avvikelser, Kontroller, Loggar, Allergener, Risker, Arbetsmiljö, Brandskydd, Kompetens, Leverantörer, Revision, Dokument, Året | 41 frågor i sex områden |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
 Planerade: *Verkstad och tillverkning (ISO 9001)* och *Förskola*.

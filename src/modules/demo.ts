@@ -9,11 +9,18 @@ import { DEMO_EQUIPMENT, demo as equipment } from "./equipment/setup";
 import { label } from "./equipment/rules";
 import { demo as fire } from "./fire/setup";
 import { demo as logs } from "./logs/setup";
+import { MODULES } from "./registry";
 import { demo as reports } from "./reports/setup";
 import { demo as risks } from "./risks/setup";
 import { DEMO_SUPPLIER, demo as suppliers } from "./suppliers/setup";
 import { demo as workenv } from "./workenv/setup";
 import { demo as year } from "./year/setup";
+
+/**
+ * Modulerna som är på i demon: alla utom dem som bara hör hemma i ett kök. Demoföretaget är en verkstad,
+ * och har ingen allergenlista.
+ */
+export const DEMO_MODULES: string[] = MODULES.map((m) => m.key).filter((k) => k !== "allergens");
 
 export async function seedModuleDemos(db: Db, ids: DemoIds): Promise<void> {
   // Leverantörerna och utrustningen först: två av demons avvikelser gäller en leverantör och en maskin.

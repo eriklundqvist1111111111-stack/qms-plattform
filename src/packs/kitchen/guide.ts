@@ -93,6 +93,8 @@ const selfChecks: GuideArea = {
       text: t("Vet ni vilka allergener som finns i varje rätt, och kan personalen svara gästerna?", "Do you know which allergens are in each dish, and can the staff answer the guests?"),
       action: t("Gör en lista över allergenerna i rätterna", "Make a list of the allergens in the dishes"),
       why: t("Gästen har rätt att få veta. Fel svar kan vara livsfarligt för en allergiker.", "The guest has a right to know. A wrong answer can be life-threatening for someone with an allergy."),
+      auto: { fact: "allergens.reviewed", text: t("Appen ser att allergenlistan är kontrollerad och stämmer med menyn.", "The app can see that the allergen list has been checked and matches the menu.") },
+      link: { href: "/allergens", label: t("Lägg in rätterna under Allergener", "Add the dishes under Allergens"), needs: "allergens" },
     },
     {
       key: "kok-egen.sparbarhet", priority: 2,
