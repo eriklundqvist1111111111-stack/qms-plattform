@@ -53,6 +53,7 @@ kan ha det på annat sätt, och bedömer det självt.
 | `fire.responsibility`, `fire.rules`, `fire.practice` | Brandskydd | Ansvaret, reglerna, och övning eller utbildning de senaste tre åren. |
 | `suppliers.reviewed` | Leverantörer | De viktiga leverantörerna är bedömda det senaste året. |
 | `equipment.checked` | Utrustning | Kalibrering, service och besiktning är i ordning, och inget är spärrat. |
+| `allergens.list` | Allergener | Det finns en allergenlista, och den är kontrollerad och stämmer med menyn. Ingen rätt: brist. Inte kontrollerad, ändrad eller äldre än tre månader: se över. |
 | `logs.kept` | Loggar | Det som ska mätas är mätt i tid och inom gränserna. Inte mätt i tid: se över. Utanför gränsen: brist. |
 | `compliance.plan` | (grunden) | Handlingsplanen: öppna åtgärder, och om någon är försenad. Grunden har inga krokar, så modulen svarar för den. |
 | `compliance.review` | Revision | Ledningens genomgång är gjord det senaste året. Äldre: se över. Aldrig gjord: brist. |

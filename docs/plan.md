@@ -317,14 +317,23 @@ Hämtas från kök-appen. Steget byggs i delar, en PR i taget.
 - **Utskrift** av loggen för de senaste trettio dagarna, till exempel till en inspektör.
 - Kön i mobilen är nu en byggkloss som rapporterna och loggarna delar på.
 
+**10d – Allergener (klart december 2026).** Hur det fungerar: docs/allergener.md.
+
+- **Rätterna med de 14 allergenerna,** och en kontroll av hela listan var tredje månad och när menyn ändras.
+- **Gästerna ser listan via en QR-kod** eller på papper, och köket får ett kort att sätta upp.
+- Listan är underlag i kravlistan för livsmedelskontrollen, och besvarar guidens fråga.
+
 **Kvar:**
 
-- **10d – Allergener och leveranser** som branschmoduler, och krisplanens rutiner.
+- **10e – Leveranser:** mottagningskontrollen, kopplad till leverantörerna och avvikelserna.
+
+Krisplanens rutiner byggs i steg 11, eftersom förskolan behöver samma sak.
 
 ### Steg 11 – Paketet Förskola
 
 Hämtas från förskoleappen: kränkande behandling, utflykter, gården, spärren mot barns namn, krisplanen
-och vikarierna.
+och vikarierna. Krisplanen blir en modul som köket också använder (kök-appens rutiner för brand,
+allergisk reaktion, matförgiftning, hot och rån, strömavbrott, vatten och återkallade varor).
 
 ### Steg 12 – Flera enheter och behörighet per roll
 

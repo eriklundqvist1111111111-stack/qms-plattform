@@ -83,9 +83,9 @@ export const foodList: RequirementList = {
           help: t("Livsmedelsverkets riktvärde för nedkylning: från 60 °C till 8 °C inom sex timmar.", "The Swedish Food Agency's guideline value for cooling: from 60 °C to 8 °C within six hours."),
         },
         {
-          key: "livsmedel.allergener", ref: "Bil. II kap. IX p. 9",
+          key: "livsmedel.allergener", ref: "Bil. II kap. IX p. 9", evidence: ["allergens.list"],
           text: t("Ni vet vilka allergener som finns i det ni serverar, kan svara gästen, och håller isär det som innehåller allergener.", "You know which allergens are in what you serve, can answer the guest, and keep apart what contains allergens."),
-          help: t("Vilka ämnen det gäller, och att gästen ska kunna få veta, står i förordning (EU) nr 1169/2011.", "Which substances it concerns, and that the guest must be able to find out, is in Regulation (EU) No 1169/2011."),
+          help: t("Vilka 14 ämnen det gäller står i förordning (EU) nr 1169/2011, bilaga II. Att gästen ska kunna få veta också för mat som inte är förpackad står i artikel 44.", "Which 14 substances it concerns is in Regulation (EU) No 1169/2011, Annex II. That the guest must be able to find out also for food that is not prepacked is in Article 44."),
         },
         {
           key: "livsmedel.sparbarhet", ref: "178/2002 art. 18",

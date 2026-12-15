@@ -12,7 +12,7 @@ test("ett kök: guiden, kylen med regelns gräns, en checklista varje dag och kr
   await newCompany(page, { company, admin: "Karin Kock", pack: "Kök" });
   const main = page.getByRole("main");
   // Kökets moduler är på från början: loggar och leverantörer, men inte utrustning.
-  for (const name of ["Kom igång", "Avvikelser", "Kontroller", "Loggar", "Risker", "Arbetsmiljö", "Brandskydd", "Kompetens", "Leverantörer", "Revision", "Dokument", "Året"]) await expect(nav(page).getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Kom igång", "Avvikelser", "Kontroller", "Loggar", "Allergener", "Risker", "Arbetsmiljö", "Brandskydd", "Kompetens", "Leverantörer", "Revision", "Dokument", "Året"]) await expect(nav(page).getByRole("link", { name, exact: true })).toBeVisible();
   await expect(nav(page).getByRole("link", { name: "Utrustning", exact: true })).toHaveCount(0);
 
   // Guiden har kökets frågor.
