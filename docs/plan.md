@@ -169,15 +169,17 @@ Hämtat från förskoleappen. Hur det fungerar, och hur e-posten sätts upp: doc
 - **Var och en väljer själv** vad den vill ha. Allt loggas, så att inget skickas två gånger.
 - Skickas via Resend. Utan e-posttjänst skickas inget, men det som skulle ha skickats syns.
 
-### Steg 6 – Branschpaket och Kom igång-guiden
+### Steg 6 – Branschpaket och Kom igång-guiden (klart december 2026)
 
-Hämtas från förskoleappen och kök-appen (guiden).
+Hämtat från förskoleappen och kök-appen (guiden). Hur det fungerar: docs/guiden.md och docs/moduler.md.
 
-- **Paketets form:** vilka moduler som slås på, guidens frågor, checklistor, riskfrågor, mallar och ord.
+- **Paketets form:** vilka moduler som är på från början, guidens frågor, och det modulerna fylls med:
+  områden och typer för dokumenten, förslag på aktiviteter i Året och färdiga checklistor till
+  kontrollerna. Riskfrågor, mallar och ord kommer med modulerna som behöver dem (steg 7 och framåt).
 - **Kom igång-guiden:** frågor med Ja, Nej och Vet inte. Nej och Vet inte blir åtgärder. Frågor som
-  appen själv kan se svaret på besvaras av sig själva.
-- Ett nytt företag väljer paket när det läggs upp.
-- Första paketen: *Allmänt företag* och *Bara dokumenten*.
+  appen själv kan se svaret på besvaras av sig själva, och åtgärden bockas av.
+- **Ett nytt företag väljer paket när det läggs upp,** på ägarsidan eller med skriptet.
+- Första paketen: *Allmänt företag* (36 frågor) och *Bara dokumenten* (6 frågor).
 
 ### Steg 7 – Risker, arbetsmiljö och brandskydd
 

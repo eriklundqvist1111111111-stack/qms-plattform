@@ -20,8 +20,10 @@ Demon öppnas med en personlig länk (docs/demo.md): `npx tsx scripts/demo-link.
 npx tsx scripts/create-company.ts --company "Lindens Mekaniska AB" --name "Kim Ek" --email kim@example.se
 ```
 
-Skriptet skapar företaget med en enhet och en ansvarig, och skriver ut en länk där den ansvariga väljer
-sitt lösenord. Länken gäller i 7 dagar. Tillval: `--unit "Verkstaden"` (annars heter enheten som
+Det vanliga sättet är ägarsidan (`/owner`, docs/demo.md). Skriptet gör samma sak och kan dessutom sätta
+kundens färger: det skapar företaget med en enhet, sitt branschpaket och en ansvarig, och skriver ut en
+länk där den ansvariga väljer sitt lösenord. Länken gäller i 7 dagar. Tillval: `--pack documents`
+(annars paketet Allmänt företag, docs/moduler.md), `--unit "Verkstaden"` (annars heter enheten som
 företaget), `--language en`, `--brand "#06777b"` (kundens utseende, med fler val i docs/utseende.md) och
 `--url https://...` (appens adress i länken, annars `APP_URL`).
 

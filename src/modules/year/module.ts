@@ -9,4 +9,5 @@ export const year: ModuleDef = {
     en: "What comes round again, such as the safety inspection and the management review. The app keeps track of when it is next due.",
   },
   menu: { label: { sv: "Året", en: "Annual plan" }, icon: "calendar" },
+  facts: ["year.any"],
 };

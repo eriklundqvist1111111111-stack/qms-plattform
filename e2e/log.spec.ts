@@ -1,16 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { openDemo } from "./helpers";
 
-/** Raden med texten, var den än står i loggen: bläddrar bakåt tills den hittas. */
+/**
+ * Raden med texten, var den än står i loggen: går bakåt sida för sida tills den hittas. Varje sida öppnas
+ * med sin adress, så att nästa sida säkert är laddad innan den läses (loggen har många sidor i demon).
+ */
 async function entry(page: import("@playwright/test").Page, text: string) {
-  await page.goto("/log");
-  for (let i = 0; i < 20; i++) {
+  for (let i = 1; i <= 30; i++) {
+    await page.goto(i === 1 ? "/log" : `/log?page=${i}`);
+    await expect(page.getByRole("heading", { name: "Ändringslogg", level: 1 })).toBeVisible();
     const row = page.getByRole("main").getByRole("listitem").filter({ hasText: text });
     if (await row.count()) return row.first();
-    const older = page.getByRole("link", { name: /^Äldre/ });
-    if (!(await older.count())) break;
-    await older.click();
-    await page.waitForURL(/page=/);
+    if (!(await page.getByRole("link", { name: /^Äldre/ }).count())) break;
   }
   throw new Error(`Hittar inte raden i loggen: ${text}`);
 }

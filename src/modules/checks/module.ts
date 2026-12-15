@@ -9,6 +9,7 @@ export const checks: ModuleDef = {
     en: "Checklists on the phone for what is to be checked regularly. Each check gives a record, and an issue is followed up.",
   },
   menu: { label: { sv: "Kontroller", en: "Checks" }, icon: "clipboard-check" },
+  facts: ["checks.any"],
   place: {
     path: "/k",
     label: { sv: "Gör en kontroll", en: "Do a check" },

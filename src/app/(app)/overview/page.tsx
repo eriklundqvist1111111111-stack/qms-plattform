@@ -11,6 +11,7 @@ import { loadOverview } from "@/core/overview-store";
 import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { activeHooks } from "@/modules/hook-registry";
+import { guideFor } from "@/packs/guide-for";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.overview.title };
@@ -25,7 +26,12 @@ export default async function OverviewPage() {
   // Modulerna som är på lägger sina brådskande saker överst, och visar sin egen del under.
   const ctx = { user, lang, now };
   const active = activeHooks(user);
-  const first = (await Promise.all(active.map((a) => a.hooks.todo?.(ctx) ?? []))).flat();
+  const fromModules = (await Promise.all(active.map((a) => a.hooks.todo?.(ctx) ?? []))).flat();
+  // Guiden står kvar bland det första tills alla frågor är besvarade. Det som brådskar går ändå före.
+  const guide = (await guideFor(user)).state;
+  const left = guide.total - guide.answered;
+  const guideTodo = guide.next ? [{ key: "guide", title: guide.answered > 0 ? m.guide.todoContinue : m.guide.todoStart, text: left === 1 ? m.guide.todoTextOne : fmt(m.guide.todoText, { n: left }), href: `/guide/${guide.next}`, urgent: false }] : [];
+  const first = [...guideTodo, ...fromModules];
   const sections = await Promise.all(active.map(async (a) => ({ key: a.key, node: await a.hooks.section?.(ctx) })));
   const { todo, soon, summary, warnDays } = await withUnit(user.unitId, () => loadOverview(user.unitId, o, lang, now, first));
   return (

@@ -31,8 +31,17 @@ Sidan för den som driver tjänsten. Den hör inte till något företag i appen.
   slutar gälla.
 - *Lägg till någon själv* är för någon man har pratat med och vill släppa in utan att de anmäler sig.
 
-Här ska mer hamna senare, t.ex. att lägga upp ett nytt företag (i dag görs det med
-`scripts/create-company.ts`).
+### Företag
+
+Under anmälningarna står företagen (inte demon), med paket, datum och antal personer.
+
+*Lägg upp ett nytt företag* tar företagets namn, den ansvarigas namn och e-post, **paket** och språk.
+Företaget får paketets moduler påslagna och dess innehåll (docs/moduler.md). Sedan visas en länk där den
+ansvariga väljer sitt lösenord, med ett färdigt e-brev. Länken gäller i 7 dagar och visas bara en gång.
+En e-postadress som redan används stoppas. Samma sak går att göra med `scripts/create-company.ts`
+(docs/drift.md), som också kan sätta kundens färger.
+
+Demon hör till paketet Allmänt företag, och har Kom igång-guiden halvvägs.
 
 ## Skydd
 

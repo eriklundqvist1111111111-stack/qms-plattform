@@ -77,8 +77,9 @@ test("demon är inte öppen: man anmäler sig, och ägaren släpper in med en pe
   await page.getByText("+ Lägg till någon själv").click();
   const own = `egen-${size}-${Date.now()}@test.invalid`;
   await page.getByLabel("Ditt namn").fill("Lo Berg");
-  await page.getByLabel("Företag").fill("Bergs Plåt");
-  await page.getByLabel("E-post").fill(own);
+  // Ägarsidan har också en del som heter Företag: peka ut fältet.
+  await page.locator("#add-company").fill("Bergs Plåt");
+  await page.locator("#add-email").fill(own);
   await page.getByRole("button", { name: "Lägg till", exact: true }).click();
   const added = page.getByRole("listitem").filter({ hasText: own });
   await expect(added).toContainText("Ny");

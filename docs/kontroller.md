@@ -24,6 +24,11 @@ Den ansvariga lägger upp checklistorna (`/checks/new`):
 | Via QR-kod | Kontrollen går att göra från platsens skylt, utan inloggning. Kräver en plats. |
 | Anvisning | Kort om hur kontrollen går till. Visas för den som gör den. |
 
+**Börja från ett förslag.** Har företagets branschpaket färdiga checklistor (docs/moduler.md) visas de
+överst på sidan. Ett val fyller i namn, punkter, intervall och anvisning, och allt går att ändra innan
+det sparas. Paketet Allmänt företag har tre: *Skyddsrond*, *Kontroll av brandskyddet* och *Kontroll av
+första hjälpen*. Ingen checklista läggs in av sig själv.
+
 En checklista som inte används längre **stängs av**. Då påminner den inte och går inte att göra, men
 protokollen ligger kvar.
 
@@ -97,11 +102,9 @@ vilka moduler som är på.
 
 ## Inte med än
 
-- Färdiga checklistor från branschpaketet (steg 6). Tills dess skriver kunden sina egna.
 - Kön i mobilen när det saknas täckning: en kontroll kräver nät när den sparas.
 - Protokollet som PDF: det skrivs ut från webbläsaren.
 - Olika svar per punkt (mätvärden, datum). Loggar med mätvärden kommer i steg 10.
-- E-post när en kontroll är försenad (steg 5).
 
 ## Tester
 

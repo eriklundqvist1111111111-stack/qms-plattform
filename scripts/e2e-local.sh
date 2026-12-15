@@ -17,8 +17,9 @@ fuser -k 3000/tcp >/dev/null 2>&1
 pg_isready -q -h localhost || service postgresql start >/dev/null 2>&1
 psql "$PGURL/postgres" -q -c "DROP DATABASE IF EXISTS qms_e2e" -c "CREATE DATABASE qms_e2e" || exit 1
 npx prisma migrate deploy >/dev/null && npm run db:seed >/dev/null || { echo "Databasen kunde inte förberedas"; exit 1; }
-# Ett eget företag med en inbjudan, för testet av inbjudningar (ett per skärmstorlek).
-invite() { npx tsx scripts/create-company.ts --company "E2E $1" --name "E2E Ansvarig" --email "e2e-$1@test.invalid" | tail -1; }
+# Ett eget företag med en inbjudan, för testet av inbjudningar (ett per skärmstorlek). Paketet Bara
+# dokumenten: bara dokumentmodulen är på från början.
+invite() { npx tsx scripts/create-company.ts --company "E2E $1" --name "E2E Ansvarig" --email "e2e-$1@test.invalid" --pack documents | tail -1; }
 # Demon är inte öppen för alla: testerna går in med en personlig länk, som en riktig besökare.
 E2E_DEMO_LINK=$(npx tsx scripts/demo-link.ts --name "Webbläsartesterna" | tail -1)
 export E2E_DEMO_LINK

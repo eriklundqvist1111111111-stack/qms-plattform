@@ -23,16 +23,22 @@ test("inbjudan, första inloggningen och att bjuda in en kollega", async ({ page
   await page.getByLabel("Samma lösenord igen").fill("ett-langt-losenord-1");
   await page.getByRole("button", { name: "Spara och logga in" }).click();
 
-  // Ett nytt företag börjar tomt, utan demons banderoll och utan några moduler påslagna.
+  // Ett nytt företag börjar utan demons banderoll, med modulerna i sitt paket (Bara dokumenten) och med
+  // guiden överst på översikten. Det som inte hör till paketet finns inte.
   await expect(page).toHaveURL(/\/overview$/);
-  await expect(page.getByText("Inget att göra just nu")).toBeVisible();
+  const first = page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem");
+  await expect(first).toHaveCount(1);
+  await expect(first).toContainText("Börja med Kom igång-guiden");
+  await expect(first).toContainText("6 frågor kvar.");
   await expect(page.getByText("Det här är en demo")).toHaveCount(0);
-  await expect(nav(page).getByRole("link", { name: "Dokument" })).toHaveCount(0);
-  await page.goto("/documents");
+  await expect(nav(page).getByRole("link", { name: "Avvikelser" })).toHaveCount(0);
+  await page.goto("/reports");
   await expect(page.getByRole("heading", { name: "Sidan finns inte" })).toBeVisible();
-  // Den ansvariga slår på Dokument och rutiner, och får förslag på områden och typer att börja med.
   await page.goto("/settings/modules");
-  await page.getByRole("switch", { name: "Slå på Dokument och rutiner" }).click();
+  await expect(page.getByRole("heading", { name: "Ert paket: Bara dokumenten" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Stäng av Dokument och rutiner" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Slå på Året" })).toBeVisible();
+  // Dokumenten har paketets förslag på områden och typer att börja med.
   await nav(page).getByRole("link", { name: "Dokument" }).click();
   await expect(page.getByText("Inga dokument i registret än.")).toBeVisible();
   await expect(page.getByText("Lägg in ert första dokument, så visar appen när det ska granskas.")).toBeVisible();

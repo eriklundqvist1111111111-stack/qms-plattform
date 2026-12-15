@@ -71,6 +71,21 @@ describe("ändringsloggens texter", () => {
     expect(text(entry("Invitation", "DELETE", { id: "i", userId: "u" }, null, null), sv).title).toBe("Inbjudan till någon gäller inte längre");
   });
 
+  it("ett svar i guiden visas med frågans text, och åtgärden med guiden som källa", () => {
+    const w: AuditWords = { ...sv, guideQuestion: (k) => (k === "risker.bedomning" ? "Har ni bedömt riskerna?" : k), packName: (k) => (k === "general" ? "Allmänt företag" : k) };
+    const row = { id: "g", unitId: "u", questionKey: "risker.bedomning", value: "NO", answeredById: "p", createdAt: "2026-12-15T08:00:00", updatedAt: "2026-12-15T08:00:00" };
+    expect(text(entry("GuideAnswer", "INSERT", null, row), w)).toEqual({ title: 'Svarade Nej på frågan "Har ni bedömt riskerna?" i guiden', changes: [] });
+    expect(text(entry("GuideAnswer", "UPDATE", row, { ...row, value: "UNSURE", updatedAt: "2026-12-16T08:00:00" }), w)).toEqual({
+      title: 'Ändrade svaret på frågan "Har ni bedömt riskerna?" i guiden',
+      changes: [{ field: "Svar", from: "Nej", to: "Vet inte" }],
+    });
+    // Utan paketens ord visas nyckeln.
+    expect(text(entry("GuideAnswer", "INSERT", null, { ...row, value: "YES" }), sv).title).toBe('Svarade Ja på frågan "risker.bedomning" i guiden');
+    const action = text(entry("Action", "INSERT", null, { id: "a", title: "Gör en riskbedömning", source: "guide", sourceKey: "risker.bedomning", priority: 1 }, {}), w);
+    expect(action.changes).toContainEqual({ field: "Källa", from: "", to: "Kom igång-guiden" });
+    expect(text(entry("Company", "INSERT", null, { id: "c", name: "Lindens", pack: "general" }), w).changes).toContainEqual({ field: "Paket", from: "", to: "Allmänt företag" });
+  });
+
   it("en okänd tabell får en enkel mening", () => {
     expect(text(entry("Future", "INSERT", null, { id: "f" }), sv).title).toBe("INSERT i Future");
   });

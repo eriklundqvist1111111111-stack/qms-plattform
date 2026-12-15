@@ -43,8 +43,9 @@ eller 5 år). **Granskas senast** räknas ut: signerad + giltighetstiden.
 ## Områden och typer (`/documents/settings`)
 
 Bara den ansvariga. Företaget har sina egna **områden** (t.ex. Kvalitet, Arbetsmiljö) och **typer**
-(Policy, Rutin, Instruktion, Blankett, Manual). När modulen slås på första gången läggs de förslagen in,
-på företagets språk, så att det går att börja direkt. De går att byta namn på, och det som inte används
+(Policy, Rutin, Instruktion, Blankett, Manual). När modulen slås på första gången läggs förslagen från
+företagets branschpaket in (docs/moduler.md), på företagets språk, så att det går att börja direkt.
+Har paketet inga förslag används modulens egna. De går att byta namn på, och det som inte används
 går att ta bort.
 
 Hur långt i förväg ett dokument visas som *Snart* styrs av enhetens **varningstid**, som står under

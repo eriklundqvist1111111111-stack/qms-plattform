@@ -2,6 +2,37 @@
 
 Nyaste överst.
 
+## December 2026 – branschpaket och Kom igång-guiden
+
+- **Guiden hör till grunden, inte till en modul.** Den ska finnas även för företaget som bara har
+  dokumenten, och den är det första ett nytt företag gör.
+- **Frågorna ligger i paketet, svaren i databasen.** Grunden känner inte till något paket: sidorna
+  skickar in frågorna.
+- **Bara den ansvariga svarar.** Ett Nej lägger en åtgärd i handlingsplanen med en ansvarig, och det ska
+  inte hända av misstag. Alla andra ser frågorna och svaren.
+- **Appens eget Ja går före det sparade svaret,** och går inte att ändra. Appen svarar aldrig Nej: finns
+  inget dokument i registret kan företaget ändå ha ordning på sina dokument på annat håll.
+- **Appen bockar av åtgärden när den ser att det är gjort,** när guiden öppnas och varje morgon. Det står
+  i ändringsloggen som gjort av *Guiden*, så att ingen person får stå för det.
+- **Ett område som inte är färdigbesvarat heter *Påbörjat*.** Orden *Lite kvar* och *Jobba med* säger
+  något om läget, och det vet man först när alla frågor i området är besvarade.
+- **Åtgärder från guiden går inte att ta bort i handlingsplanen,** som för modulernas åtgärder. De
+  bockas av, eller så ändras svaret till Ja.
+- **Paketet väljs när företaget läggs upp och byts inte i appen.** Svaren hör ihop med paketets frågor.
+  Modulerna slår den ansvariga på och av som förut.
+- **Paketets innehåll läggs inte in av sig självt, utom dokumentens områden och typer.** Aktiviteter och
+  checklistor med datum som ingen har bestämt blir försenade av sig själva. De är förslag att välja.
+- **Företag som fanns före paketen får Allmänt företag.**
+- **Ägarsidan lägger upp nya företag.** Det gick förut bara med ett skript. Länken till den ansvariga
+  visas en gång, som demolänken, och skickas av ägaren själv.
+- **Bara dokumenten har ingen egen demo.** Det är Allmänt företag med färre moduler. Paket med eget
+  innehåll (Kök, Förskola) får egna demoföretag.
+- **Demon har guiden halvvägs och utan Nej,** så att demons handlingsplan är densamma som förut.
+- **Kvalitetsfrågorna är inte lagkrav,** och det står i guiden. De följer ISO 9001 utan att kräva den.
+- **Demon återställs i en enda ändring.** Förut togs den gamla bort först, och när ett bygge på Vercel
+  sedan tog för lång tid mot databasen blev en tom demo kvar. Nu ligger den gamla kvar orörd om något
+  går fel, och ändringen får ta upp till två minuter.
+
 ## December 2026 – e-post
 
 - **Resend skickar e-posten,** som i de andra apparna. Gratisplanen (3 000 mejl i månaden, 100 per dag)

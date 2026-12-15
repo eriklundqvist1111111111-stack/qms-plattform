@@ -24,7 +24,7 @@ inställningar, inte egna appar.
 Byggt hittills: grunden (inloggning, enheter, roller, översikt, handlingsplan, moduler som slås på och
 av, kundens eget utseende och logotyp, ändringsloggen), Dokument och rutiner med Excel in och ut, Året,
 och Avvikelser och rapporter via QR-kod (även utan täckning), med kundreklamation och länk till den som
-åtgärdar, Kontroller och ronder med checklistor i mobilen, och påminnelser med e-post. Nästa del är
-branschpaketen och Kom igång-guiden (docs/plan.md, steg 6).
+åtgärdar, Kontroller och ronder med checklistor i mobilen, påminnelser med e-post, och branschpaket med
+Kom igång-guiden (docs/guiden.md). Nästa del är risker, arbetsmiljö och brandskydd (docs/plan.md, steg 7).
 
 Next.js, Prisma och PostgreSQL.

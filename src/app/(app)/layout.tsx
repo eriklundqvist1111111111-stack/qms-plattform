@@ -11,6 +11,7 @@ import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { activeHooks } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
+import { guideAreas } from "@/packs/guide-for";
 
 /** Allt bakom inloggningen: glasmenyn till vänster (överst på smal skärm), formerna bakom och innehållet. */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -25,6 +26,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const items: NavItem[] = [
     { href: "/overview", label: m.nav.overview, icon: "home" },
     { href: "/plan", label: m.nav.plan, icon: "list-checks", badge: late ? { count: late, label: m.nav.badgeLate, hot: true } : undefined },
+    // Kom igång-guiden finns när företagets paket har frågor.
+    ...(guideAreas(user).length > 0 ? [{ href: "/guide", label: m.nav.guide, icon: "compass" as const }] : []),
     ...moduleMenu(MODULES, user, lang).map((it) => ({ ...it, badge: badges[it.href] })),
     { href: "/settings", label: m.nav.settings, icon: "settings" },
   ];

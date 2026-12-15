@@ -36,6 +36,11 @@ export type ModuleDef = {
   demoOnly?: boolean;
   links?: ModuleLink[];
   /**
+   * Det modulen kan se själv, som Kom igång-guiden kan fråga efter (docs/guiden.md), t.ex. "documents.any".
+   * Varje uppgift börjar med modulens nyckel och en punkt. Kroken `facts` svarar vilka som stämmer.
+   */
+  facts?: string[];
+  /**
    * Modulen har något att göra på en plats, utan inloggning (docs/platser.md). Platsens QR-kod leder till
    * `path`/<kod>. `label` är knappen när flera moduler delar på koden, och `sign` raden på skylten.
    */
@@ -45,7 +50,7 @@ export type ModuleDef = {
 type CompanyModules = { isDemo: boolean; modules: string[] };
 
 /** Adresser som grunden använder. En modul får inte ha en sådan nyckel. */
-export const RESERVED_KEYS = new Set(["overview", "plan", "settings", "log", "login", "logout", "demo", "invite", "lang", "api", "manual", "owner", "logo", "p", "r", "fix", "k"]);
+export const RESERVED_KEYS = new Set(["overview", "plan", "settings", "log", "login", "logout", "demo", "invite", "lang", "api", "manual", "owner", "logo", "p", "r", "fix", "k", "guide", "core"]);
 
 /** Modulerna företaget kan slå på. */
 export function availableModules(all: ModuleDef[], company: { isDemo: boolean }): ModuleDef[] {
@@ -118,6 +123,7 @@ export function registryProblems(all: ModuleDef[]): string[] {
     if (RESERVED_KEYS.has(m.key)) out.push(`${m.key}: nyckeln används av grunden.`);
     if (seen.has(m.key)) out.push(`${m.key}: nyckeln finns två gånger.`);
     seen.add(m.key);
+    for (const f of m.facts ?? []) if (!f.startsWith(`${m.key}.`) || !/^[a-z0-9.-]+$/.test(f)) out.push(`${m.key}: uppgiften ${f} ska börja med modulens nyckel och en punkt.`);
     for (const t of [m.name, m.short, m.menu.label, ...(m.search ? [m.search] : []), ...(m.place ? [m.place.label, m.place.sign] : []), ...(m.links ?? []).map((l) => l.text)]) {
       if (!t.sv.trim() || !t.en.trim()) out.push(`${m.key}: en text saknas på svenska eller engelska.`);
     }

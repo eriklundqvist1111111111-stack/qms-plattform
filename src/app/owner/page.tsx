@@ -3,25 +3,29 @@ import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import { Deco } from "@/components/app/deco";
 import { Logo } from "@/components/logo";
+import { listCompanies } from "@/core/company-store";
 import { listDemoRequests } from "@/core/demo-request-store";
 import { requestStatus } from "@/core/demo-requests";
 import { formatDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { INVITE_DAYS } from "@/core/invitations";
 import { isOwner, ownerKey } from "@/core/owner";
-import { AddForm, KeyForm, LockButton, RequestActions } from "./forms";
+import { packOf, PACKS } from "@/packs/registry";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
 }
 
-/** Ägarsidan (docs/demo.md): anmälningarna till demon. Öppnas med nyckeln i OWNER_KEY. */
+/** Ägarsidan (docs/demo.md): anmälningarna till demon, och företagen. Öppnas med nyckeln i OWNER_KEY. */
 export default async function OwnerPage() {
   const { m, lang } = await getT();
   const o = m.owner;
   const open = await isOwner();
   const now = new Date();
   const requests = open ? await listDemoRequests() : [];
+  const companies = open ? await listCompanies() : [];
   return (
     <div className="relative min-h-screen overflow-x-clip">
       <Deco />
@@ -71,6 +75,25 @@ export default async function OwnerPage() {
               <details className="rounded-2xl bg-surface-2 px-4">
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.addTitle}</summary>
                 <AddForm o={o} s={m.start} add={m.common.add} />
+              </details>
+            </section>
+            <section aria-labelledby="companies" className="card flex flex-col gap-3 p-6">
+              <h2 id="companies" className="h2">{o.companiesTitle}</h2>
+              {companies.length === 0 ? (
+                <p className="text-muted">{o.companiesEmpty}</p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-line">
+                  {companies.map((c) => (
+                    <li key={c.id} className="flex flex-col gap-0.5 py-3">
+                      <span className="font-semibold">{c.name}</span>
+                      <span className="text-[13px] text-muted">{fmt(o.companyMeta, { pack: packOf(c.pack).name[lang], date: formatDay(c.createdAt, now, lang), n: c._count.accounts })}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <details className="rounded-2xl bg-surface-2 px-4">
+                <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.newCompany}</summary>
+                <CompanyForm o={o} app={m.app.short} packs={PACKS.map((p) => ({ key: p.key, name: p.name[lang], short: p.short[lang] }))} languages={{ sv: m.settings.langSv, en: m.settings.langEn }} days={INVITE_DAYS} />
               </details>
             </section>
           </>

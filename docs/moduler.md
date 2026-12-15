@@ -16,6 +16,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Ändringsloggen | Databasen skriver vem, när, före och efter. Går inte att ändra. |
 | Export | Allt företaget har lagt in går att ta ut. |
 | Moduler | Sidan där den ansvariga slår på och av. |
+| Kom igång-guiden | Frågor ur företagets paket. Nej och Vet inte blir åtgärder (docs/guiden.md). |
 
 ## Byggklossarna
 
@@ -107,6 +108,7 @@ Tre krokar kopplar ihop moduler utan att de känner till varandra:
 | `scheduled` | Det modulen har med datum, som Året visar | Kontrollerna |
 | `placeAvailable` | Om modulen har något på en viss plats | Kontrollerna |
 | `due` | Det modulen har med datum som någon ansvarar för, till påminnelserna via e-post | Granskningar, aktiviteter, kontroller |
+| `facts` | Det modulen kan se själv, som guiden frågar efter (docs/guiden.md) | Att det finns dokument, aktiviteter eller en checklista |
 
 Det som behövs utan inloggning eller i skript (`onEnable` och `demo`) ligger i modulens `setup.ts`, som
 inte får importera något som bara fungerar på servern i en sida.
@@ -115,23 +117,45 @@ Flera moduler med sökfält: det första påslagna i menyns ordning visas tills 
 
 ## Så ser ett branschpaket ut
 
-Ett paket ligger i `src/packs/<paket>` och är bara innehåll, ingen kod som gör något:
+Ett paket ligger i `src/packs/<paket>/pack.ts` och är bara innehåll, ingen kod som gör något. Listan
+finns i `src/packs/registry.ts`, och formen i `src/core/packs.ts`. Företagets paket sparas i
+`Company.pack` och väljs när företaget läggs upp (ägarsidan, docs/demo.md).
 
-- **vilka moduler** som slås på från början;
-- **guidens frågor**, med åtgärden som ett Nej ger;
-- **checklistorna** till kontrollerna, som kunden sedan kan ändra;
-- **riskbedömningens frågor**;
-- **mallarna** till policy, rutiner och planer;
-- **rapportens sorter** på QR-sidan (t.ex. *Ett barn har skadat sig* eller *Fel med maten*);
-- **orden:** vad en enhet kallas (förskola, kök, verkstad), och exempeltexterna;
-- **reglerna om personuppgifter** i branschen;
-- **demoföretaget** för paketet.
+Det här har ett paket i dag:
 
-Frågor och punkter har fasta nycklar som aldrig byts när de är i bruk. Ett test kontrollerar varje
-pakets form. Regler och gränsvärden i ett paket har sin källa i docs/.
+- **namn och en rad** om vem det är till för;
+- **vilka moduler** som är på från början. Den ansvariga kan slå på och av fler efteråt;
+- **guidens frågor**, med åtgärden som ett Nej ger (docs/guiden.md);
+- **innehåll per modul**, där varje modul bestämmer formen på sin del (`content.ts` i modulens mapp):
 
-Planerade paket: *Bara dokumenten*, *Allmänt företag*, *Verkstad och tillverkning (ISO 9001)*, *Kök*
-och *Förskola*.
+| Modul | Vad paketet ger | När det används |
+| --- | --- | --- |
+| Dokument och rutiner | Områden och typer | Läggs in när modulen slås på första gången |
+| Året | Förslag på namn | Visas i fältet när en aktivitet läggs in. Inget läggs in av sig självt |
+| Kontroller och ronder | Färdiga checklistor | Väljs under *Börja från ett förslag* när en checklista läggs in, och går att ändra |
+
+Det här kommer med modulerna som behöver det: **riskbedömningens frågor** och **mallarna** till policy,
+rutiner och planer (steg 7), **rapportens sorter** på QR-sidan, **orden** (vad en enhet kallas),
+**reglerna om personuppgifter** i branschen och **paketets eget demoföretag** (steg 10 och 11).
+
+Reglerna:
+
+- All text i ett paket finns på svenska och engelska.
+- Frågor, förslag och punkter har **fasta nycklar** som aldrig byts när de är i bruk.
+- Ett paket importerar bara typer från modulerna. En modul läser bara sin egen del
+  (`packOf(user.pack).content.<nyckel>`), och frågar aldrig vilket paket det är.
+- En modul fungerar utan paket: saknas innehållet använder den sina egna förval eller visar inget.
+- Ett test kontrollerar varje pakets form (`src/packs/__tests__/packs.test.ts`).
+- Regler och gränsvärden i ett paket har sin källa i docs/.
+
+Paketen i dag:
+
+| Paket | Moduler från början | Guiden |
+| --- | --- | --- |
+| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Dokument, Året | 36 frågor i sju områden |
+| **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
+
+Planerade: *Verkstad och tillverkning (ISO 9001)*, *Kök* och *Förskola*.
 
 ## Ett nytt önskemål: så går det till
 

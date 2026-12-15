@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/app/print-button";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { dayKey, formatDay, isOverdue } from "@/core/format";
+import { GUIDE_SOURCE } from "@/core/guide";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { actionSource } from "@/core/modules";
@@ -78,7 +79,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
         <ul className="flex flex-col gap-2.5">
           {shown.map((a) => {
             const late = !a.doneAt && isOverdue(a.dueDate, now);
-            const source = actionSource(MODULES, user, a.source, lang);
+            const source = a.source === GUIDE_SOURCE ? { label: m.guide.title, href: "/guide" } : actionSource(MODULES, user, a.source, lang);
             return (
               <li key={a.id} id={`a-${a.id}`} className="card flex scroll-mt-24 flex-wrap items-start gap-3 p-4">
                 {a.doneAt ? (

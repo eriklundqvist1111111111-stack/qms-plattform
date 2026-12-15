@@ -82,7 +82,8 @@ Excel finns inte än.
 - Att en aktivitet öppnar något i en annan modul, t.ex. att skyddsronden startar en kontroll (steg 4)
   eller att en brist blir en åtgärd direkt härifrån.
 - Påminnelser med e-post (steg 5).
-- Färdiga aktiviteter från branschpaketet (steg 6). Tills dess föreslår fältet namn.
+- Färdiga aktiviteter med datum. Fältet föreslår namn, och förslagen kommer från företagets branschpaket
+  (docs/moduler.md). Inget läggs in av sig självt: ett datum som ingen har bestämt blir bara försenat.
 
 ## Tester
 

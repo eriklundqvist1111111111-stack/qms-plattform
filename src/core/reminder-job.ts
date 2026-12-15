@@ -16,8 +16,11 @@ import { unscoped, withUnit } from "./scope";
 
 export type Collect = (unit: { id: string; company: { isDemo: boolean; modules: string[] } }, lang: Lang) => Promise<DueItem[]>;
 export type JobResult = { units: number; sent: number; skipped: number; failed: number };
+type JobUnit = { id: string; company: { isDemo: boolean; modules: string[]; pack: string } };
+/** Något som ska göras för varje enhet innan påminnelserna samlas in, t.ex. att guiden bockar av det appen ser är gjort. */
+export type Before = (unit: JobUnit, lang: Lang) => Promise<unknown>;
 
-export async function runDaily(collect: Collect, now = new Date()): Promise<JobResult> {
+export async function runDaily(collect: Collect, now = new Date(), before?: Before): Promise<JobResult> {
   const result: JobResult = { units: 0, sent: 0, skipped: 0, failed: 0 };
   const today = todayIso(now);
   const monday = isMonday(now);
@@ -28,6 +31,7 @@ export async function runDaily(collect: Collect, now = new Date()): Promise<JobR
     const lang = langOf(unit.company.language);
     const all = MESSAGES[lang];
     await withUnit(unit.id, async () => {
+      await before?.(unit, lang);
       const users = await prisma.user.findMany({ where: { active: true }, select: { id: true, name: true, role: true, notifyReminders: true, notifyWeekly: true, account: { select: { email: true } } } });
       if (!users.some((u) => (monday ? u.notifyWeekly : u.notifyReminders))) return;
       const actions = await prisma.action.findMany({ where: { doneAt: null, dueDate: { not: null } }, select: { id: true, title: true, dueDate: true, responsibleId: true } });
