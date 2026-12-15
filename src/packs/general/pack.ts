@@ -5,14 +5,16 @@
 import { SUGGESTIONS } from "@/modules/year/messages";
 import { t, type AppPack } from "../types";
 import { generalGuide } from "./guide";
+import { generalRisks } from "./risks";
 
 export const general: AppPack = {
   key: "general",
   name: t("Allmänt företag", "General business"),
-  short: t("Arbetsmiljö, brandskydd, avvikelser, kontroller och dokument. Passar de flesta.", "Work environment, fire safety, deviations, checks and documents. Suits most businesses."),
-  modules: ["reports", "checks", "documents", "year"],
+  short: t("Arbetsmiljö, risker, brandskydd, avvikelser, kontroller och dokument. Passar de flesta.", "Work environment, risks, fire safety, deviations, checks and documents. Suits most businesses."),
+  modules: ["reports", "checks", "risks", "documents", "year"],
   guide: generalGuide,
   content: {
+    risks: { areas: generalRisks },
     documents: {
       areas: [t("Kvalitet", "Quality"), t("Arbetsmiljö", "Work environment"), t("Brandskydd", "Fire safety")],
       types: [t("Policy", "Policy"), t("Rutin", "Procedure"), t("Instruktion", "Work instruction"), t("Blankett", "Form"), t("Manual", "Manual")],

@@ -99,6 +99,8 @@ const risks: GuideArea = {
       text: t("Har ni undersökt och bedömt riskerna i arbetet det senaste året, och skrivit ner det?", "Have you examined and assessed the risks at work in the past year, and written it down?"),
       action: t("Gör en skriftlig riskbedömning av arbetet", "Make a written risk assessment of the work"),
       why: t("Riskerna ska undersökas regelbundet. Riskbedömningen ska alltid vara skriftlig, hur många ni än är.", "The risks must be examined regularly. The risk assessment must always be in writing, however many you are."),
+      auto: { fact: "risks.done", text: t("Appen ser att riskbedömningen är genomgången det senaste året.", "The app can see that the risk assessment has been reviewed in the past year.") },
+      link: { href: "/risks", label: t("Gör riskbedömningen i appen", "Do the risk assessment in the app"), needs: "risks" },
     },
     {
       key: "risker.forandring", priority: 2,

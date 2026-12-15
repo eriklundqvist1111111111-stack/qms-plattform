@@ -36,6 +36,9 @@ export function packProblems(packs: Pack<unknown>[], modules: ModuleDef[], coreF
     seen.add(p.key);
     for (const t of [p.name, p.short]) if (!t.sv.trim() || !t.en.trim()) out.push(`${p.key}: en text saknas på svenska eller engelska.`);
     for (const k of p.modules) if (!moduleKeys.has(k)) out.push(`${p.key}: modulen finns inte (${k}).`);
+    // Samma ordning som i registret: det är så listan sparas när den ansvariga slår på och av moduler.
+    const order = p.modules.map((k) => modules.findIndex((m) => m.key === k));
+    if (order.some((v, i) => i > 0 && v < order[i - 1]!)) out.push(`${p.key}: modulerna ska stå i samma ordning som i registret.`);
     for (const k of Object.keys((p.content ?? {}) as object)) if (!moduleKeys.has(k)) out.push(`${p.key}: innehåll för en modul som inte finns (${k}).`);
     out.push(...guideProblems(p.guide, moduleKeys, facts).map((e) => `${p.key}: ${e}`));
   }

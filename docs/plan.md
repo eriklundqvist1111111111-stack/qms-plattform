@@ -183,9 +183,18 @@ Hämtat från förskoleappen och kök-appen (guiden). Hur det fungerar: docs/gui
 
 ### Steg 7 – Risker, arbetsmiljö och brandskydd
 
-Hämtas från förskoleappen och kök-appen.
+Hämtas från förskoleappen och kök-appen. Byggs i tre delar, en modul i taget.
 
-- **Risker:** riskbedömning med paketets frågor. Hög risk kräver åtgärd, ansvarig och datum.
+**7a – Risker (klart december 2026).** Hur det fungerar: docs/risker.md.
+
+- **Riskbedömning med paketets frågor,** och egna risker. Nivån räknas ut ur sannolikhet och konsekvens.
+- **Hög risk kräver åtgärd, ansvarig och datum.** Åtgärden hamnar i handlingsplanen.
+- **Genomgången** sparas en rad per gång, och appen säger till när den ska ses över igen.
+- **Utskriften** är den skriftliga riskbedömningen.
+- Paketet Allmänt företag har 35 frågor i sex områden.
+
+**7b och 7c – kvar:**
+
 - **Arbetsmiljö:** policy, uppgiftsfördelning med underskrift, skyddsombud och årlig uppföljning.
 - **Brandskydd:** kontroll varje månad, brandövningar och vem som ansvarar för vad.
 - Allvarliga olyckor och tillbud markeras som anmälda till Arbetsmiljöverket.

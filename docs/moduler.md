@@ -39,7 +39,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Året | Skyddsrond, internrevision, ledningens genomgång med nästa datum och historik (docs/aret.md) | Årshjul | qms-app, forskola-app | 2b, klar |
 | Avvikelser och rapporter | QR-rapport, steg till klart (docs/avvikelser.md), kundreklamation | Rapport, Åtgärd | forskola-app, avvikelse-app | 3a klar |
 | Kontroller och ronder | Checklistor i mobilen, protokoll (docs/kontroller.md) | Kontroll, Åtgärd, Årshjul | forskola-app, kok-app | 4, klar |
-| Risker | Riskbedömning, hög risk kräver åtgärd | Frågelista, Åtgärd | forskola-app, avvikelse-app | 7 |
+| Risker | Riskbedömning med paketets frågor, hög risk kräver åtgärd (docs/risker.md) | Frågelista, Åtgärd | forskola-app, avvikelse-app | 7a, klar |
 | Arbetsmiljö | Policy, uppgiftsfördelning, årlig uppföljning | Dokument, Frågelista | forskola-app, kok-app | 7 |
 | Brandskydd | Månadskontroll, övningar, ansvar | Kontroll, Årshjul | forskola-app, kok-app | 7 |
 | Kompetens och utbildning | Vem får göra vad, intyg som går ut | Register med datum | kok-app | 8 |
@@ -133,9 +133,9 @@ Det här har ett paket i dag:
 | Dokument och rutiner | Områden och typer | Läggs in när modulen slås på första gången |
 | Året | Förslag på namn | Visas i fältet när en aktivitet läggs in. Inget läggs in av sig självt |
 | Kontroller och ronder | Färdiga checklistor | Väljs under *Börja från ett förslag* när en checklista läggs in, och går att ändra |
+| Risker | Riskbedömningens områden och frågor, med förslag på åtgärd | Frågorna som gås igenom. Utan dem finns bara egna risker |
 
-Det här kommer med modulerna som behöver det: **riskbedömningens frågor** och **mallarna** till policy,
-rutiner och planer (steg 7), **rapportens sorter** på QR-sidan, **orden** (vad en enhet kallas),
+Det här kommer med modulerna som behöver det: **mallarna** till policy, rutiner och planer (steg 7b), **rapportens sorter** på QR-sidan, **orden** (vad en enhet kallas),
 **reglerna om personuppgifter** i branschen och **paketets eget demoföretag** (steg 10 och 11).
 
 Reglerna:
@@ -152,7 +152,7 @@ Paketen i dag:
 
 | Paket | Moduler från början | Guiden |
 | --- | --- | --- |
-| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Dokument, Året | 36 frågor i sju områden |
+| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Dokument, Året | 36 frågor i sju områden |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
 Planerade: *Verkstad och tillverkning (ISO 9001)*, *Kök* och *Förskola*.

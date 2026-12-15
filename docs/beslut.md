@@ -2,6 +2,32 @@
 
 Nyaste överst.
 
+## December 2026 – risker
+
+- **Steg 7 byggs i tre delar:** Risker, Arbetsmiljö och Brandskydd, en modul och en PR i taget.
+- **Frågelistan från förskoleappen och matrisen från avvikelse-appen.** Frågorna gör att ingen börjar
+  med ett tomt blad, och sannolikhet gånger konsekvens visar hur nivån kom till.
+- **Två val i stället för att välja nivån direkt.** Det är ett tryck mer, men då går det att visa för
+  en inspektör varför en risk blev hög, och två personer landar oftare på samma nivå.
+- **En hög risk går inte att spara utan åtgärd, ansvarig och datum.** Det är det föreskrifterna kräver
+  av en allvarlig risk, och det ska inte gå att skjuta på.
+- **Varje åtgärd från en risk har vad, vem och när,** även för låga risker. En åtgärd utan ansvarig
+  eller datum blir inte gjord.
+- **Alla som kan skriva får bedöma. Bara den ansvariga markerar genomgången.** Riskbedömningen ska
+  göras tillsammans, men någon ska stå för att den är klar.
+- **Genomgången är en rad per gång som aldrig ändras,** med antalet risker just då. Det är den som
+  visas vid en inspektion.
+- **Ett år till nästa genomgång.** Föreskrifterna säger regelbundet. Ett år är lätt att minnas och
+  följer den årliga uppföljningen.
+- **Nästa genomgång visas i Året och på översikten, inte som en åtgärd i handlingsplanen** (som i
+  förskoleappen). Det som återkommer hör hemma i Året.
+- **Frågor som guiden redan ställer frågas inte igen** i riskbedömningen.
+- **Modulen fungerar utan paket,** med bara egna risker.
+- **Ett paket listar sina moduler i menyns ordning,** och ett test kontrollerar det. Annars sparas
+  listan olika beroende på om företaget lades upp med paketet eller slog på modulerna själv.
+- **Demons riskbedömning har ingen hög risk.** En hög risk kräver en åtgärd, och demons handlingsplan
+  ska vara densamma som förut.
+
 ## December 2026 – branschpaket och Kom igång-guiden
 
 - **Guiden hör till grunden, inte till en modul.** Den ska finnas även för företaget som bara har

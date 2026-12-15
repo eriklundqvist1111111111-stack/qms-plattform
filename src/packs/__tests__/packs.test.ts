@@ -6,6 +6,7 @@ import { contentProblems as checks } from "@/modules/checks/content";
 import { contentProblems as documents } from "@/modules/documents/content";
 import { HOOKS } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
+import { contentProblems as risks } from "@/modules/risks/content";
 import { contentProblems as year } from "@/modules/year/content";
 import { PACKS, packOf } from "../registry";
 
@@ -17,7 +18,7 @@ describe("branschpaketen", () => {
   it("modulernas delar av paketen går att använda", () => {
     for (const p of PACKS) {
       const c = p.content;
-      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : [])], p.key).toEqual([]);
+      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : [])], p.key).toEqual([]);
     }
   });
 
@@ -28,9 +29,13 @@ describe("branschpaketen", () => {
   it("en fråga som finns i flera paket är samma fråga", () => {
     const seen = new Map<string, unknown>();
     for (const p of PACKS) {
-      for (const q of p.guide.flatMap((a) => a.questions)) {
-        if (seen.has(q.key)) expect(seen.get(q.key), q.key).toBe(q);
-        seen.set(q.key, q);
+      // Guidens frågor och riskbedömningens frågor har var sin uppsättning nycklar.
+      for (const [kind, list] of [["guide", p.guide.flatMap((a) => a.questions)], ["risks", (p.content.risks?.areas ?? []).flatMap((a) => a.questions)]] as const) {
+        for (const q of list) {
+          const key = `${kind}:${q.key}`;
+          if (seen.has(key)) expect(seen.get(key), key).toBe(q);
+          seen.set(key, q);
+        }
       }
     }
   });
@@ -49,6 +54,16 @@ describe("branschpaketen", () => {
     expect(keys).toContain("appen.personer");
     expect(keys).not.toContain("appen.aret");
     expect(keys).not.toContain("appen.platser");
+  });
+
+  it("Allmänt företag börjar med riskbedömningen, och guiden leder dit", () => {
+    const p = packOf("general");
+    expect(p.modules).toContain("risks");
+    const q = activeAreas(p.guide, p.modules).flatMap((a) => a.questions).find((x) => x.key === "risker.bedomning")!;
+    expect(q.auto?.fact).toBe("risks.done");
+    expect(q.link?.href).toBe("/risks");
+    // Utan modulen ställs frågan ändå, men utan länken.
+    expect(activeAreas(p.guide, ["documents"]).flatMap((a) => a.questions).find((x) => x.key === "risker.bedomning")?.link).toBeUndefined();
   });
 
   it("Allmänt företag har alla sju områdena när paketets moduler är på", () => {
