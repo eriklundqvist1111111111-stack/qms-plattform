@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import { audited, type Actor } from "../audit";
 import { addMonths, fromIso, todayIso } from "../dates";
 import { prisma } from "../db";
+import { resetDemo } from "../demo";
+import { readFirstSheet, writeSheet } from "../excel";
 import { unscoped, withUnit } from "../scope";
 import { requirements } from "../../modules/compliance/content";
 import { complianceContent, findList } from "../../modules/compliance/content-for";
 import { activeLists, judgeSchema, SOURCE } from "../../modules/compliance/rules";
 import { chosenLists, loadLists } from "../../modules/compliance/store";
 import { addToPlan, removeJudgement, saveJudgement, saveLists } from "../../modules/compliance/write";
-import { evidenceFor } from "../../modules/hook-registry";
+import { seedModuleDemos } from "../../modules/demo";
+import { evidenceFor, exportsFor } from "../../modules/hook-registry";
+import { MODULES } from "../../modules/registry";
 import { saveInfo } from "../../modules/fire/write";
 import { createReport } from "../../modules/reports/report-write";
 import { setUpCompany } from "../../packs/setup";
@@ -155,6 +159,48 @@ describe("valet av listor", () => {
     const loaded = await withUnit(c.unitId, async () => loadLists(activeLists(all, await chosenLists()), await evidenceFor(c.row, { lang: "sv", warnDays: 30, pack: c.row.pack })));
     expect(loaded.map((l) => l.list.key)).toEqual(["sam", "iso9001"]);
     expect(loaded[1]!.rows[0]).toMatchObject({ status: "ok", by: "own", own: { note: "Beskrivet i verksamhetshandboken." } });
+  });
+});
+
+describe("revisionsmappen", () => {
+  it("varje påslagen modul lämnar sina filer för perioden, och varje rad har lika många celler som rubriker", async () => {
+    await resetDemo({ modules: MODULES.map((x) => x.key), pack: "general", seed: seedModuleDemos });
+    const demo = await prisma.company.findFirstOrThrow({ where: { name: "Lindqvist Mekaniska", isDemo: true }, include: { units: true } });
+    const unitId = demo.units[0]!.id;
+    const ctx = { lang: "sv" as const, from: addMonths(today, -12), to: today, warnDays: 30, pack: demo.pack };
+    const files = await withUnit(unitId, () => exportsFor(demo, ctx));
+    expect(files.map((f) => `${f.module}: ${f.name}`)).toEqual([
+      "reports: Avvikelser", "checks: Kontroller", "risks: Risker", "risks: Riskgenomgångar", "workenv: Arbetsmiljö", "fire: Brandskydd",
+      "competence: Kompetens", "competence: Introduktion", "suppliers: Leverantörer", "suppliers: Leverantörernas intyg och avtal", "suppliers: Leverantörsbedömningar",
+      "equipment: Utrustning", "equipment: Utrustning, gjort under perioden", "compliance: Handlingsplan", "documents: Dokument", "year: Året", "year: Året, gjort under perioden",
+    ]);
+    for (const f of files) {
+      expect(f.columns.length, f.name).toBeGreaterThan(2);
+      for (const row of f.rows) expect(row.length, f.name).toBe(f.columns.length);
+      // Filen går att skriva och läsa tillbaka som Excel, med rubrikerna överst.
+      const cells = await readFirstSheet(writeSheet(f.name, f.columns, f.rows));
+      expect(cells[0], f.name).toEqual(f.columns.map((c) => c.title));
+      expect(cells.length, f.name).toBe(f.rows.length + 1);
+    }
+    const file = (name: string) => files.find((f) => f.name === name)!;
+    // Demons sex ärenden, med leverantören och maskinen som två av dem gäller.
+    expect(file("Avvikelser").rows).toHaveLength(6);
+    expect(file("Avvikelser").rows.map((r) => r[12]).filter(Boolean).sort()).toEqual(["Bandsåg (V-03)", "Stålgrossisten Norr AB"]);
+    expect(file("Handlingsplan").rows).toHaveLength(8);
+    expect(file("Leverantörer").rows.map((r) => r[0])).toEqual(["Stålgrossisten Norr AB", "Städservice Nord", "Verktygsbolaget", "Ytbehandling i Umeå AB"]);
+    expect(file("Utrustning").rows).toHaveLength(6);
+    expect(file("Kompetens").rows.some((r) => r[0] === "Elin Vik" && r[5] === "Saknas")).toBe(true);
+
+    // Händelser utanför perioden är inte med, men registren är det.
+    const old = await withUnit(unitId, () => exportsFor(demo, { ...ctx, from: addMonths(today, -60), to: addMonths(today, -48) }));
+    const oldFile = (name: string) => old.find((f) => f.name === name)!;
+    expect(oldFile("Avvikelser").rows).toEqual([]);
+    expect(oldFile("Kontroller").rows).toEqual([]);
+    expect(oldFile("Leverantörsbedömningar").rows).toEqual([]);
+    expect(oldFile("Dokument").rows.length).toBe(file("Dokument").rows.length);
+    // En avstängd modul lämnar inga filer.
+    const some = await withUnit(unitId, () => exportsFor({ ...demo, modules: ["reports", "documents"] }, ctx));
+    expect(some.map((f) => f.name)).toEqual(["Avvikelser", "Dokument"]);
   });
 });
 

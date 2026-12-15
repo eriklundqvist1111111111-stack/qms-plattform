@@ -5,10 +5,10 @@ import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { anyRiskQuestion, riskAreas } from "./areas";
 import { messages } from "./messages";
-import { answerLabel, nextReview, type Answer } from "./rules";
+import { answerLabel, levelLabel, levelOf, nextReview, riskScore, type Answer } from "./rules";
 import { demo } from "./setup";
 import { riskState, warnDaysFor } from "./store";
 
@@ -97,6 +97,26 @@ export const hooks: ModuleHooks = {
     const key = "risks.assessment";
     if (!s.review) return [s.started ? ev(key, "review", fmt(m.evStarted, { left: s.left }), "/risks") : ev(key, "missing", m.evNone, "/risks")];
     return [s.review.kind === "late" ? ev(key, "review", m.evOld, "/risks") : ev(key, "ok", m.evOk, "/risks")];
+  },
+
+  /** Revisionsmappen: riskerna som de står nu, och genomgångarna som gjordes under perioden. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const [risks, reviews] = await Promise.all([
+      prisma.risk.findMany({ orderBy: { createdAt: "asc" }, include: { answeredBy: { select: { name: true } } } }),
+      prisma.riskReview.findMany({ where: { doneAt: exportRange(ctx) }, orderBy: { doneAt: "asc" } }),
+    ]);
+    return [
+      {
+        name: m.exFile,
+        columns: exportColumns(m.exCols, [60, 16, 13, 13, 11, 10, 50, 22, 13]),
+        rows: risks.map((r) => {
+          const level = levelOf(r);
+          return [(r.questionKey ? anyRiskQuestion(r.questionKey)?.text[ctx.lang] : null) ?? r.title ?? r.questionKey, answerLabel(r.answer as Answer, m), r.probability, r.consequence, riskScore(r.probability, r.consequence), level ? levelLabel(level, m) : null, r.note || null, r.answeredBy?.name ?? null, exportDay(r.updatedAt)];
+        }),
+      },
+      { name: m.exFileReviews, columns: exportColumns(m.exColsReviews, [13, 22, 9, 9, 9, 60]), rows: reviews.map((r) => [exportDay(r.doneAt), r.doneByName || null, r.high, r.medium, r.low, r.note || null]) },
+    ];
   },
 
   demo,

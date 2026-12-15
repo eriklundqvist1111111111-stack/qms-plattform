@@ -3,6 +3,10 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Kontroller",
+  exFile: "Kontroller",
+  exCols: "Gjord|Kontroll|Av|Plats|Hur|Punkter|Brister|Vad som var fel|Anteckning",
+  exViaQr: "Via QR-kod",
+  exViaApp: "I appen",
   evNone: "Inga kontroller är upplagda.",
   evLate: "Kontroller: {n}. Försenade: {late}.",
   evOk: "Kontroller: {n}. Alla är gjorda i tid.",
@@ -155,6 +159,10 @@ export type CheckMessages = typeof sv;
 
 const en: CheckMessages = {
   title: "Checks",
+  exFile: "Checks",
+  exCols: "Done|Check|By|Place|How|Items|Issues|What was wrong|Note",
+  exViaQr: "By QR code",
+  exViaApp: "In the app",
   evNone: "No checks have been set up.",
   evLate: "Checks: {n}. Late: {late}.",
   evOk: "Checks: {n}. All are done on time.",

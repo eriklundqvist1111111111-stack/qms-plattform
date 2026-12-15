@@ -3,6 +3,14 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Leverantörer",
+  exFile: "Leverantörer",
+  exCols: "Leverantör|Köper|Viktig|Senast bedömd|Omdöme|Nästa bedömning|Kontakt hos oss",
+  exFileCerts: "Leverantörernas intyg och avtal",
+  exColsCerts: "Leverantör|Intyg eller avtal|Gäller till|Läge|Finns",
+  exFileReviews: "Leverantörsbedömningar",
+  exColsReviews: "Dag|Leverantör|Omdöme|Kommentar|Bedömd av",
+  exYes: "Ja",
+  exNo: "Nej",
   evNoCritical: "Inga leverantörer är märkta som viktiga.",
   evNotReviewed: "Viktiga leverantörer som inte är bedömda det senaste året: {n} av {total}.",
   evOk: "Viktiga leverantörer: {total}. Alla är bedömda det senaste året.",
@@ -152,6 +160,14 @@ export type SuppliersMessages = typeof sv;
 
 const en: SuppliersMessages = {
   title: "Suppliers",
+  exFile: "Suppliers",
+  exCols: "Supplier|Buys|Important|Last assessed|Assessment|Next assessment|Our contact",
+  exFileCerts: "Suppliers' certificates and agreements",
+  exColsCerts: "Supplier|Certificate or agreement|Valid until|Status|Location",
+  exFileReviews: "Supplier assessments",
+  exColsReviews: "Day|Supplier|Assessment|Comment|Assessed by",
+  exYes: "Yes",
+  exNo: "No",
   evNoCritical: "No suppliers are marked as important.",
   evNotReviewed: "Important suppliers not assessed in the past year: {n} of {total}.",
   evOk: "Important suppliers: {total}. All have been assessed in the past year.",

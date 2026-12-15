@@ -3,6 +3,9 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Året",
+  exFile: "Året",
+  exFileDone: "Året, gjort under perioden",
+  exColsDone: "Gjord|Aktivitet|Av|Anteckning",
   evNone: "Inget är inlagt i Året.",
   evLate: "Aktiviteter: {n}. Försenade: {late}.",
   evOk: "Aktiviteter: {n}. Alla är gjorda i tid.",
@@ -96,6 +99,9 @@ export type YearMessages = typeof sv;
 
 const en: YearMessages = {
   title: "Annual plan",
+  exFile: "Annual plan",
+  exFileDone: "Annual plan, done in the period",
+  exColsDone: "Done|Activity|By|Note",
   evNone: "Nothing has been added to the annual plan.",
   evLate: "Activities: {n}. Late: {late}.",
   evOk: "Activities: {n}. All are done on time.",

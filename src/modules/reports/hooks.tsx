@@ -7,7 +7,7 @@ import { fmt, type Lang } from "@/core/i18n";
 import { prisma } from "@/core/db";
 import { isModuleOn } from "@/core/modules";
 import { withUnit } from "@/core/scope";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { MODULES } from "../registry";
 import { messages } from "./messages";
 import { createReport } from "./report-write";
@@ -172,6 +172,21 @@ export const hooks: ModuleHooks = {
       : cYear + cOpen === 0 ? ev("reports.complaints", "review", m.evComplaintsNone, "/reports")
       : ev("reports.complaints", "ok", fmt(m.evComplaintsOk, { year: cYear, open: cOpen }), "/reports");
     return [handling, complaints];
+  },
+
+  /** Revisionsmappen: ärendena som kom in eller stängdes under perioden. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const range = exportRange(ctx);
+    const rows = await prisma.report.findMany({ where: { OR: [{ createdAt: range }, { closedAt: range }] }, orderBy: { number: "asc" }, include: { responsible: { select: { name: true } } } });
+    return [{
+      name: m.exFile,
+      columns: exportColumns(m.exCols, [8, 13, 18, 22, 18, 60, 16, 22, 40, 40, 40, 13, 28, 12, 18]),
+      rows: rows.map((r) => [
+        r.number, exportDay(r.createdAt), kindLabel(r.kind, m), r.customer || null, r.placeName || null, r.text, statusLabel(r.status as Status, m), r.responsible?.name ?? null,
+        r.cause || null, r.fix || null, r.verifyNote || null, exportDay(r.closedAt), r.subjectName || null, r.serious === null ? null : r.serious ? m.yes : m.no, r.avReportedAt,
+      ]),
+    }];
   },
 
   demo,

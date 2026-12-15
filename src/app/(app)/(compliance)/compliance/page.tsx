@@ -30,6 +30,7 @@ export default async function CompliancePage() {
       <Hero eyebrow={m.eyebrow} title={m.title} summary={lists.length ? fmt(m.summary, all) : m.noLists}>
         {/* Läslänken hör till grunden (Inställningar): en revisor kan få läsa utan eget konto. */}
         {isAdmin(user.role) && <Link href="/settings/links" className="btn-on-fade">{m.readLink}</Link>}
+        {isAdmin(user.role) && <Link href="/compliance/folder" className="btn-light">{m.folder}</Link>}
       </Hero>
       <p className="text-muted">{m.lead}</p>
       <section aria-labelledby="compliance-lists-title" className="flex flex-col gap-4">

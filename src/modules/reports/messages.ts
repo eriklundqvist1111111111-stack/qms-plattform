@@ -3,6 +3,8 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Avvikelser",
+  exFile: "Avvikelser",
+  exCols: "Nr|Kom in|Sort|Kund|Plats|Vad har hänt|Läge|Ansvarig|Orsak|Åtgärd|Kontroll|Stängt|Gäller|Allvarligt|Anmält till Arbetsmiljöverket",
   evNone: "Inga ärenden är rapporterade än.",
   evSerious: "Allvarliga händelser som inte är anmälda till Arbetsmiljöverket: {n}.",
   evNew: "Ärenden det senaste året: {year}. Nya som ingen har tagit hand om: {n}.",
@@ -213,6 +215,8 @@ export type ReportMessages = typeof sv;
 
 const en: ReportMessages = {
   title: "Deviations",
+  exFile: "Deviations",
+  exCols: "No.|Came in|Kind|Customer|Place|What happened|Status|Responsible|Cause|Action taken|Check|Closed|Concerns|Serious|Reported to the authority",
   evNone: "No cases have been reported yet.",
   evSerious: "Serious events not reported to the Work Environment Authority: {n}.",
   evNew: "Cases in the past year: {year}. New ones that no one has taken on: {n}.",

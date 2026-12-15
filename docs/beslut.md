@@ -2,6 +2,26 @@
 
 Nyaste överst.
 
+## December 2026 – revisionsmappen
+
+- **Varje modul lämnar sina egna filer** (kroken `exports`), och modulen Revision packar dem. Revision
+  känner inte till de andra modulernas tabeller, och en ny modul kommer med av sig själv. En avstängd
+  modul lämnar inget.
+- **En Excel-fil för varje del, inte en PDF.** En revisor vill kunna sortera och söka, och Excel finns
+  redan i grunden. Kravlistorna blir sidor (HTML) som går att öppna och skriva ut utan appen.
+- **Registren visar läget i dag, händelserna gäller perioden.** Ett register har inget datum att välja
+  på. Appen sparar inte hur ett register såg ut en viss dag: det som har ändrats står i ändringsloggen,
+  som är med för perioden.
+- **Bara den ansvariga laddar ner mappen.** Den innehåller namn på personal och hela ändringsloggen. En
+  revisor med läslänk läser i appen, och får mappen av den ansvariga.
+- **Inget sparas på servern.** Mappen görs när den hämtas, så det finns ingen kopia att hålla reda på
+  eller rensa.
+- **Kundens egna filer är inte med.** De ligger hos kunden (beslutet om filerna), och registret säger var.
+- **Högst fem år åt gången, och högst 5 000 rader ur ändringsloggen.** Det håller mappen liten nog att
+  göra på en gång. Blir loggen avkortad står det i textfilen.
+- **Att mappen laddas ner står inte i ändringsloggen.** Loggen visar ändringar, och att läsa ändrar
+  inget. Läslänken loggas för att den släpper in någon utifrån.
+
 ## December 2026 – läslänken till revisorn
 
 - **Revisionsmappen blir en egen del (9d).** Läslänken och mappen är två olika saker, och varje del ska

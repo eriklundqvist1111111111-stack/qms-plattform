@@ -7,7 +7,7 @@ import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { messages } from "./messages";
 import { intervalLabel, readResults, resultText } from "./rules";
 import { demo } from "./setup";
@@ -166,6 +166,21 @@ export const hooks: ModuleHooks = {
     const c = counts(await checklistRows(warnDays, m));
     if (c.all === 0) return [ev("checks.done", "missing", m.evNone, "/checks")];
     return [c.late ? ev("checks.done", "review", fmt(m.evLate, { n: c.all, late: c.late }), "/checks") : ev("checks.done", "ok", fmt(m.evOk, { n: c.all }), "/checks")];
+  },
+
+  /** Revisionsmappen: kontrollerna som gjordes under perioden, med vad som var fel. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const runs = await prisma.checkRun.findMany({ where: { doneAt: exportRange(ctx) }, orderBy: { doneAt: "asc" } });
+    return [{
+      name: m.exFile,
+      columns: exportColumns(m.exCols, [13, 34, 22, 18, 14, 10, 10, 60, 40]),
+      rows: runs.map((r) => {
+        const results = readResults(r.results);
+        const issues = results.filter((x) => x.result === "issue");
+        return [exportDay(r.doneAt), r.checklistName, r.doneByName || null, r.placeName || null, r.source === "qr" ? m.exViaQr : m.exViaApp, results.length, issues.length, issues.map((x) => (x.note ? `${x.text}: ${x.note}` : x.text)).join("; ") || null, r.note || null];
+      }),
+    }];
   },
 
   demo,

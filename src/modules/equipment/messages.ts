@@ -3,6 +3,12 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Utrustning",
+  exFile: "Utrustning",
+  exCols: "Utrustning|Plats|Görs regelbundet|Månader emellan|Spärrar|Senast gjord|Resultat|Nästa gång|Läge",
+  exFileRecords: "Utrustning, gjort under perioden",
+  exColsRecords: "Dag|Utrustning|Vad|Resultat|Anteckning|Protokoll|Registrerad av",
+  exYes: "Ja",
+  exNo: "Nej",
   evNone: "Inget som ska göras regelbundet med utrustningen är inlagt.",
   evBlocked: "Spärrade utrustningar: {n}.",
   evLate: "Datum för kalibrering, service eller besiktning som har passerat: {n}.",
@@ -166,6 +172,12 @@ export type EquipmentMessages = typeof sv;
 
 const en: EquipmentMessages = {
   title: "Equipment",
+  exFile: "Equipment",
+  exCols: "Equipment|Place|Done regularly|Months between|Blocks|Last done|Result|Next time|Status",
+  exFileRecords: "Equipment, done in the period",
+  exColsRecords: "Day|Equipment|What|Result|Note|Record|Registered by",
+  exYes: "Yes",
+  exNo: "No",
   evNone: "Nothing that is to be done regularly with the equipment has been added.",
   evBlocked: "Blocked pieces of equipment: {n}.",
   evLate: "Dates for calibration, service or inspection that have passed: {n}.",

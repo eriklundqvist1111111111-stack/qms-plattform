@@ -6,7 +6,7 @@ appen och läget för det. Idén kommer från förskoleappens Tillsynsklar, och 
 underlag från AeroClean.
 
 Steget byggs i delar. Klart: kravlistorna med listan för arbetsmiljöarbetet (9a), ISO 9001 som lista med
-val av listor (9b), och läslänken till revisorn (9c). Kvar: revisionsmappen (9d) och ledningens
+val av listor (9b), läslänken till revisorn (9c) och revisionsmappen (9d). Kvar: ledningens
 genomgång (9e).
 
 **Läslänken** hör till grunden och står i docs/grunden.md: en tidsbegränsad inloggning som läsare, till
@@ -166,7 +166,7 @@ läsa igenom listan** innan den används inför en certifiering.
 | 8.2.1 | Ett bestämt sätt att ta emot och svara på kundens synpunkter och reklamationer. | Avvikelser (kundreklamationer) |
 | 8.4 | Leverantörer väljs, bedöms och följs upp. | Leverantörer |
 | 8.7 | Det som inte uppfyller kraven tas om hand. | Avvikelser |
-| 9.1, 9.1.2, 9.2, 9.3 | Mätning och analys, kundnöjdhet, internrevision och ledningens genomgång. | Inget (ledningens genomgång får underlag i 9d) |
+| 9.1, 9.1.2, 9.2, 9.3 | Mätning och analys, kundnöjdhet, internrevision och ledningens genomgång. | Inget (ledningens genomgång får underlag i 9e) |
 | 10.1 | Förbättringar genomförs. | Handlingsplanen |
 | 10.2 | Fel rättas, orsaken utreds och åtgärden kontrolleras. | Avvikelser, Handlingsplanen |
 
@@ -177,6 +177,50 @@ dokument i registret är inte underlag för att just kvalitetspolicyn finns (5.2
 
 Krav som inte går att tillämpa (ofta 8.3, konstruktion och utveckling) bedöms som *Gäller inte*, med en
 mening om varför. Det motsvarar standardens krav på att motivera det som inte tillämpas (4.3).
+
+## Revisionsmappen
+
+**Allt för en period som en mapp att ladda ner** (`/compliance/folder`), till en revisor eller för att
+spara undan. Den ansvariga väljer första och sista dagen (det senaste året om inget annat väljs, högst
+fem år, och inte i framtiden) och får en zip-fil. Bara den ansvariga kan ladda ner mappen: den innehåller
+namn på personal och hela ändringsloggen.
+
+I mappen finns:
+
+| Fil | Innehåll |
+|---|---|
+| `Kravlistor/<lista>.html` | Varje vald kravlista som en egen sida: krav för krav med läge, underlag och egna bedömningar. Den går att öppna och skriva ut utan appen. |
+| En Excel-fil för varje del | Det modulerna lämnar, se tabellen nedan. Bara påslagna moduler kommer med. |
+| `Handlingsplan.xlsx` | Åtgärderna som är öppna, och de som lades in eller blev klara under perioden, med var de kom från. |
+| `Ändringslogg.xlsx` | Vem som ändrade vad och när under perioden, äldst först. Högst 5 000 rader: finns det fler står det i textfilen, och hela loggen finns i appen. |
+| `Läs mig.txt` | Företaget, perioden, vem som skapade mappen och när, och vilka filer som finns med antal rader. |
+
+**Registren visar läget i dag, händelserna gäller perioden.** Ett register (dokument, leverantörer,
+utrustning) har inget datum att välja på: det är listan som den är när mappen skapas. Det som har hänt
+(ett ärende, en kontroll, en bedömning) kommer med om det hände under perioden.
+
+| Modul | Filer | Vad som kommer med |
+|---|---|---|
+| Avvikelser | Avvikelser | Ärenden som kom in eller stängdes under perioden, med orsak, åtgärd, kontroll och vad de gäller |
+| Kontroller | Kontroller | Kontroller och ronder som gjordes under perioden, med antal brister |
+| Risker | Risker, Riskgenomgångar | Riskbedömningen som den är i dag, och genomgångarna under perioden |
+| Arbetsmiljö | Arbetsmiljö | Policyn, skyddsombudet, uppgiftsfördelningarna och de årliga uppföljningarna |
+| Brandskydd | Brandskydd | Ansvaret, utrustningen, återsamlingsplatsen, reglerna och utbildningen som de är i dag, och övningarna under perioden |
+| Kompetens | Kompetens, Introduktion | Vem som har vilken kurs eller vilket intyg och läget, och introduktionen per person |
+| Leverantörer | Leverantörer, Leverantörernas intyg och avtal, Leverantörsbedömningar | Registret i dag, och bedömningarna under perioden |
+| Utrustning | Utrustning, Utrustning, gjort under perioden | Registret i dag med läge, och det som gjordes under perioden |
+| Dokument | Dokument | Registret i dag, med var filen finns |
+| Året | Året, Året, gjort under perioden | Aktiviteterna i dag, och det som gjordes under perioden |
+
+**Filerna stannar hos kunden.** Dokumenten och protokollen som företaget har hos sig själv finns inte i
+mappen: registret säger var de finns. Barns namn eller annat som inte får finnas i appen finns därför
+inte heller i mappen.
+
+Så är den byggd: varje modul lämnar sina filer genom kroken `exports` (docs/moduler.md), som rubriker
+och rader. Modulen Revision frågar de påslagna modulerna (`exportsFor`), lägger till kravlistorna
+(`src/modules/compliance/folder.ts`), handlingsplanen och ändringsloggen (`auditBetween` i
+`src/core/audit-store.ts`), och packar allt till en zip-fil (`src/core/zip.ts`). Inget sparas på servern:
+mappen görs när den hämtas. En ny modul kommer med i mappen genom att lämna `exports`.
 
 ## Innehållet
 
@@ -198,3 +242,9 @@ en att se över, en brist (internrevisionen) och en som inte gäller (konstrukti
 bedömningen, ändringsloggens meningar), `src/core/__tests__/compliance.db.test.ts` (underlaget från
 modulerna mot databasen, avstängda moduler, egna bedömningar, åtgärden och spärren) och
 `e2e/compliance.spec.ts` (hela vägen i ett eget företag, utskriften, modulerna av och på, demon och rollerna).
+
+Revisionsmappen: `src/modules/compliance/__tests__/folder.test.ts` (perioden, kravlistan som sida utan
+kod i texten, textfilen), `src/core/__tests__/zip.test.ts` (filnamn och zip), `compliance.db.test.ts`
+(varje modul lämnar sina filer, lika många celler som rubriker, perioden, avstängda moduler) och
+`e2e/folder.spec.ts` (mappen laddas ner och packas upp, fel period, en del som slås på, modulen avstängd,
+och att bara den ansvariga kommer åt den).

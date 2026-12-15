@@ -3,6 +3,10 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Risker",
+  exFile: "Risker",
+  exCols: "Fråga eller risk|Svar|Sannolikhet|Konsekvens|Riskvärde|Nivå|Anteckning|Besvarad av|Ändrad",
+  exFileReviews: "Riskgenomgångar",
+  exColsReviews: "Gjord|Av|Höga|Medel|Låga|Anteckning",
   evNone: "Ingen riskbedömning är gjord.",
   evStarted: "Riskbedömningen är påbörjad. {left} frågor är kvar.",
   evOld: "Riskbedömningen är mer än ett år gammal.",
@@ -139,6 +143,10 @@ export type RiskMessages = typeof sv;
 
 const en: RiskMessages = {
   title: "Risks",
+  exFile: "Risks",
+  exCols: "Question or risk|Answer|Probability|Consequence|Risk value|Level|Note|Answered by|Changed",
+  exFileReviews: "Risk reviews",
+  exColsReviews: "Done|By|High|Medium|Low|Note",
   evNone: "No risk assessment has been made.",
   evStarted: "The risk assessment has been started. {left} questions remain.",
   evOld: "The risk assessment is more than a year old.",

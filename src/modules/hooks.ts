@@ -7,7 +7,10 @@ import type { ReactNode } from "react";
 import type { Db } from "@/core/audit";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import type { SessionUser } from "@/core/auth";
+import { fromIso, toIso } from "@/core/dates";
 import type { DemoIds } from "@/core/demo";
+import type { Cell, SheetColumn } from "@/core/excel";
+import { dayKey, dayStart } from "@/core/format";
 import type { ImageType } from "@/core/images";
 import type { DueItem } from "@/core/reminders";
 import type { Lang } from "@/core/i18n";
@@ -42,6 +45,31 @@ export type EvidenceContext = { lang: Lang; warnDays: number; pack: string };
 /** Ett underlag, kort skrivet: `ev("workenv.policy", "ok", "Policyn är fastställd.", "/workenv")`. */
 export function ev(key: string, status: EvidenceStatus, text: string, href: string): Evidence {
   return { key, status, text, href };
+}
+
+/**
+ * En fil i revisionsmappen (docs/revision.md): ett blad med rubriker och rader. `from` och `to` är periodens
+ * första och sista dag (ÅÅÅÅ-MM-DD).
+ */
+export type ExportFile = { name: string; columns: SheetColumn[]; rows: Cell[][] };
+export type ExportContext = { lang: Lang; from: string; to: string; warnDays: number; pack: string };
+
+/** Rubrikerna i en fil, skrivna som en text med | emellan, med kolumnernas bredd. */
+export function exportColumns(titles: string, widths: number[] = []): SheetColumn[] {
+  return titles.split("|").map((title, i) => ({ title, width: widths[i] ?? 20 }));
+}
+
+/**
+ * Perioden som ett villkor på en tidpunkt i databasen: från första dagen till och med den sista, i svensk
+ * tid. Fungerar också för dagar som är sparade utan klockslag.
+ */
+export function exportRange(ctx: { from: string; to: string }): { gte: Date; lt: Date } {
+  return { gte: dayStart(ctx.from), lt: dayStart(toIso(new Date(fromIso(ctx.to).getTime() + 86_400_000))) };
+}
+
+/** En tidpunkt som dag i en cell (svensk tid), eller tomt. */
+export function exportDay(d: Date | null | undefined): Date | null {
+  return d ? fromIso(dayKey(d)) : null;
 }
 
 export type ModuleHooks = {
@@ -89,6 +117,11 @@ export type ModuleHooks = {
    * enheten. Modulen svarar alltid för allt sitt underlag: saknas något är det en brist.
    */
   evidence?: (ctx: EvidenceContext) => Promise<Evidence[]>;
+  /**
+   * Modulens uppgifter för en period, till revisionsmappen (docs/revision.md): en eller ett par filer med
+   * det en revisor frågar efter. Körs inom enheten.
+   */
+  exports?: (ctx: ExportContext) => Promise<ExportFile[]>;
   /** Modulens exempel i demoföretaget. */
   demo?: (db: Db, ids: DemoIds) => Promise<void>;
 };

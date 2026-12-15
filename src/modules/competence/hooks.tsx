@@ -1,15 +1,18 @@
 /** Det kompetensregistret hakar in i grunden: översikten, menyn, Året, påminnelserna, guiden, ändringsloggen och demon. */
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import { fromIso } from "@/core/dates";
+import { expiryChip } from "@/core/expiry";
 import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
-import { fmt, type Lang } from "@/core/i18n";
+import { fmt, MESSAGES, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { warnDaysFor } from "@/core/unit-store";
 import { PACKS } from "@/packs/registry";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
+import { competenceContent } from "./content-for";
 import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
+import { introState } from "./rules";
 import { demo } from "./setup";
 import { expiring, loadCompetence } from "./store";
 
@@ -126,6 +129,26 @@ export const hooks: ModuleHooks = {
     return [
       t.expired ? ev("competence.records", "missing", fmt(m.evExpired, { n: t.expired }), "/competence") : t.soon + t.missing ? ev("competence.records", "review", fmt(m.evSoon, { soon: t.soon, missing: t.missing }), "/competence") : ev("competence.records", "ok", fmt(m.evOk, { people: staff.length }), "/competence"),
       intro === 0 ? ev("competence.intro", "missing", m.evIntroNone, "/competence") : intro < staff.length ? ev("competence.intro", "review", fmt(m.evIntroSome, { n: intro, total: staff.length }), "/competence") : ev("competence.intro", "ok", fmt(m.evIntroAll, { total: staff.length }), "/competence"),
+    ];
+  },
+
+  /** Revisionsmappen: vem som har vad och hur länge det gäller, och introduktionerna. Läget som det är nu. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const words = MESSAGES[ctx.lang].expiry;
+    const points = competenceContent(ctx.pack).intro;
+    const staff = (await loadCompetence(ctx.warnDays)).people.filter((p) => p.active);
+    return [
+      {
+        name: m.exFile,
+        columns: exportColumns(m.exCols, [26, 22, 34, 13, 13, 16, 44]),
+        rows: staff.flatMap((p) => p.cells.map((c) => [p.name, p.title || null, c.skillName, c.record ? fromIso(c.record.takenAt) : null, c.record?.expiresAt ? fromIso(c.record.expiresAt) : null, c.status === "missing" ? words.chipMissing : expiryChip(c.status, words), c.record?.note || null])),
+      },
+      {
+        name: m.exFileIntro,
+        columns: exportColumns(m.exColsIntro, [26, 22, 16, 16, 13]),
+        rows: staff.map((p) => [p.name, p.title || null, introState(points, p.introDone).done, points.length, exportDay(p.introDoneAt)]),
+      },
     ];
   },
 

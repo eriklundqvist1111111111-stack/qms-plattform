@@ -244,7 +244,7 @@ Delvis nytt. Alla tre byggs på samma kloss: ett register där varje sak har ett
 ### Steg 9 – Revision och tillsyn
 
 Hämtas från förskoleappen (Tillsynsklar). Idén att varje krav visar sitt underlag kommer från AeroClean.
-Steget byggs i fyra delar, en PR i taget.
+Steget byggs i fem delar, en PR i taget.
 
 **9a – Kravlistor (klart december 2026).** Hur det fungerar: docs/revision.md.
 
@@ -269,7 +269,14 @@ Steget byggs i fyra delar, en PR i taget.
 - **Varje gång den öppnas står det i ändringsloggen.**
 - Länken hör till grunden (Inställningar), så den finns även utan modulen Revision.
 
-**Kvar:** revisionsmappen (9d) och ledningens genomgång (9e). Hela steget:
+**9d – Revisionsmappen (klart december 2026).** Hur det fungerar: docs/revision.md.
+
+- **Allt för en period som en mapp att ladda ner:** kravlistorna, en Excel-fil för varje del av appen
+  som är på, handlingsplanen och ändringsloggen.
+- **Registren visar läget i dag, händelserna gäller perioden.**
+- Bara den ansvariga kan ladda ner mappen. Filerna som företaget har hos sig själv finns inte i den.
+
+**Kvar:** ledningens genomgång (9e). Hela steget:
 
 - **Kravlistor** som ligger ovanpå modulerna: ISO 9001, arbetsmiljöföreskrifterna och det kommunen
   frågar efter. Varje krav visar underlaget från modulerna: i ordning, se över eller brist.

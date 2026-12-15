@@ -2,14 +2,14 @@
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
-import { fromIso, toIso } from "@/core/dates";
+import { fromIso, toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { messages } from "./messages";
-import { intervalLabel } from "./rules";
+import { activityStatus, intervalLabel } from "./rules";
 import { demo } from "./setup";
 import { activityRows, counts, warnDaysFor } from "./store";
 
@@ -137,6 +137,24 @@ export const hooks: ModuleHooks = {
     const c = counts(await activityRows(warnDays, m));
     if (c.all === 0) return [ev("year.activities", "missing", m.evNone, "/year")];
     return [c.late ? ev("year.activities", "review", fmt(m.evLate, { n: c.all, late: c.late }), "/year") : ev("year.activities", "ok", fmt(m.evOk, { n: c.all }), "/year")];
+  },
+
+  /** Revisionsmappen: aktiviteterna med nästa datum, och det som gjordes under perioden. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const today = todayIso();
+    const [list, done] = await Promise.all([
+      prisma.activity.findMany({ select: { name: true, intervalMonths: true, nextAt: true, note: true, owner: { select: { name: true } }, completions: { select: { doneAt: true }, orderBy: { doneAt: "desc" }, take: 1 } }, orderBy: [{ nextAt: "asc" }, { name: "asc" }] }),
+      prisma.activityCompletion.findMany({ where: { doneAt: exportRange(ctx) }, orderBy: { doneAt: "asc" }, select: { doneAt: true, note: true, activity: { select: { name: true } }, user: { select: { name: true } } } }),
+    ]);
+    return [
+      {
+        name: m.exFile,
+        columns: [{ title: m.colActivity, width: 40 }, { title: m.intervalMonthsHeader, width: 20 }, { title: m.nextAt, width: 14 }, { title: m.owner, width: 22 }, { title: m.note, width: 44 }, { title: m.lastDoneHeader, width: 16 }, { title: m.colStatus, width: 16 }],
+        rows: list.map((a) => [a.name, a.intervalMonths, a.nextAt, a.owner?.name ?? null, a.note, a.completions[0]?.doneAt ?? null, activityStatus(toIso(a.nextAt), today, ctx.warnDays, m).label]),
+      },
+      { name: m.exFileDone, columns: exportColumns(m.exColsDone, [13, 40, 22, 60]), rows: done.map((c) => [c.doneAt, c.activity.name, c.user?.name ?? null, c.note || null]) },
+    ];
   },
 
   demo,

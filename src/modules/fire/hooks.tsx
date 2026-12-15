@@ -7,7 +7,8 @@ import { fmt, type Lang } from "@/core/i18n";
 import type { TodoItem } from "@/core/overview";
 import { withUnit } from "@/core/scope";
 import { PACKS } from "@/packs/registry";
-import { ev, type ModuleHooks } from "../hooks";
+import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
+import { fireContent } from "./content-for";
 import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
 import { duration, filled, trainingDue } from "./rules";
@@ -121,6 +122,31 @@ export const hooks: ModuleHooks = {
       done.rules ? ev("fire.rules", "ok", m.evRulesOk, "/fire") : ev("fire.rules", "missing", m.evRulesNone, "/fire"),
       recent(info?.trainingAt) || recent(drill?.heldAt) ? ev("fire.practice", "ok", m.evPracticeOk, "/fire/drills") : ev("fire.practice", "missing", m.evPracticeNone, "/fire/drills"),
     ];
+  },
+
+  /** Revisionsmappen: så har vi det, och övningarna som hölls under perioden. */
+  async exports(ctx) {
+    const m = messages[ctx.lang];
+    const [info, drills] = await Promise.all([prisma.fireInfo.findFirst(), prisma.fireDrill.findMany({ where: { heldAt: exportRange(ctx) }, orderBy: { heldAt: "asc" } })]);
+    const done = filled(info);
+    const total = fireContent(ctx.pack).drill.length;
+    const owner = info?.owner === "own" ? m.ownerLineOwn : info?.owner === "landlord" ? m.ownerLineLandlord : m.ownerLineShared;
+    const part = (title: string, text: string) => [title, exportDay(info?.updatedAt), null, text];
+    return [{
+      name: m.exFile,
+      columns: exportColumns(m.exCols, [34, 13, 26, 90]),
+      rows: [
+        ...(info && done.responsibility ? [part(m.secResponsibility, [owner, info.ownerNote, info.landlord, info.leadName].filter(Boolean).join(" "))] : []),
+        ...(info && done.equipment ? [part(m.secEquipment, info.equipment)] : []),
+        ...(info && done.assembly ? [part(m.secAssembly, info.assembly)] : []),
+        ...(info && done.rules ? [part(m.secRules, info.rules)] : []),
+        ...(info?.trainingAt ? [[m.exTraining, info.trainingAt, null, info.trainingNote || null]] : []),
+        ...drills.map((d) => [
+          m.exDrill, d.heldAt, d.doneByName || null,
+          [fmt(m.exDrillDetail, { people: d.people, ok: d.checks.length, total }), d.seconds === null ? "" : `${duration(d.seconds, m)}.`, d.scenario, d.wentWell, d.improve].filter(Boolean).join(" "),
+        ]),
+      ],
+    }];
   },
 
   demo,

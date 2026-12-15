@@ -14,7 +14,7 @@ import { hooks as compliance } from "./compliance/hooks";
 import { hooks as documents } from "./documents/hooks";
 import { hooks as equipment } from "./equipment/hooks";
 import { hooks as fire } from "./fire/hooks";
-import type { Evidence, EvidenceContext, Linked, ModuleHooks, Subjects } from "./hooks";
+import type { Evidence, EvidenceContext, ExportContext, ExportFile, Linked, ModuleHooks, Subjects } from "./hooks";
 import { MODULES } from "./registry";
 import { hooks as reports } from "./reports/hooks";
 import { hooks as risks } from "./risks/hooks";
@@ -81,6 +81,12 @@ export async function linkedTo(company: { isDemo: boolean; modules: string[] }, 
 export async function evidenceFor(company: { isDemo: boolean; modules: string[] }, ctx: EvidenceContext): Promise<Map<string, Evidence & { module: string }>> {
   const lists = await Promise.all(enabledModules(MODULES, company).map(async (m) => ((await HOOKS[m.key]?.evidence?.(ctx)) ?? []).map((e) => ({ ...e, module: m.key }))));
   return new Map(lists.flat().map((e) => [e.key, e]));
+}
+
+/** Filerna till revisionsmappen från de påslagna modulerna, i menyns ordning. Körs inom enheten (`withUnit`). */
+export async function exportsFor(company: { isDemo: boolean; modules: string[] }, ctx: ExportContext): Promise<(ExportFile & { module: string })[]> {
+  const lists = await Promise.all(enabledModules(MODULES, company).map(async (m) => ((await HOOKS[m.key]?.exports?.(ctx)) ?? []).map((f) => ({ ...f, module: m.key }))));
+  return lists.flat();
 }
 
 /** Ändringsloggens mening för en moduls tabell. Gäller även avstängda moduler: det som har hänt står kvar. */

@@ -3,6 +3,10 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Kompetens",
+  exFile: "Kompetens",
+  exCols: "Person|Roll|Kompetens|Från|Gäller till|Läge|Anteckning",
+  exFileIntro: "Introduktion",
+  exColsIntro: "Person|Roll|Punkter gjorda|Punkter totalt|Klar",
   evNoStaff: "Ingen personal är inlagd.",
   evExpired: "Kurser eller intyg som har gått ut: {n}.",
   evSoon: "Kurser eller intyg som går ut snart: {soon}. Saknas: {missing}.",
@@ -148,6 +152,10 @@ export type CompetenceMessages = typeof sv;
 
 const en: CompetenceMessages = {
   title: "Competence",
+  exFile: "Competence",
+  exCols: "Person|Role|Competence|From|Valid until|Status|Note",
+  exFileIntro: "Introduction",
+  exColsIntro: "Person|Role|Items done|Items in total|Completed",
   evNoStaff: "No staff have been added.",
   evExpired: "Courses or certificates that have expired: {n}.",
   evSoon: "Courses or certificates that expire soon: {soon}. Missing: {missing}.",
