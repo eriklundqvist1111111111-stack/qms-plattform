@@ -78,6 +78,23 @@ Från ärendet läggs åtgärder i den vanliga handlingsplanen, med ansvarig och
 *Avvikelser och rapporter* som källa och *Från ärende 12*, och på ärendet syns om de är klara. Tas
 ärendet bort följer dess åtgärder med.
 
+## Arbetsmiljöverket
+
+Visas på en avvikelse (inte en kundreklamation), och bara när modulen **Arbetsmiljö** är på.
+
+- **Var det en allvarlig olycka eller ett allvarligt tillbud?** Ja eller Nej. Tills frågan är besvarad
+  står den kvar på ärendet.
+- **Ja:** ärendet ska anmälas till Arbetsmiljöverket utan dröjsmål, helst samma dag. Sidan länkar till
+  anmalarbetsskada.se, och ärendet står överst på översikten, märkt *Brådskar*, tills det är anmält.
+- **Anmäld:** dagen (inte i framtiden) och Arbetsmiljöverkets ärendenummer sparas på ärendet.
+- **Nej:** det står att ärendet inte behöver anmälas.
+- Bedömningen går att göra om. Då tas anmälan bort.
+- Allt står i ändringsloggen.
+
+Det är arbetsgivaren som bedömer om händelsen är allvarlig. Är man osäker är det bättre att anmäla
+(av.se, *Anmäl svåra personskador, dödsfall och allvarliga tillbud*, kontrollerat december 2026).
+Appen gör inte anmälan, den håller bara reda på att den är gjord.
+
 ## På översikten och i menyn
 
 - **Gör det här först:** nya ärenden att ta hand om. De räknas inte som brådskande, så något försenat

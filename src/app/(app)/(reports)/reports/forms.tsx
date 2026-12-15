@@ -7,7 +7,7 @@ import { fmt } from "@/core/i18n";
 import type { ReportMessages } from "@/modules/reports/messages";
 import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
 import { FIX_LINK_DAYS } from "@/modules/reports/rules";
-import { addReportAction, closeReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, reopenReport, saveSettings, takeReport, type FormState } from "./actions";
+import { addReportAction, assessSerious, closeReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, takeReport, type FormState } from "./actions";
 
 type Option = { id: string; name: string };
 const START: FormState = { error: null };
@@ -228,6 +228,39 @@ export function SettingsForm({ m, verifyByOther }: { m: ReportMessages; verifyBy
       <Message state={state} />
       {state.done && !pending && <p role="status" className="font-semibold text-ok">{m.saved}</p>}
       <button type="submit" disabled={pending} className="btn-secondary self-start">{m.saveSettings}</button>
+    </form>
+  );
+}
+
+/** Arbetsmiljöverket: bedömningen. Två knappar när den inte är gjord, annars en länk för att göra om den. */
+export function SeriousButtons({ m, id, assessed }: { m: ReportMessages; id: string; assessed: boolean }) {
+  const [pending, start] = useTransition();
+  if (assessed) return <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => assessSerious(id, null))} className="btn-text self-start text-sm">{m.avChange}</button>;
+  return (
+    <div className="flex flex-wrap gap-2" aria-busy={pending}>
+      <button type="button" disabled={pending} onClick={() => start(() => assessSerious(id, true))} className="btn-secondary">{m.avYes}</button>
+      <button type="button" disabled={pending} onClick={() => start(() => assessSerious(id, false))} className="btn-secondary">{m.avNo}</button>
+    </div>
+  );
+}
+
+/** Arbetsmiljöverket: dagen då det anmäldes, och deras ärendenummer. */
+export function AvReportForm({ m, id, today }: { m: ReportMessages; id: string; today: string }) {
+  const [state, action, pending] = useActionState(markAvReported.bind(null, id), START);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="av-date" className="label">{m.avReportedAt}</label>
+          <input id="av-date" name="reportedAt" type="date" defaultValue={today} max={today} required className="field" />
+        </div>
+        <div>
+          <label htmlFor="av-ref" className="label">{m.avReference}</label>
+          <input id="av-ref" name="reference" maxLength={60} className="field" />
+        </div>
+      </div>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      <button type="submit" disabled={pending} className="btn-primary self-start">{m.avMark}</button>
     </form>
   );
 }

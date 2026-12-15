@@ -4,6 +4,7 @@ import { CORE_FACTS } from "@/core/guide-store";
 import { findPack, packProblems } from "@/core/packs";
 import { contentProblems as checks } from "@/modules/checks/content";
 import { contentProblems as documents } from "@/modules/documents/content";
+import { contentProblems as fire } from "@/modules/fire/content";
 import { HOOKS } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { contentProblems as risks } from "@/modules/risks/content";
@@ -19,7 +20,7 @@ describe("branschpaketen", () => {
   it("modulernas delar av paketen går att använda", () => {
     for (const p of PACKS) {
       const c = p.content;
-      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : [])], p.key).toEqual([]);
+      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : [])], p.key).toEqual([]);
     }
   });
 
@@ -74,6 +75,17 @@ describe("branschpaketen", () => {
     const fact = (key: string) => questions.find((q) => q.key === key)?.auto?.fact;
     expect([fact("arbetsmiljo.policy"), fact("ansvar.uppgiftsfordelning"), fact("ansvar.skyddsombud"), fact("arbetsmiljo.uppfoljning")]).toEqual(["workenv.policy", "workenv.tasks", "workenv.rep", "workenv.review"]);
     expect(questions.find((q) => q.key === "arbetsmiljo.uppfoljning")?.link?.href).toBe("/workenv/review");
+  });
+
+  it("Allmänt företag börjar med brandskyddet, och tre av guidens frågor ser det", () => {
+    const p = packOf("general");
+    expect(p.modules).toContain("fire");
+    const questions = activeAreas(p.guide, p.modules).flatMap((a) => a.questions);
+    const fact = (key: string) => questions.find((q) => q.key === key)?.auto?.fact;
+    expect([fact("ansvar.brand"), fact("brand.utbildning"), fact("brand.heta")]).toEqual(["fire.responsibility", "fire.practice", "fire.rules"]);
+    // Att det står var utrustningen finns betyder inte att den finns: de frågorna besvarar man själv.
+    expect([fact("brand.utrustning"), fact("brand.utrymning"), fact("brand.kontroll")]).toEqual([undefined, undefined, undefined]);
+    expect(questions.find((q) => q.key === "brand.utrustning")?.link?.href).toBe("/fire");
   });
 
   it("Allmänt företag har alla sju områdena när paketets moduler är på", () => {

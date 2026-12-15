@@ -3,17 +3,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
+import { fromIso, toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
-import { dayKey, formatStamp } from "@/core/format";
+import { dayKey, formatDay, formatStamp } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { isModuleOn } from "@/core/modules";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
+import { MODULES } from "@/modules/registry";
 import { messages } from "@/modules/reports/messages";
-import { excerpt, kindLabel, statusLabel, statusTone, stepsFrom, type Status } from "@/modules/reports/rules";
+import { AV_NEEDS, avState, excerpt, kindLabel, statusLabel, statusTone, stepsFrom, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
-import { ActionForm, CloseForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, TakeForm } from "../forms";
+import { ActionForm, AvReportForm, CloseForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, TakeForm } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -44,6 +47,8 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const linkUntil = report.fixTokenHash && report.fixLinkUntil && report.fixLinkUntil > new Date() ? dayKey(report.fixLinkUntil) : null;
   const status = report.status as Status;
   const steps = canWrite(user.role) ? stepsFrom(status) : [];
+  // Arbetsmiljöverket: bara för avvikelser, och bara när modulen Arbetsmiljö är på.
+  const av = isModuleOn(MODULES, user, AV_NEEDS) ? avState(report) : "none";
   const facts: [string, string][] = [
     ...(report.kind === "complaint" ? ([[m.fieldKind, kindLabel(report.kind, m)], [m.customer, report.customer], [m.orderNo, report.orderNo || "–"]] as [string, string][]) : []),
     [m.colPlace, report.placeName || m.noPlace],
@@ -96,6 +101,34 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           {report.closedAt && <p className="text-sm text-muted">{fmt(m.closedBy, { name: report.closedBy?.name ?? m.someone, date: dayKey(report.closedAt) })}</p>}
         </section>
       </div>
+
+      {av !== "none" && (
+        <section aria-labelledby="rep-av-title" className={`flex flex-col gap-3 rounded-2xl p-6 ${av === "serious" ? "bg-danger-bg" : "card"}`}>
+          <h2 id="rep-av-title" className="h2">{m.avTitle}</h2>
+          {av === "unassessed" && (
+            <>
+              <p className="font-semibold">{m.avQuestion}</p>
+              <p className="max-w-[75ch] text-sm text-muted">{m.avHelp}</p>
+              {canWrite(user.role) && <SeriousButtons m={m} id={report.id} assessed={false} />}
+            </>
+          )}
+          {av === "serious" && (
+            <>
+              <p className="font-semibold text-danger">{m.avSeriousTitle}</p>
+              <p><a href="https://anmalarbetsskada.se" target="_blank" rel="noreferrer" className="font-semibold text-brand-text underline">{m.avLink}</a></p>
+              {canWrite(user.role) && <div className="rounded-2xl bg-card p-4"><AvReportForm m={m} id={report.id} today={todayIso()} /></div>}
+            </>
+          )}
+          {av === "reported" && (
+            <>
+              <div><Chip tone="ok">{fmt(m.avReported, { day: formatDay(fromIso(toIso(report.avReportedAt!)), new Date(), user.lang) })}</Chip></div>
+              {report.avReference && <p className="text-sm">{fmt(m.avReferenceLine, { ref: report.avReference })}</p>}
+            </>
+          )}
+          {av === "not" && <p>{m.avNot}</p>}
+          {av !== "unassessed" && canWrite(user.role) && <SeriousButtons m={m} id={report.id} assessed />}
+        </section>
+      )}
 
       {(report.cause || report.fix || report.verifyNote) && (
         <section aria-labelledby="rep-done-title" className="card flex flex-col gap-3 p-6">

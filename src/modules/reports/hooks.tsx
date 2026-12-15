@@ -4,11 +4,14 @@ import { Chip } from "@/components/app/chip";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
+import { prisma } from "@/core/db";
+import { isModuleOn } from "@/core/modules";
 import { withUnit } from "@/core/scope";
 import type { ModuleHooks } from "../hooks";
+import { MODULES } from "../registry";
 import { messages } from "./messages";
 import { createReport } from "./report-write";
-import { excerpt, kindLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
+import { AV_NEEDS, excerpt, kindLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
 import { demo } from "./setup";
 import { reportCounts, reportRows } from "./store";
 
@@ -43,6 +46,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       text: m.text, placeName: m.colPlace, reporterName: m.reportedBy, status: m.colStatus, source: m.fieldSource, responsible: m.responsible,
       kind: m.fieldKind, customer: m.customer, orderNo: m.orderNo, fixedByName: m.fieldFixedByName, fixLink: m.fieldFixLink, fixLinkUntil: m.fieldFixLinkUntil,
       cause: m.cause, fix: m.fix, verifyNote: m.verifyNote, fixedBy: m.fieldFixedBy, fixedAt: m.fieldFixedAt, closedBy: m.fieldClosedBy, closedAt: m.fieldClosedAt,
+      serious: m.fieldSerious, avReportedAt: m.fieldAvReportedAt, avReference: m.fieldAvReference,
     },
     // Om ärendet har en länk visas bara när det ändras, inte på varje nytt ärende.
     hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt", ...(op === "UPDATE" ? [] : ["fixLink"])],
@@ -53,6 +57,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       if (field === "source" && value) return value === "qr" ? m.viaQr : m.viaApp;
       if (field === "kind" && value) return kindLabel(s(value), m);
       if (field === "fixLink" && typeof value === "boolean") return value ? m.yes : m.no;
+      if (field === "avReportedAt" && typeof value === "string") return value.slice(0, 10);
       return undefined;
     },
   };
@@ -62,11 +67,14 @@ export const hooks: ModuleHooks = {
   /** Nya ärenden som ingen har tagit hand om. De brådskar inte som något försenat, men ska synas. */
   async todo({ user, lang }) {
     const m = messages[lang];
+    // Bedömt som allvarligt men inte anmält till Arbetsmiljöverket: det brådskar. Bara när Arbetsmiljö är på.
+    const serious = isModuleOn(MODULES, user, AV_NEEDS) ? await withUnit(user.unitId, () => prisma.report.findMany({ where: { serious: true, avReportedAt: null, kind: { not: "complaint" } }, select: { id: true, number: true }, orderBy: { createdAt: "asc" }, take: 3 })) : [];
+    const av = serious.map((r) => ({ key: `report-av-${r.id}`, title: fmt(m.todoAv, { n: r.number }), text: m.todoAvText, href: `/reports/${r.id}`, urgent: true }));
     const rows = await withUnit(user.unitId, () => reportRows("NEW", 20));
     const first = rows[0];
-    if (!first) return [];
-    if (rows.length === 1) return [{ key: `report-${first.id}`, title: m.todoOne, text: excerpt(first.text, 80), href: `/reports/${first.id}`, urgent: false }];
-    return [{ key: "reports-new", title: fmt(m.todoMany, { n: rows.length }), text: excerpt(first.text, 80), href: "/reports?status=new", urgent: false }];
+    if (!first) return av;
+    if (rows.length === 1) return [...av, { key: `report-${first.id}`, title: m.todoOne, text: excerpt(first.text, 80), href: `/reports/${first.id}`, urgent: false }];
+    return [...av, { key: "reports-new", title: fmt(m.todoMany, { n: rows.length }), text: excerpt(first.text, 80), href: "/reports?status=new", urgent: false }];
   },
 
   async badge({ user, lang }) {

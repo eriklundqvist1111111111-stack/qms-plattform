@@ -181,7 +181,7 @@ Hämtat från förskoleappen och kök-appen (guiden). Hur det fungerar: docs/gui
 - **Ett nytt företag väljer paket när det läggs upp,** på ägarsidan eller med skriptet.
 - Första paketen: *Allmänt företag* (36 frågor) och *Bara dokumenten* (6 frågor).
 
-### Steg 7 – Risker, arbetsmiljö och brandskydd
+### Steg 7 – Risker, arbetsmiljö och brandskydd (klart december 2026)
 
 Hämtas från förskoleappen och kök-appen. Byggs i tre delar, en modul i taget.
 
@@ -202,10 +202,14 @@ Hämtas från förskoleappen och kök-appen. Byggs i tre delar, en modul i taget
 - **Den årliga uppföljningen:** tretton punkter, och en brist blir en åtgärd.
 - Guiden besvarar fyra frågor själv när delarna är på plats.
 
-**7c – kvar:**
+**7c – Brandskydd (klart december 2026).** Hur det fungerar: docs/brandskydd.md.
 
-- **Brandskydd:** kontroll varje månad, brandövningar och vem som ansvarar för vad.
-- Allvarliga olyckor och tillbud markeras som anmälda till Arbetsmiljöverket.
+- **Så har vi det:** vem som ansvarar för vad, utrustningen, återsamlingsplatsen, reglerna och
+  utbildningen.
+- **Utrymningsövningar** sparas en rad per gång, med vad som fungerade och vad som ska bli bättre.
+- Kontrollen görs med en checklista i Kontroller.
+- **Allvarliga olyckor och tillbud** markeras som anmälda till Arbetsmiljöverket på avvikelsen
+  (docs/avvikelser.md).
 
 ### Steg 8 – Kompetens, leverantörer och utrustning
 

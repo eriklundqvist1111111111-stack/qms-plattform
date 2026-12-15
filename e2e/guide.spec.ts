@@ -43,7 +43,7 @@ test("ägaren lägger upp ett företag med paket, och guidens Nej blir åtgärde
   await page.getByLabel("Samma lösenord igen").fill("guidens-losenord-1");
   await page.getByRole("button", { name: "Spara och logga in" }).click();
   await expect(page).toHaveURL(/\/overview$/);
-  for (const name of ["Kom igång", "Avvikelser", "Kontroller", "Risker", "Arbetsmiljö", "Dokument", "Året"]) await expect(nav(page).getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Kom igång", "Avvikelser", "Kontroller", "Risker", "Arbetsmiljö", "Brandskydd", "Dokument", "Året"]) await expect(nav(page).getByRole("link", { name, exact: true })).toBeVisible();
   const todo = page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem");
   await expect(todo).toHaveCount(1);
   await expect(todo.first()).toContainText("Börja med Kom igång-guiden");
@@ -159,7 +159,9 @@ test("demon har guiden halvvägs, och bara den ansvariga svarar", async ({ page 
   await expect(areas).toHaveCount(7);
   await expect(areas.filter({ hasText: "Arbetsmiljön" })).toContainText("6 av 6 på plats");
   await expect(areas.filter({ hasText: "Arbetsmiljön" })).toContainText("På plats");
-  await expect(areas.filter({ hasText: "Brandskyddet" })).toContainText("Inte påbörjat");
+  // Brandskyddet är ifyllt i demon, så appen har besvarat två av frågorna där själv.
+  await expect(areas.filter({ hasText: "Brandskyddet" })).toContainText("2 av 5 besvarade");
+  await expect(areas.filter({ hasText: "Kvalitet och kunder" })).toContainText("Inte påbörjat");
   // Knappen leder till första området med något kvar.
   await page.getByRole("link", { name: "Fortsätt guiden" }).click();
   await expect(page).toHaveURL(/\/guide\/brandskydd$/);

@@ -165,7 +165,8 @@ describe("svaren i guiden", () => {
     const unitId = demo.units[0]!.id;
     expect(await withUnit(unitId, () => prisma.action.count({ where: { source: GUIDE_SOURCE } }))).toBe(0);
     const guide = await withUnit(unitId, async () => loadGuide(areas, [...(await coreFacts()), ...(await moduleFacts(demo))]));
-    expect(guide.state).toMatchObject({ total: 36, answered: 22, next: "brandskydd" });
+    // 17 svar från demon, och sju frågor som appen besvarar själv (dokument, fyra i appen, och två om brandskyddet).
+    expect(guide.state).toMatchObject({ total: 36, answered: 24, next: "brandskydd" });
 
     // Går något fel när den nya demon läggs in händer ingenting: den gamla finns kvar, med allt sitt.
     await expect(resetDemo({ seed: async () => { throw new Error("avbrutet"); } })).rejects.toThrow("avbrutet");

@@ -3,17 +3,20 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { asUser, type Db } from "@/core/audit";
+import { fromIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { formObject } from "@/core/form";
 import { parseDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
+import { isModuleOn } from "@/core/modules";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
+import { MODULES } from "@/modules/registry";
 import { messages } from "@/modules/reports/messages";
 import { createReport, readPhotos, withRetry } from "@/modules/reports/report-write";
 import { baseUrl } from "@/core/base-url";
 import { createFixLink, removeFixLink } from "@/modules/reports/fix-link";
-import { actionSchema, closeSchema, complaintSchema, firstError, fixSchema, reportSchema, takeSchema, type Status } from "@/modules/reports/rules";
+import { actionSchema, AV_NEEDS, avSchema, closeSchema, complaintSchema, firstError, fixSchema, reportSchema, takeSchema, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
 
 export type FormState = { error: string | null; done?: number };
@@ -175,4 +178,27 @@ export async function deleteReport(id: string, _prev: FormState, form: FormData)
   if (n === 0) return { error: m.errNotFound };
   changed();
   redirect("/reports");
+}
+
+/**
+ * Arbetsmiljöverket: var det allvarligt? `null` betyder att det ska bedömas igen. Ändras bedömningen tas en
+ * anmälan bort. Gäller avvikelser, inte kundreklamationer, och bara när modulen Arbetsmiljö är på.
+ */
+export async function assessSerious(id: string, serious: boolean | null): Promise<void> {
+  const { user } = await writer();
+  if (!isModuleOn(MODULES, user, AV_NEEDS) || (serious !== null && typeof serious !== "boolean")) return;
+  await asUser(user, (db) => db.report.updateMany({ where: { id: String(id).slice(0, 40), kind: { not: "complaint" } }, data: serious === true ? { serious } : { serious, avReportedAt: null, avReference: "" } }));
+  revalidatePath("/", "layout");
+}
+
+/** Anmäld till Arbetsmiljöverket: dagen och deras ärendenummer. Bara för det som är bedömt som allvarligt. */
+export async function markAvReported(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const { user, m } = await writer();
+  if (!isModuleOn(MODULES, user, AV_NEEDS)) return { error: m.errNotFound };
+  const parsed = avSchema(todayIso()).safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  const n = await asUser(user, (db) => db.report.updateMany({ where: { id: String(id).slice(0, 40), serious: true }, data: { avReportedAt: fromIso(parsed.data.reportedAt), avReference: parsed.data.reference } }));
+  if (n.count === 0) return { error: m.errNotFound };
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
 }

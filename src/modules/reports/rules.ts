@@ -3,6 +3,7 @@
  * Hämtat från förskoleappen och avvikelse-appen.
  */
 import { z } from "zod";
+import { isIsoDate } from "@/core/dates";
 import type { ReportMessages } from "./messages";
 
 export const STATUSES = ["NEW", "ONGOING", "VERIFY", "DONE"] as const;
@@ -93,4 +94,30 @@ type ErrorKey = Extract<keyof ReportMessages, `err${string}`>;
 export function firstError(e: z.ZodError, m: ReportMessages): string {
   const key = e.issues[0]?.message as ErrorKey | undefined;
   return (key && m[key]) || m.errText;
+}
+
+// --- Arbetsmiljöverket (docs/avvikelser.md). Visas bara när modulen Arbetsmiljö är på. ---
+
+/** Modulen som kopplingen hör ihop med. */
+export const AV_NEEDS = "workenv";
+
+export type AvState = "none" | "unassessed" | "serious" | "reported" | "not";
+
+/**
+ * Läget mot Arbetsmiljöverket: gäller inte (en kundreklamation), inte bedömt, allvarligt men inte anmält,
+ * anmält, eller inte allvarligt.
+ */
+export function avState(r: { kind: string; serious: boolean | null; avReportedAt: Date | null }): AvState {
+  if (r.kind === "complaint") return "none";
+  if (r.serious === null) return "unassessed";
+  if (!r.serious) return "not";
+  return r.avReportedAt ? "reported" : "serious";
+}
+
+/** Dagen då det anmäldes (inte i framtiden) och Arbetsmiljöverkets ärendenummer. */
+export function avSchema(today: string) {
+  return z.object({
+    reportedAt: z.string().trim().refine((v) => isIsoDate(v) && v <= today, "errAvDate"),
+    reference: z.string().trim().max(60).default(""),
+  });
 }

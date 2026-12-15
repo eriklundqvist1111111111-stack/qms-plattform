@@ -2,6 +2,23 @@
 
 Nyaste överst.
 
+## December 2026 – brandskydd och Arbetsmiljöverket
+
+- **Brandskyddsmodulen har ingen egen kontroll.** Kontrollen av släckare och utrymningsvägar är en
+  checklista i Kontroller, som redan finns. Modulen har det som inte är en checklista: vem som ansvarar,
+  var saker finns, reglerna, utbildningen och övningarna. Den länkar till Kontroller när den är på.
+- **Fem delar som sparas var för sig,** inte ett långt formulär. Det går att fylla i det man vet nu.
+- **En övning är en rad som aldrig ändras,** som en genomförd kontroll.
+- **Guiden besvarar bara det appen verkligen kan se.** Att det står var släckarna finns betyder inte
+  att de finns, så de frågorna besvarar företaget själv.
+- **Tre år mellan utbildningarna och ett år mellan övningarna är förval,** inte krav. Lagen säger inte
+  hur ofta. Datumet för nästa övning går att välja.
+- **Anmälan till Arbetsmiljöverket ligger på avvikelsen, men syns bara när Arbetsmiljö är på.** Ett
+  företag som bara använder avvikelserna för kvalitet ska inte få frågan på varje ärende.
+- **Appen gör inte anmälan.** Den görs hos Arbetsmiljöverket. Appen frågar om det var allvarligt, säger
+  till att det brådskar och håller reda på dag och ärendenummer.
+- **Frågan om allvarligt står kvar tills den är besvarad,** men brådskar inte förrän svaret är Ja.
+
 ## December 2026 – arbetsmiljö
 
 - **Policyn skrivs i appen, med förslag på text,** som i förskoleappen. Den är kort, och det viktiga är

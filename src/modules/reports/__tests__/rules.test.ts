@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AuditEntry } from "../../../core/audit-text";
 import { hooks } from "../hooks";
 import { messages } from "../messages";
-import { closeSchema, complaintSchema, excerpt, firstError, fixSchema, kindLabel, linkFixSchema, reportSchema, statusLabel, statusTone, stepsFrom, takeSchema } from "../rules";
+import { avSchema, avState, closeSchema, complaintSchema, excerpt, firstError, fixSchema, kindLabel, linkFixSchema, reportSchema, statusLabel, statusTone, stepsFrom, takeSchema } from "../rules";
 
 const m = messages.sv;
 
@@ -101,5 +101,24 @@ describe("ärenden i ändringsloggen", () => {
 
   it("andra tabeller lämnas åt andra", () => {
     expect(hooks.audit!({ tableName: "Document", operation: "INSERT", oldData: null, newData: {}, context: null }, "sv")).toBeNull();
+  });
+});
+
+describe("Arbetsmiljöverket", () => {
+  it("läget: gäller inte, inte bedömt, allvarligt, anmält eller inte allvarligt", () => {
+    const day = new Date("2026-12-15T00:00:00Z");
+    expect(avState({ kind: "complaint", serious: true, avReportedAt: null })).toBe("none");
+    expect(avState({ kind: "deviation", serious: null, avReportedAt: null })).toBe("unassessed");
+    expect(avState({ kind: "deviation", serious: true, avReportedAt: null })).toBe("serious");
+    expect(avState({ kind: "deviation", serious: true, avReportedAt: day })).toBe("reported");
+    expect(avState({ kind: "deviation", serious: false, avReportedAt: null })).toBe("not");
+  });
+
+  it("dagen för anmälan kan inte ligga i framtiden", () => {
+    const schema = avSchema("2026-12-15");
+    expect(schema.safeParse({ reportedAt: "2026-12-15", reference: " AV 2026/123 " }).data).toEqual({ reportedAt: "2026-12-15", reference: "AV 2026/123" });
+    expect(schema.safeParse({ reportedAt: "2026-12-14" }).data).toEqual({ reportedAt: "2026-12-14", reference: "" });
+    expect(schema.safeParse({ reportedAt: "2026-12-16" }).success).toBe(false);
+    expect(schema.safeParse({ reportedAt: "i går" }).success).toBe(false);
   });
 });

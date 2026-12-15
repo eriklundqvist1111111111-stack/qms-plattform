@@ -12,6 +12,7 @@ Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelse
 Kontroller och ronder: docs/kontroller.md. Påminnelser med e-post: docs/paminnelser.md.
 Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömningens frågor: docs/risker.md.
 Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
+Brandskydd (ansvar, regler, utbildning, utrymningsövningar): docs/brandskydd.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -172,6 +173,10 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   ändring i demon. Lokalt märks det inte.
 - `getByLabel("Roll")` hittar också kryssrutor vars text innehåller ordet (*kontroller*): peka ut fältets
   id i formulär med många kryssrutor.
+- Ett mönster som `/\/reports\/[a-z0-9]+$/` stämmer också på `/reports/new`: vänta på sidans rubrik innan
+  adressen till det nya sparas i ett test.
+- En modul som fyller i något i demon kan ändra vad guiden visar där (frågor som appen besvarar själv):
+  kör guidens tester när demon får nytt innehåll.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 
