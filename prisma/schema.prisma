@@ -86,6 +86,8 @@ model Unit {
   safetyReps     SafetyRep[]
   taskAssignments TaskAssignment[]
   annualReviews  AnnualReview[]
+  fireInfos      FireInfo[]
+  fireDrills     FireDrill[]
   emailLog       EmailLog[]
 
   @@index([companyId])
@@ -144,6 +146,7 @@ model User {
   policiesAdopted WorkPolicy[]
   tasksAssigned  TaskAssignment[]
   annualReviews  AnnualReview[]
+  fireDrills     FireDrill[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -472,6 +475,12 @@ model Report {
   fixLinkUntil  DateTime?
   /// Kontrollen: att åtgärden fungerade.
   verifyNote    String       @default("")
+  /// Var det en allvarlig olycka eller ett allvarligt tillbud? Tomt = inte bedömt. Då ska det anmälas till
+  /// Arbetsmiljöverket (docs/avvikelser.md). Visas bara när modulen Arbetsmiljö är på.
+  serious       Boolean?
+  /// Dagen då det anmäldes till Arbetsmiljöverket, och deras ärendenummer.
+  avReportedAt  DateTime?    @db.Date
+  avReference   String       @default("")
   closedById    String?
   closedBy      User?        @relation("reportClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
   closedAt      DateTime?
@@ -735,4 +744,62 @@ model AnnualReview {
   results    Json
 
   @@index([unitId, doneAt])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Brandskydd (docs/brandskydd.md)
+// ---------------------------------------------------------------------------------------------
+
+/// Så har vi det med brandskyddet: en rad per enhet. Vem som ansvarar, var utrustningen finns,
+/// återsamlingsplatsen, reglerna och senaste utbildningen.
+model FireInfo {
+  id           String    @id @default(cuid())
+  unitId       String    @default("")
+  unit         Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Vem som ansvarar: "own" (vi), "landlord" (hyresvärden), "shared" (delat), eller tomt.
+  owner        String    @default("")
+  /// Vad vi och hyresvärden sköter var för sig. Krävs när ansvaret är delat.
+  ownerNote    String    @default("")
+  /// Hyresvärden eller fastighetsägaren, med kontakt.
+  landlord     String    @default("")
+  /// Den som håller i brandskyddet hos oss.
+  leadName     String    @default("")
+  /// Var släckare, brandvarnare eller larm och brandfilt finns.
+  equipment    String    @default("")
+  /// Återsamlingsplatsen.
+  assembly     String    @default("")
+  /// Regler för det som kan orsaka brand.
+  rules        String    @default("")
+  /// Senaste brandskyddsutbildningen.
+  trainingAt   DateTime? @db.Date
+  trainingNote String    @default("")
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([unitId])
+}
+
+/// En utrymningsövning: en rad per gång. Ändras aldrig.
+model FireDrill {
+  id         String    @id @default(cuid())
+  unitId     String    @default("")
+  unit       Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  heldAt     DateTime  @db.Date
+  /// Hur många som var med.
+  people     Int
+  /// Tid tills alla var ute, i sekunder.
+  seconds    Int?
+  /// Hur övningen gick till, t.ex. "oanmäld, under lunchen".
+  scenario   String    @default("")
+  /// Det som fungerade (nycklar ur modulens eller paketets lista).
+  checks     String[]  @default([])
+  wentWell   String    @default("")
+  improve    String    @default("")
+  /// När nästa övning ska hållas.
+  nextAt     DateTime  @db.Date
+  doneById   String?
+  doneBy     User?     @relation(fields: [doneById], references: [id], onDelete: SetNull)
+  doneByName String    @default("")
+  createdAt  DateTime  @default(now())
+
+  @@index([unitId, heldAt])
 }

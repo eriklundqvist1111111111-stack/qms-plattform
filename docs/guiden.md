@@ -43,6 +43,9 @@ tidigare Nej bockar appen av den, med kommentaren *Appen ser att det är gjort.*
 | `workenv.tasks` | det finns en uppgiftsfördelning som gäller | Arbetsmiljö |
 | `workenv.rep` | skyddsombudet är ifyllt, eller någon i appen har rollen | Arbetsmiljö |
 | `workenv.review` | den årliga uppföljningen är gjord det senaste året | Arbetsmiljö |
+| `fire.responsibility` | det står vem som ansvarar för brandskyddet | Brandskydd |
+| `fire.rules` | reglerna för det som kan orsaka brand är skrivna | Brandskydd |
+| `fire.practice` | en utrymningsövning eller utbildning de senaste tre åren | Brandskydd |
 
 Stämmer uppgiften inte ställs frågan som vanligt. Den som har sina dokument på annat håll kan svara Ja
 själv.

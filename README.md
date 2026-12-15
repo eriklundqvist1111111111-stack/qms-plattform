@@ -26,7 +26,8 @@ av, kundens eget utseende och logotyp, ändringsloggen), Dokument och rutiner me
 och Avvikelser och rapporter via QR-kod (även utan täckning), med kundreklamation och länk till den som
 åtgärdar, Kontroller och ronder med checklistor i mobilen, påminnelser med e-post, och branschpaket med
 Kom igång-guiden (docs/guiden.md), riskbedömningen (docs/risker.md) och arbetsmiljön med policy,
-uppgiftsfördelning och årlig uppföljning (docs/arbetsmiljo.md). Nästa del är brandskyddet
-(docs/plan.md, steg 7c).
+uppgiftsfördelning och årlig uppföljning (docs/arbetsmiljo.md), och brandskyddet med
+utrymningsövningar (docs/brandskydd.md). Nästa del är kompetens, leverantörer och utrustning
+(docs/plan.md, steg 8).
 
 Next.js, Prisma och PostgreSQL.

@@ -4,7 +4,9 @@ Modulen **Arbetsmiljö** (`workenv`) samlar det som ska finnas skriftligt i det 
 arbetsmiljöarbetet: policyn, vem som gör vad, skyddsombudet och den årliga uppföljningen. Hämtad från
 förskoleappen.
 
-Riskbedömningen är en egen modul (docs/risker.md), och handlingsplanen finns i grunden.
+Riskbedömningen är en egen modul (docs/risker.md), och handlingsplanen finns i grunden. När både
+Arbetsmiljö och Avvikelser är på går det att markera en allvarlig olycka som anmäld till
+Arbetsmiljöverket på avvikelsen (docs/avvikelser.md).
 
 ## Översikten
 

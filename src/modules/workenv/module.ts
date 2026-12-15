@@ -10,5 +10,8 @@ export const workenv: ModuleDef = {
   },
   menu: { label: { sv: "Arbetsmiljö", en: "Work environment" }, icon: "hard-hat" },
   facts: ["workenv.policy", "workenv.tasks", "workenv.rep", "workenv.review"],
-  links: [{ with: "year", text: { sv: "När policyn ska ses över och nästa årliga uppföljning syns i Året.", en: "When the policy is due for review and the next annual review show in the annual plan." } }],
+  links: [
+    { with: "reports", text: { sv: "En allvarlig olycka eller ett allvarligt tillbud markeras som anmäld till Arbetsmiljöverket på avvikelsen.", en: "A serious accident or near miss is marked as reported to the Swedish Work Environment Authority on the deviation." } },
+    { with: "year", text: { sv: "När policyn ska ses över och nästa årliga uppföljning syns i Året.", en: "When the policy is due for review and the next annual review show in the annual plan." } },
+  ],
 };

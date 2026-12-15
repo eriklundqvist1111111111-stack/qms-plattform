@@ -38,6 +38,8 @@ const responsibility: GuideArea = {
       text: t("Är det bestämt vem som ansvarar för brandskyddet, ni eller hyresvärden?", "Has it been decided who is responsible for fire safety, you or the landlord?"),
       action: t("Skriv ner vem som ansvarar för vad i brandskyddet, tillsammans med hyresvärden", "Write down who is responsible for what in fire safety, together with the landlord"),
       why: t("Både den som äger lokalen och den som använder den har ansvar för brandskyddet.", "Both the owner of the premises and the one using them are responsible for fire safety."),
+      auto: { fact: "fire.responsibility", text: t("Appen ser att det står vem som ansvarar för brandskyddet.", "The app can see that it says who is responsible for fire safety.") },
+      link: { href: "/fire", label: t("Skriv det under Brandskydd", "Write it under Fire safety"), needs: "fire" },
     },
     {
       key: "ansvar.kvalitet", priority: 2,
@@ -154,6 +156,7 @@ const fire: GuideArea = {
       text: t("Finns brandsläckare och brandvarnare eller larm, och vet personalen var släckarna finns?", "Are there fire extinguishers and smoke detectors or an alarm, and do the staff know where the extinguishers are?"),
       action: t("Kontrollera att det finns släckare och varnare, och visa personalen", "Check that there are extinguishers and detectors, and show the staff"),
       why: t("Den som äger eller använder en lokal ska ha utrustning för att släcka en brand.", "Whoever owns or uses premises must have equipment for putting out a fire."),
+      link: { href: "/fire", label: t("Skriv var utrustningen finns", "Write where the equipment is"), needs: "fire" },
     },
     {
       key: "brand.kontroll", priority: 2,
@@ -167,18 +170,23 @@ const fire: GuideArea = {
       text: t("Är utrymningsvägarna fria och skyltade, och finns en bestämd återsamlingsplats?", "Are the escape routes clear and signposted, and is there a set assembly point?"),
       action: t("Gå igenom utrymningsvägarna och bestäm en återsamlingsplats", "Go through the escape routes and decide on an assembly point"),
       why: t("Alla ska kunna ta sig ut, och ni ska veta att ingen är kvar inne.", "Everyone must be able to get out, and you need to know that nobody is left inside."),
+      link: { href: "/fire", label: t("Skriv in återsamlingsplatsen", "Write in the assembly point"), needs: "fire" },
     },
     {
       key: "brand.utbildning", priority: 2,
       text: t("Vet personalen vad de gör om det börjar brinna, till exempel efter en utbildning eller övning de senaste åren?", "Do the staff know what to do if a fire starts, for example after training or a drill in the last few years?"),
       action: t("Planera en brandutbildning eller utrymningsövning", "Plan fire training or an evacuation drill"),
       why: t("Den som har övat gör rätt när det gäller.", "Those who have practised do the right thing when it counts."),
+      auto: { fact: "fire.practice", text: t("Appen ser en övning eller utbildning de senaste tre åren.", "The app can see a drill or training in the last three years.") },
+      link: { href: "/fire/drills", label: t("Registrera en övning", "Record a drill"), needs: "fire" },
     },
     {
       key: "brand.heta", priority: 3,
       text: t("Har ni regler för det som kan orsaka brand, till exempel svetsning, laddning av batterier eller levande ljus?", "Do you have rules for what can cause a fire, such as welding, charging batteries or candles?"),
       action: t("Skriv regler för det som kan orsaka brand", "Write rules for what can cause a fire"),
       why: t("De flesta bränder på arbetsplatser börjar med något vardagligt.", "Most workplace fires start with something ordinary."),
+      auto: { fact: "fire.rules", text: t("Appen ser att reglerna är skrivna.", "The app can see that the rules have been written.") },
+      link: { href: "/fire", label: t("Skriv reglerna med förslaget i appen", "Write the rules with the suggestion in the app"), needs: "fire" },
     },
   ],
 };
