@@ -83,8 +83,53 @@ test("kravlistan: underlag från modulerna, egen bedömning, en brist till handl
   await expect(doc).toContainText("Egen bedömning: Avtal med Norrlands Företagshälsa, i pärmen Avtal.");
   await expect(page.getByRole("button", { name: "Skriv ut" })).toBeVisible();
 
+  // ISO 9001 är ett val: listan finns inte förrän företaget väljer den.
+  await page.goto("/compliance");
+  const cards = page.getByRole("region", { name: "Kravlistor" }).getByRole("listitem");
+  await expect(cards).toHaveCount(1);
+  expect((await page.goto("/compliance/iso9001"))?.status()).toBe(404);
+  await page.goto("/compliance");
+  await page.locator("summary", { hasText: "Välj kravlistor" }).click();
+  await expect(page.getByRole("checkbox", { name: /^Systematiskt arbetsmiljöarbete/ })).toBeChecked();
+  await page.getByRole("checkbox", { name: /^ISO 9001:2026/ }).check();
+  await page.getByRole("main").getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(cards).toHaveCount(2);
+  await cards.filter({ hasText: "ISO 9001:2026" }).getByRole("link", { name: "Öppna listan" }).click();
+  await expect(page.getByRole("heading", { name: "ISO 9001:2026", level: 1 })).toBeVisible();
+  await expect(page.getByText("Källa: SS-EN ISO 9001:2026, Ledningssystem för kvalitet – Krav.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "4 Organisationens förutsättningar", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "10 Förbättringar", level: 2 })).toBeVisible();
+  const iso = (key: string) => page.locator(`#iso9001-${key}`);
+  await expect(iso("dokument")).toContainText("7.5 Dokumenten som behövs finns");
+  await expect(iso("dokument")).toContainText("Dokument: Inga dokument i registret.");
+  // Utrustning är inte påslagen här: kravet på mätverktyg har inget underlag, och är inte bedömt.
+  await expect(iso("matning").getByText("Inte bedömt", { exact: true })).toBeVisible();
+  await expect(iso("matning")).not.toContainText("Utrustning:");
+  // Ett krav som inte gäller räknas inte i summan.
+  await expect(page.getByText(/^\d+ av 31 krav är i ordning\./)).toBeVisible();
+  await iso("utveckling").getByText("Gör en egen bedömning", { exact: true }).click();
+  await iso("utveckling").getByLabel("Gäller inte", { exact: true }).check();
+  await iso("utveckling").getByLabel("Var finns underlaget, eller varför?").fill("Vi tillverkar efter kundens ritningar.");
+  await iso("utveckling").getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(page.getByText(/^\d+ av 30 krav är i ordning\./)).toBeVisible();
+  // Väljs listan bort finns den inte, men bedömningen ligger kvar till nästa gång.
+  await page.goto("/compliance");
+  await page.locator("summary", { hasText: "Välj kravlistor" }).click();
+  await page.getByRole("checkbox", { name: /^ISO 9001:2026/ }).uncheck();
+  await page.getByRole("main").getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(cards).toHaveCount(1);
+  expect((await page.goto("/compliance/iso9001"))?.status()).toBe(404);
+  await page.goto("/compliance");
+  await page.locator("summary", { hasText: "Välj kravlistor" }).click();
+  await page.getByRole("checkbox", { name: /^ISO 9001:2026/ }).check();
+  await page.getByRole("main").getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(cards).toHaveCount(2);
+  await page.goto("/compliance/iso9001");
+  await expect(iso("utveckling")).toContainText("Vi tillverkar efter kundens ritningar.");
+
   // Allt står i ändringsloggen.
   await page.goto("/log");
+  await expect(page.getByText("Ändrade vilka kravlistor som används", { exact: true }).first()).toBeVisible();
   for (const text of ["Bedömde kravet 15 § i Systematiskt arbetsmiljöarbete: i ordning", "Bedömde kravet 7 § i Systematiskt arbetsmiljöarbete: i ordning", "Tog bort den egna bedömningen av kravet 7 § i Systematiskt arbetsmiljöarbete"]) await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
 
   // Underlag från en avstängd modul syns inte: kravet är då inte bedömt, i stället för en brist.
@@ -119,10 +164,22 @@ test("kravlistan: underlag från modulerna, egen bedömning, en brist till handl
 test("demon visar läget från det som är gjort i modulerna, och bara den ansvariga bedömer", async ({ page }) => {
   await openDemo(page);
   await nav(page).getByRole("link", { name: "Revision", exact: true }).click();
-  await expect(page.getByText(/^\d+ av 12 krav är i ordning\. \d+ brister, \d+ att se över och 0 inte bedömda\.$/)).toBeVisible();
+  await expect(page.getByText(/^\d+ av \d+ krav är i ordning\. \d+ brister, \d+ att se över och \d+ inte bedömda\.$/)).toBeVisible();
   // Ingen siffra i menyn: kravlistorna larmar inte.
   await expect(nav(page).getByRole("link", { name: "Revision", exact: true })).toHaveText("Revision");
-  await page.getByRole("link", { name: "Öppna listan" }).click();
+  // Demoföretaget arbetar mot ISO 9001, och har valt den listan också.
+  const cards = page.getByRole("region", { name: "Kravlistor" }).getByRole("listitem");
+  await expect(cards).toHaveCount(2);
+  await cards.filter({ hasText: "ISO 9001:2026" }).getByRole("link", { name: "Öppna listan" }).click();
+  const iso = (key: string) => page.locator(`#iso9001-${key}`);
+  await expect(iso("leverantorer")).toContainText("Leverantörer: Viktiga leverantörer: 2. Alla är bedömda det senaste året.");
+  await expect(iso("matning")).toContainText("Utrustning: Utrustningar med något som görs regelbundet: 5. Allt är i ordning.");
+  await expect(iso("internrevision").getByText("Brist", { exact: true }).first()).toBeVisible();
+  await expect(iso("utveckling").getByText("Gäller inte", { exact: true }).first()).toBeVisible();
+  // Krav utan underlag i appen och utan egen bedömning är inte bedömda.
+  await expect(iso("forutsattningar").getByText("Inte bedömt", { exact: true })).toBeVisible();
+  await page.goto("/compliance");
+  await cards.filter({ hasText: "Systematiskt arbetsmiljöarbete" }).getByRole("link", { name: "Öppna listan" }).click();
   const req = (key: string) => page.locator(`#sam-${key}`);
   await expect(req("policy")).toContainText("Arbetsmiljö: Arbetsmiljöpolicyn är fastställd.");
   await expect(req("policy").getByText("I ordning", { exact: true }).first()).toBeVisible();
@@ -136,6 +193,8 @@ test("demon visar läget från det som är gjort i modulerna, och bara den ansva
   // Personalen och läsaren ser listan och utskriften, men bedömer inte och lägger inget i handlingsplanen.
   for (const role of ["staff", "reader"] as const) {
     await openDemo(page, role);
+    await page.goto("/compliance");
+    await expect(page.locator("summary", { hasText: "Välj kravlistor" })).toHaveCount(0);
     await page.goto("/compliance/sam");
     await expect(req("policy")).toContainText("Arbetsmiljö: Arbetsmiljöpolicyn är fastställd.");
     await expect(page.getByText("Gör en egen bedömning", { exact: true })).toHaveCount(0);

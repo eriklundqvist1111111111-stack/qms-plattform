@@ -62,6 +62,14 @@ export function summarize(statuses: Status[]): Summary {
   return s;
 }
 
+/**
+ * Listorna enheten använder: de valda, eller, om inget val är gjort, de som är med från början. En vald
+ * lista som inte finns längre räknas inte.
+ */
+export function activeLists<T extends { key: string; optional?: boolean }>(lists: T[], chosen: string[] | null): T[] {
+  return lists.filter((l) => (chosen ? chosen.includes(l.key) : !l.optional));
+}
+
 /** En egen bedömning. Allt utom I ordning behöver en mening om varför, så att det går att följa upp. */
 export const judgeSchema = z
   .object({ status: z.enum(JUDGEMENTS, "errStatus"), note: z.string().trim().max(1000, "errNote").default("") })

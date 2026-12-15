@@ -1,6 +1,6 @@
 /**
- * Modulens egna kravlistor, som gäller alla företag med anställda. Kraven är skrivna med egna ord och
- * kontrollerade mot källan (docs/revision.md). Nycklarna byts aldrig när de är i bruk.
+ * Modulens egna kravlistor: arbetsmiljöarbetet, som gäller alla med anställda, och ISO 9001, som företaget
+ * väljer. Kraven är skrivna med egna ord, med källorna i docs/revision.md. Nycklarna byts aldrig när de är i bruk.
  */
 import type { Text } from "@/core/modules";
 import type { ComplianceContent, RequirementList } from "./content";
@@ -91,4 +91,184 @@ const sam: RequirementList = {
   ],
 };
 
-export const DEFAULT_CONTENT: ComplianceContent = { lists: [sam] };
+/**
+ * ISO 9001:2026 (SS-EN ISO 9001:2026), avsnitt 4–10. Avsnittens nummer och rubriker följer standardens
+ * innehållsförteckning. Kraven är sammanfattade med egna ord och ersätter inte standarden: dess text gäller
+ * (docs/revision.md). Listan är ett val: den är för företag som arbetar mot standarden.
+ */
+const iso9001: RequirementList = {
+  key: "iso9001",
+  optional: true,
+  name: t("ISO 9001:2026", "ISO 9001:2026"),
+  short: t("Standarden för kvalitetsledning, avsnitt för avsnitt. För er som arbetar mot ett certifikat, eller har kunder som frågar efter det.", "The quality management standard, clause by clause. For those working towards a certificate, or with customers who ask for it."),
+  source: t("SS-EN ISO 9001:2026, Ledningssystem för kvalitet – Krav. Kraven är sammanfattade med egna ord: standardens text gäller, och standarden köps hos SIS.", "ISO 9001:2026, Quality management systems – Requirements. The requirements are summarised in our own words: the text of the standard applies, and the standard is bought from ISO or your national standards body."),
+  groups: [
+    {
+      title: t("4 Organisationens förutsättningar", "4 Context of the organization"),
+      items: [
+        {
+          key: "iso9001.forutsattningar", ref: "4.1",
+          text: t("Ni har tänkt igenom vad i omvärlden och i den egna verksamheten som påverkar er förmåga att leverera det ni lovar, och ni följer hur det ändras.", "You have thought through what in the world around you and in your own business affects your ability to deliver what you promise, and you follow how it changes."),
+          help: t("Klimatförändringar ska finnas med i bedömningen.", "Climate change is to be part of the assessment."),
+        },
+        {
+          key: "iso9001.intressenter", ref: "4.2",
+          text: t("Ni vet vilka som har krav och förväntningar på er (kunder, ägare, anställda, myndigheter), vilka kraven är, och vilka av dem ledningssystemet tar hand om.", "You know who has requirements and expectations of you (customers, owners, employees, authorities), what the requirements are, and which of them the management system deals with."),
+        },
+        {
+          key: "iso9001.omfattning", ref: "4.3",
+          text: t("Det står vad ledningssystemet omfattar: vilka produkter, tjänster och platser.", "It says what the management system covers: which products, services and sites."),
+          help: t("Ett krav i standarden som inte går att tillämpa hos er ska vara motiverat. Använd Gäller inte i den egna bedömningen, och skriv varför.", "A requirement in the standard that cannot be applied in your business must be justified. Use Does not apply in your own judgement, and write why."),
+        },
+        {
+          key: "iso9001.processer", ref: "4.4",
+          text: t("Ni har bestämt vilka processer som behövs, hur de hänger ihop, vem som ansvarar för dem och hur ni ser att de fungerar.", "You have decided which processes are needed, how they fit together, who is responsible for them and how you see that they work."),
+        },
+      ],
+    },
+    {
+      title: t("5 Ledarskap", "5 Leadership"),
+      items: [
+        {
+          key: "iso9001.ledning", ref: "5.1",
+          text: t("Ledningen tar ansvar för att ledningssystemet fungerar, håller kundens krav i fokus, och främjar en kultur där kvalitet och etiskt beteende är viktigt.", "The management takes responsibility for the management system working, keeps the customer's requirements in focus, and promotes a culture where quality and ethical behaviour matter."),
+          help: t("Kvalitetskultur och etiskt beteende är nytt i 2026 års utgåva.", "Quality culture and ethical behaviour are new in the 2026 edition."),
+        },
+        {
+          key: "iso9001.policy", ref: "5.2",
+          text: t("Det finns en kvalitetspolicy som passar verksamheten och dess inriktning, och som alla i företaget känner till.", "There is a quality policy that suits the business and its direction, and that everyone in the company knows."),
+        },
+        {
+          key: "iso9001.roller", ref: "5.3",
+          text: t("Det är bestämt vem som har vilket ansvar och vilka befogenheter i ledningssystemet, och det är känt i företaget.", "It has been decided who has which responsibility and authority in the management system, and it is known in the company."),
+        },
+      ],
+    },
+    {
+      title: t("6 Planering", "6 Planning"),
+      items: [
+        {
+          key: "iso9001.risker", ref: "6.1",
+          text: t("Ni har bestämt vilka risker och möjligheter som kan påverka resultatet, och planerat vad ni gör åt riskerna och hur ni tar vara på möjligheterna.", "You have determined which risks and opportunities can affect the result, and planned what you do about the risks and how you make use of the opportunities."),
+          help: t("I 2026 års utgåva står risker (6.1.2) och möjligheter (6.1.3) var för sig. Riskbedömningen under Risker gäller arbetsmiljön, och räknas inte som underlag här.", "In the 2026 edition, risks (6.1.2) and opportunities (6.1.3) are separate. The risk assessment under Risks concerns the work environment, and does not count as evidence here."),
+        },
+        {
+          key: "iso9001.mal", ref: "6.2",
+          text: t("Det finns mätbara mål för kvaliteten, och det står vad som ska göras, av vem, när, och hur resultatet följs upp.", "There are measurable quality objectives, and it says what is to be done, by whom, when, and how the result is followed up."),
+        },
+        {
+          key: "iso9001.andringar", ref: "6.3",
+          text: t("Ändringar i ledningssystemet planeras: syftet, följderna, vem som gör vad, och hur ni ser att ändringen fungerade.", "Changes to the management system are planned: the purpose, the consequences, who does what, and how you see that the change worked."),
+        },
+      ],
+    },
+    {
+      title: t("7 Stöd", "7 Support"),
+      items: [
+        {
+          key: "iso9001.resurser", ref: "7.1",
+          text: t("Ni har de människor, lokaler, maskiner och den arbetsmiljö som behövs för att leverera det kunden har beställt.", "You have the people, premises, machines and working environment needed to deliver what the customer has ordered."),
+        },
+        {
+          key: "iso9001.matning", ref: "7.1.5", evidence: ["equipment.checked"],
+          text: t("Mätverktyg som används för att visa att något uppfyller kraven kalibreras eller kontrolleras med bestämda mellanrum, och det går att se om de är godkända.", "Measuring tools used to show that something meets the requirements are calibrated or verified at set intervals, and it can be seen whether they are approved."),
+        },
+        {
+          key: "iso9001.kunskap", ref: "7.1.6",
+          text: t("Den kunskap som verksamheten behöver är bevarad och tillgänglig, så att den inte försvinner med en person.", "The knowledge the business needs is preserved and available, so that it does not disappear with one person."),
+        },
+        {
+          key: "iso9001.kompetens", ref: "7.2", evidence: ["competence.records"],
+          text: t("Ni vet vilken kompetens som behövs, ser till att personalen har den, och kan visa det.", "You know which competence is needed, make sure the staff have it, and can show it."),
+        },
+        {
+          key: "iso9001.medvetenhet", ref: "7.3",
+          text: t("Alla känner till kvalitetspolicyn och målen, hur de själva bidrar, och vad det innebär om kraven inte följs.", "Everyone knows the quality policy and the objectives, how they themselves contribute, and what it means if the requirements are not followed."),
+        },
+        {
+          key: "iso9001.kommunikation", ref: "7.4",
+          text: t("Det är bestämt vad som ska kommuniceras om ledningssystemet: när, till vem och hur.", "It has been decided what is to be communicated about the management system: when, to whom and how."),
+        },
+        {
+          key: "iso9001.dokument", ref: "7.5", evidence: ["documents.register"],
+          text: t("Dokumenten som behövs finns, går att känna igen (titel, datum, version), granskas och godkänns, och rätt version finns där den behövs.", "The documents needed exist, can be identified (title, date, version), are reviewed and approved, and the right version is available where it is needed."),
+        },
+      ],
+    },
+    {
+      title: t("8 Verksamhet", "8 Operation"),
+      items: [
+        {
+          key: "iso9001.styrning", ref: "8.1",
+          text: t("Arbetet planeras och styrs så att kraven på produkter och tjänster uppfylls, också det som andra gör åt er.", "The work is planned and controlled so that the requirements for products and services are met, including what others do for you."),
+        },
+        {
+          key: "iso9001.kundkrav", ref: "8.2",
+          text: t("Ni tar reda på vad kunden kräver, kontrollerar att ni kan leverera det innan ni lovar något, och tar hand om ändringar.", "You find out what the customer requires, check that you can deliver it before you promise anything, and deal with changes."),
+        },
+        {
+          key: "iso9001.reklamationer", ref: "8.2.1", evidence: ["reports.complaints"],
+          text: t("Ni har ett bestämt sätt att ta emot synpunkter och reklamationer från kunder, och att svara på dem.", "You have a set way of receiving views and complaints from customers, and of answering them."),
+        },
+        {
+          key: "iso9001.utveckling", ref: "8.3",
+          text: t("Konstruktion och utveckling av produkter och tjänster planeras, granskas och kontrolleras, och ändringar hålls under uppsikt.", "Design and development of products and services are planned, reviewed and controlled, and changes are kept under control."),
+          help: t("Utvecklar ni inget eget gäller kravet inte. Skriv varför i den egna bedömningen.", "If you develop nothing of your own, the requirement does not apply. Write why in your own judgement."),
+        },
+        {
+          key: "iso9001.leverantorer", ref: "8.4", evidence: ["suppliers.reviewed"],
+          text: t("Ni väljer och bedömer leverantörer efter bestämda kriterier, följer upp hur de sköter sig, och talar om för dem vad ni kräver.", "You select and assess suppliers against set criteria, follow up how they perform, and tell them what you require."),
+        },
+        {
+          key: "iso9001.produktion", ref: "8.5",
+          text: t("Arbetet utförs under styrda förhållanden: instruktioner finns där de behövs, det går att spåra vad som är gjort, och kundens och leverantörers egendom tas om hand.", "The work is carried out under controlled conditions: instructions exist where they are needed, what has been done can be traced, and property belonging to customers and suppliers is looked after."),
+        },
+        {
+          key: "iso9001.frislappning", ref: "8.6",
+          text: t("Inget lämnas till kunden innan det är kontrollerat mot kraven, och det går att se vem som godkände det.", "Nothing is released to the customer before it has been checked against the requirements, and it can be seen who approved it."),
+        },
+        {
+          key: "iso9001.avvikande", ref: "8.7", evidence: ["reports.handling"],
+          text: t("Det som inte uppfyller kraven tas om hand så att det inte används eller levereras av misstag, och det skrivs ner vad som gjordes.", "What does not meet the requirements is dealt with so that it is not used or delivered by mistake, and what was done is written down."),
+        },
+      ],
+    },
+    {
+      title: t("9 Utvärdering av prestanda", "9 Performance evaluation"),
+      items: [
+        {
+          key: "iso9001.overvakning", ref: "9.1",
+          text: t("Ni har bestämt vad som ska mätas och följas upp, hur och när, och ni analyserar resultaten.", "You have decided what is to be measured and followed up, how and when, and you analyse the results."),
+        },
+        {
+          key: "iso9001.kundnojdhet", ref: "9.1.2",
+          text: t("Ni följer upp hur nöjda kunderna är med det ni levererar.", "You follow up how satisfied the customers are with what you deliver."),
+          help: t("Till exempel kundsamtal, enkäter, återkommande beställningar och reklamationer.", "For example customer conversations, surveys, repeat orders and complaints."),
+        },
+        {
+          key: "iso9001.internrevision", ref: "9.2",
+          text: t("Ni gör interna revisioner med planerade mellanrum, efter ett revisionsprogram, och resultatet rapporteras till ledningen.", "You carry out internal audits at planned intervals, following an audit programme, and the result is reported to the management."),
+        },
+        {
+          key: "iso9001.genomgang", ref: "9.3",
+          text: t("Ledningen går igenom ledningssystemet med planerade mellanrum, med bestämda underlag, och besluten skrivs ner.", "The management reviews the management system at planned intervals, with set inputs, and the decisions are written down."),
+        },
+      ],
+    },
+    {
+      title: t("10 Förbättringar", "10 Improvement"),
+      items: [
+        {
+          key: "iso9001.forbattring", ref: "10.1", evidence: ["compliance.plan"],
+          text: t("Ni letar efter förbättringar i det ni mäter, analyserar och kommer fram till i ledningens genomgång, och genomför dem.", "You look for improvements in what you measure, analyse and conclude in the management review, and carry them out."),
+        },
+        {
+          key: "iso9001.korrigerande", ref: "10.2", evidence: ["reports.handling", "compliance.plan"],
+          text: t("När något har blivit fel rättar ni till det, tar reda på orsaken, gör något åt den så att det inte händer igen, och kontrollerar att det hjälpte.", "When something has gone wrong you put it right, find the cause, do something about it so that it does not happen again, and check that it helped."),
+        },
+      ],
+    },
+  ],
+};
+
+export const DEFAULT_CONTENT: ComplianceContent = { lists: [sam, iso9001] };

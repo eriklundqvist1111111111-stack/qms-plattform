@@ -51,6 +51,11 @@ export async function loadLists(lists: RequirementList[], evidence: Map<string, 
   });
 }
 
+/** Listorna enheten har valt, eller null om inget val är gjort (då gäller de som är med från början). */
+export async function chosenLists(): Promise<string[] | null> {
+  return (await prisma.complianceSettings.findFirst({ select: { lists: true } }))?.lists ?? null;
+}
+
 export function allRequirements(lists: RequirementList[]): Requirement[] {
   return lists.flatMap(requirements);
 }

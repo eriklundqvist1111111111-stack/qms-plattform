@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
+import { Fold } from "@/components/app/fold";
 import { Hero } from "@/components/app/hero";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { isAdmin } from "@/core/roles";
 import { messages } from "@/modules/compliance/messages";
 import { summarize } from "@/modules/compliance/rules";
 import { requireModule } from "@/modules/guard";
 import { listsFor } from "./load";
+import { ListsForm } from "./parts";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -18,12 +21,13 @@ export default async function CompliancePage() {
   const user = await requireModule("compliance");
   const { lang } = await getT();
   const m = messages[lang];
-  const lists = await listsFor(user, lang);
+  const { all: every, lists } = await listsFor(user, lang);
+  const on = new Set(lists.map((l) => l.list.key));
   const all = summarize(lists.flatMap((l) => l.rows.map((r) => r.status)));
 
   return (
     <>
-      <Hero eyebrow={m.eyebrow} title={m.title} summary={fmt(m.summary, all)} />
+      <Hero eyebrow={m.eyebrow} title={m.title} summary={lists.length ? fmt(m.summary, all) : m.noLists} />
       <p className="text-muted">{m.lead}</p>
       <section aria-labelledby="compliance-lists-title" className="flex flex-col gap-4">
         <h2 id="compliance-lists-title" className="sr-only">{m.lists}</h2>
@@ -44,6 +48,14 @@ export default async function CompliancePage() {
           ))}
         </ul>
       </section>
+
+      {isAdmin(user.role) && every.length > 1 && (
+        <section className="card p-6">
+          <Fold summary={m.choose} startOpen={lists.length === 0}>
+            <ListsForm m={m} lists={every.map((l) => ({ key: l.key, name: l.name[lang], short: l.short[lang], on: on.has(l.key) }))} />
+          </Fold>
+        </section>
+      )}
     </>
   );
 }

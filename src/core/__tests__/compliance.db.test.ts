@@ -5,9 +5,9 @@ import { prisma } from "../db";
 import { unscoped, withUnit } from "../scope";
 import { requirements } from "../../modules/compliance/content";
 import { complianceContent, findList } from "../../modules/compliance/content-for";
-import { judgeSchema, SOURCE } from "../../modules/compliance/rules";
-import { loadLists } from "../../modules/compliance/store";
-import { addToPlan, removeJudgement, saveJudgement } from "../../modules/compliance/write";
+import { activeLists, judgeSchema, SOURCE } from "../../modules/compliance/rules";
+import { chosenLists, loadLists } from "../../modules/compliance/store";
+import { addToPlan, removeJudgement, saveJudgement, saveLists } from "../../modules/compliance/write";
 import { evidenceFor } from "../../modules/hook-registry";
 import { saveInfo } from "../../modules/fire/write";
 import { createReport } from "../../modules/reports/report-write";
@@ -39,7 +39,7 @@ describe("underlaget från modulerna", () => {
   it("modulen är på från början, och ett nytt företag har brister där inget är gjort", async () => {
     const c = await company("Krav1");
     expect(c.row.modules).toContain("compliance");
-    expect(c.lists.map((l) => l.key)).toEqual(["sam"]);
+    expect(c.lists.map((l) => l.key)).toEqual(["sam", "iso9001"]);
     const e = await c.evidence();
     expect(Object.fromEntries([...e.values()].map((x) => [x.key, x.status]))).toMatchObject({
       "workenv.policy": "missing", "workenv.tasks": "missing", "workenv.review": "missing", "risks.assessment": "missing", "checks.done": "missing",
@@ -126,6 +126,35 @@ describe("företagets egen bedömning", () => {
     expect((await c.req("sam.riskbedomning")).action).toBeNull();
     expect(await c.run((db) => addToPlan(db, c.by, list, req, "Riskerna i svetsen är inte bedömda."))).not.toBe(id);
     expect((await withUnit(c.unitId, () => prisma.action.findFirstOrThrow({ where: { source: SOURCE, doneAt: null } }))).why).toBe("Riskerna i svetsen är inte bedömda. Från kravlistan Systematiskt arbetsmiljöarbete (11 §).");
+  });
+});
+
+describe("valet av listor", () => {
+  it("ISO 9001 är ett val, och en bortvald lista behåller sina bedömningar", async () => {
+    const c = await company("Krav6");
+    const all = complianceContent(c.row.pack).lists;
+    expect(all.map((l) => [l.key, l.optional ?? false])).toEqual([["sam", false], ["iso9001", true]]);
+    const chosen = () => withUnit(c.unitId, chosenLists);
+    // Inget val är gjort: bara listan som är med från början.
+    expect(await chosen()).toBeNull();
+    expect(activeLists(all, await chosen()).map((l) => l.key)).toEqual(["sam"]);
+    await c.run((db) => saveLists(db, all, ["iso9001", "sam", "finns-inte"]));
+    expect(await chosen()).toEqual(["sam", "iso9001"]);
+    // Samma val en gång till: ingen ny rad i ändringsloggen.
+    await c.run((db) => saveLists(db, all, ["sam", "iso9001"]));
+    expect(await prisma.auditLog.count({ where: { companyId: c.companyId, tableName: "ComplianceSettings" } })).toBe(1);
+
+    const iso = all.find((l) => l.key === "iso9001")!;
+    const first = requirements(iso)[0]!;
+    await c.run((db) => saveJudgement(db, c.by, "iso9001", first.key, judgeSchema.parse({ status: "ok", note: "Beskrivet i verksamhetshandboken." })));
+    await c.run((db) => saveLists(db, all, ["sam"]));
+    expect(activeLists(all, await chosen()).map((l) => l.key)).toEqual(["sam"]);
+    expect(await withUnit(c.unitId, () => prisma.requirementJudgement.count({ where: { listKey: "iso9001" } }))).toBe(1);
+    // Väljs listan igen finns bedömningen kvar.
+    await c.run((db) => saveLists(db, all, ["sam", "iso9001"]));
+    const loaded = await withUnit(c.unitId, async () => loadLists(activeLists(all, await chosenLists()), await evidenceFor(c.row, { lang: "sv", warnDays: 30, pack: c.row.pack })));
+    expect(loaded.map((l) => l.list.key)).toEqual(["sam", "iso9001"]);
+    expect(loaded[1]!.rows[0]).toMatchObject({ status: "ok", by: "own", own: { note: "Beskrivet i verksamhetshandboken." } });
   });
 });
 

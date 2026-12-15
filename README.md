@@ -30,7 +30,8 @@ uppgiftsfördelning och årlig uppföljning (docs/arbetsmiljo.md), och brandskyd
 utrymningsövningar (docs/brandskydd.md), och kompetensregistret med kurser och intyg som går ut
 (docs/kompetens.md), och leverantörerna med intyg, bedömning och avvikelser per leverantör
 (docs/leverantorer.md), utrustningen med kalibrering, service och spärr (docs/utrustning.md), och
-kravlistor där varje krav visar sitt underlag (docs/revision.md). Nästa del är resten av revision och
+kravlistor där varje krav visar sitt underlag, för arbetsmiljöreglerna och ISO 9001:2026
+(docs/revision.md). Nästa del är resten av revision och
 tillsyn (docs/plan.md, steg 9).
 
 Next.js, Prisma och PostgreSQL.

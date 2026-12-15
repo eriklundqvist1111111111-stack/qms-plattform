@@ -6,7 +6,7 @@ import { contentProblems, requirements, type ComplianceContent } from "../conten
 import { DEFAULT_CONTENT } from "../defaults";
 import { hooks } from "../hooks";
 import { messages } from "../messages";
-import { autoStatus, firstError, judgeSchema, requirementStatus, statusLabel, statusTone, summarize } from "../rules";
+import { activeLists, autoStatus, firstError, judgeSchema, requirementStatus, statusLabel, statusTone, summarize } from "../rules";
 
 const m = messages.sv;
 const c = DEFAULT_CONTENT;
@@ -16,7 +16,8 @@ const known = new Set(MODULES.flatMap((x) => x.evidence ?? []));
 describe("modulens kravlistor", () => {
   it("är i ordning, och varje krav pekar bara på underlag som en modul har", () => {
     expect(contentProblems(c, known)).toEqual([]);
-    expect(c.lists.map((l) => l.key)).toEqual(["sam"]);
+    // Arbetsmiljölistan är med från början. ISO 9001 väljer företaget.
+    expect(c.lists.map((l) => [l.key, l.optional ?? false])).toEqual([["sam", false], ["iso9001", true]]);
   });
 
   it("arbetsmiljölistan följer AFS 2023:1, 6–15 §§", () => {
@@ -30,9 +31,24 @@ describe("modulens kravlistor", () => {
     expect(requirements(sam).filter((r) => !r.evidence?.length).map((r) => r.key)).toEqual(["sam.foretagshalsovard"]);
   });
 
+  it("ISO-listan följer avsnitten i 2026 års utgåva, och pekar bara på underlag som verkligen hör till kravet", () => {
+    const iso = c.lists[1]!;
+    expect(iso.name.sv).toBe("ISO 9001:2026");
+    expect(iso.groups.map((g) => g.title.sv)).toEqual(["4 Organisationens förutsättningar", "5 Ledarskap", "6 Planering", "7 Stöd", "8 Verksamhet", "9 Utvärdering av prestanda", "10 Förbättringar"]);
+    expect(requirements(iso).map((r) => r.ref)).toEqual(["4.1", "4.2", "4.3", "4.4", "5.1", "5.2", "5.3", "6.1", "6.2", "6.3", "7.1", "7.1.5", "7.1.6", "7.2", "7.3", "7.4", "7.5", "8.1", "8.2", "8.2.1", "8.3", "8.4", "8.5", "8.6", "8.7", "9.1", "9.1.2", "9.2", "9.3", "10.1", "10.2"]);
+    // Avsnitt 10.3 finns inte i 2026 års utgåva: ständig förbättring är 10.1.
+    expect(requirements(iso).some((r) => r.ref === "10.3")).toBe(false);
+    expect(Object.fromEntries(requirements(iso).filter((r) => r.evidence?.length).map((r) => [r.ref, r.evidence]))).toEqual({
+      "7.1.5": ["equipment.checked"], "7.2": ["competence.records"], "7.5": ["documents.register"], "8.2.1": ["reports.complaints"], "8.4": ["suppliers.reviewed"],
+      "8.7": ["reports.handling"], "10.1": ["compliance.plan"], "10.2": ["reports.handling", "compliance.plan"],
+    });
+    // Riskbedömningen under Risker gäller arbetsmiljön, och är inte underlag för standardens risker och möjligheter.
+    expect(requirements(iso).find((r) => r.ref === "6.1")!.evidence).toBeUndefined();
+  });
+
   it("varje moduls underlag börjar med modulens nyckel, och det som listorna pekar på finns", () => {
     for (const mod of MODULES) for (const e of mod.evidence ?? []) expect(e.startsWith(`${mod.key}.`), e).toBe(true);
-    expect([...known].sort()).toEqual(["checks.done", "competence.intro", "competence.records", "compliance.plan", "documents.register", "equipment.checked", "fire.practice", "fire.responsibility", "fire.rules", "reports.handling", "risks.assessment", "suppliers.reviewed", "workenv.policy", "workenv.rep", "workenv.review", "workenv.tasks", "year.activities"]);
+    expect([...known].sort()).toEqual(["checks.done", "competence.intro", "competence.records", "compliance.plan", "documents.register", "equipment.checked", "fire.practice", "fire.responsibility", "fire.rules", "reports.complaints", "reports.handling", "risks.assessment", "suppliers.reviewed", "workenv.policy", "workenv.rep", "workenv.review", "workenv.tasks", "year.activities"]);
   });
 
   it("hittar dubbla nycklar, saknad text och underlag som inte finns", () => {
@@ -74,6 +90,15 @@ describe("läget för ett krav", () => {
     expect(requirementStatus("missing", { status: "na", judgedAt: "2020-01-01" }, today)).toEqual({ status: "na", by: "own", stale: false });
     // En okänd bedömning räknas inte.
     expect(requirementStatus("ok", { status: "kanske", judgedAt: today }, today).by).toBe("auto");
+  });
+
+  it("utan val används listorna som är med från början, annars de valda", () => {
+    const lists = [{ key: "sam" }, { key: "iso9001", optional: true }, { key: "kommun", optional: true }];
+    expect(activeLists(lists, null).map((l) => l.key)).toEqual(["sam"]);
+    expect(activeLists(lists, ["iso9001", "sam", "finns-inte"]).map((l) => l.key)).toEqual(["sam", "iso9001"]);
+    // Företaget kan välja bort även en lista som är med från början.
+    expect(activeLists(lists, ["iso9001"]).map((l) => l.key)).toEqual(["iso9001"]);
+    expect(activeLists(lists, [])).toEqual([]);
   });
 
   it("summan räknar inte krav som inte gäller", () => {

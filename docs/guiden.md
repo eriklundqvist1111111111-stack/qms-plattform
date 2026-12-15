@@ -176,5 +176,6 @@ Kontrollerade mot källan i december 2026:
 
 Inte lagkrav, och därför inte kontrollerade mot en lagtext: frågorna om kvalitet och dokument (de följer
 ISO 9001:s rubriker), och punkterna i paketets tre checklistor, som är vanliga punkter hämtade från
-förskoleappens och kök-appens kontroller. Standardens text har inte lästs för det här steget; det görs
-när paketet för ISO 9001 byggs.
+förskoleappens och kök-appens kontroller. Standardens text har inte lästs. Avsnittens nummer och rubriker
+i 2026 års utgåva är kontrollerade för kravlistan ISO 9001:2026 (docs/revision.md), och avsnitten som
+guiden hänvisar till (6.2, 7.1.5, 8.4.1, 9.1.2, 9.3 och 10.2) har samma nummer där.

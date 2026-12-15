@@ -4,10 +4,31 @@ import { useActionState, useState, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import type { ComplianceMessages } from "@/modules/compliance/messages";
 import { JUDGEMENTS, statusLabel } from "@/modules/compliance/rules";
-import { clearJudgement, judge, planRequirement, type FormState } from "./actions";
+import { chooseLists, clearJudgement, judge, planRequirement, type FormState } from "./actions";
 
 const START: FormState = { error: null };
 type M = ComplianceMessages;
+
+/** Vilka kravlistor företaget använder: en kryssruta per lista. */
+export function ListsForm({ m, lists }: { m: M; lists: { key: string; name: string; short: string; on: boolean }[] }) {
+  const [state, action, pending] = useActionState(chooseLists, START);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
+      <p className="text-sm text-muted">{m.chooseHelp}</p>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="sr-only">{m.choose}</legend>
+        {lists.map((l) => (
+          <label key={l.key} className="flex min-h-12 items-start gap-3 py-2">
+            <input type="checkbox" name="lists" value={l.key} defaultChecked={l.on} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]" />
+            <span><b className="font-semibold">{l.name}</b><span className="block text-sm text-muted">{l.short}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      {state.done && !pending && <p role="status" className="font-semibold text-ok">{m.saved}</p>}
+      <button type="submit" disabled={pending} className="btn-secondary self-start">{m.save}</button>
+    </form>
+  );
+}
 
 /** Företagets egen bedömning av ett krav: läget, och var underlaget finns eller varför. */
 export function JudgeForm({ m, listKey, reqKey, own }: { m: M; listKey: string; reqKey: string; own: { status: string; note: string } | null }) {

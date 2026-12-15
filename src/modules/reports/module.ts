@@ -9,7 +9,7 @@ export const reports: ModuleDef = {
     en: "Report by QR code, without logging in. Each case is followed step by step until it is fixed and verified.",
   },
   menu: { label: { sv: "Avvikelser", en: "Deviations" }, icon: "alert" },
-  evidence: ["reports.handling"],
+  evidence: ["reports.handling", "reports.complaints"],
   place: {
     path: "/r",
     label: { sv: "Rapportera en avvikelse", en: "Report a deviation" },

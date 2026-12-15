@@ -20,6 +20,9 @@ const sv = {
   countReview: "{n} att se över",
   countNone: "{n} inte bedömda",
   allOk: "Allt i ordning",
+  noLists: "Inga kravlistor är valda.",
+  choose: "Välj kravlistor",
+  chooseHelp: "Välj listorna ni arbetar mot. En lista som väljs bort försvinner härifrån, men bedömningarna ligger kvar.",
   sourceLine: "Källa: {source}",
 
   stOk: "I ordning",
@@ -63,6 +66,8 @@ const sv = {
 
   auditJudged: "Bedömde kravet {ref} i {list}: {status}",
   auditRemoved: "Tog bort den egna bedömningen av kravet {ref} i {list}",
+  auditLists: "Ändrade vilka kravlistor som används",
+  fieldLists: "Kravlistor",
   fieldStatus: "Bedömning",
   fieldNote: "Underlag eller varför",
   fieldBy: "Bedömt av",
@@ -89,6 +94,9 @@ const en: ComplianceMessages = {
   countReview: "{n} to look over",
   countNone: "{n} not assessed",
   allOk: "All in order",
+  noLists: "No requirement lists have been chosen.",
+  choose: "Choose requirement lists",
+  chooseHelp: "Choose the lists you work towards. A list that is deselected disappears from here, but the judgements stay.",
   sourceLine: "Source: {source}",
 
   stOk: "In order",
@@ -132,6 +140,8 @@ const en: ComplianceMessages = {
 
   auditJudged: "Assessed the requirement {ref} in {list}: {status}",
   auditRemoved: "Removed the own judgement of the requirement {ref} in {list}",
+  auditLists: "Changed which requirement lists are used",
+  fieldLists: "Requirement lists",
   fieldStatus: "Judgement",
   fieldNote: "Evidence or why",
   fieldBy: "Assessed by",
