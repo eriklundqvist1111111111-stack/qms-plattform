@@ -3,11 +3,16 @@ import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import { Fold } from "@/components/app/fold";
 import { Hero } from "@/components/app/hero";
+import { fromIso, todayIso } from "@/core/dates";
+import { formatDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { isAdmin } from "@/core/roles";
+import { withUnit } from "@/core/scope";
 import { messages } from "@/modules/compliance/messages";
+import { canSeeReview, reviewDue } from "@/modules/compliance/review";
 import { summarize } from "@/modules/compliance/rules";
+import { lastReviewDay, warnDaysFor } from "@/modules/compliance/store";
 import { requireModule } from "@/modules/guard";
 import { listsFor } from "./load";
 import { ListsForm } from "./parts";
@@ -24,6 +29,11 @@ export default async function CompliancePage() {
   const { all: every, lists } = await listsFor(user, lang);
   const on = new Set(lists.map((l) => l.list.key));
   const all = summarize(lists.flatMap((l) => l.rows.map((r) => r.status)));
+  // Ledningens genomgång: när den gjordes och ska göras igen. Alla ser det, men protokollet läses av den ansvariga och läsaren.
+  const now = new Date();
+  const [held, warnDays] = await Promise.all([withUnit(user.unitId, () => lastReviewDay()), warnDaysFor(user.unitId)]);
+  const due = held ? reviewDue(held, todayIso(now), warnDays) : null;
+  const day = (iso: string) => formatDay(fromIso(iso), now, lang);
 
   return (
     <>
@@ -51,6 +61,13 @@ export default async function CompliancePage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="compliance-review-title" className="card flex flex-col gap-2 p-6">
+        <h2 id="compliance-review-title" className="h2">{m.review}</h2>
+        <p>{held && due ? fmt(due.kind === "late" ? m.reviewLastLate : m.reviewLast, { day: day(held), next: day(due.nextAt) }) : m.reviewNever}</p>
+        <p className="text-sm text-muted">{m.reviewLead}</p>
+        {canSeeReview(user.role) ? <div className="pt-1"><Link href="/compliance/review" className="btn-secondary">{m.reviewOpen}</Link></div> : <p className="text-sm text-muted">{m.reviewOnlyAdmin}</p>}
       </section>
 
       {isAdmin(user.role) && every.length > 1 && (

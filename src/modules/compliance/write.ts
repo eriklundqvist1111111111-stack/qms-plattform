@@ -2,10 +2,13 @@
  * Sparar företagets egna bedömningar av krav, och åtgärden för en brist. Körs i en ändring (`asUser`) för
  * enheten. Ligger för sig, utan något som bara går att köra i appen, så att demon kan använda det.
  */
+import type { Prisma } from "@prisma/client";
 import type { Db } from "@/core/audit";
+import { fromIso } from "@/core/dates";
 import { fmt, type Lang } from "@/core/i18n";
 import type { Requirement, RequirementList } from "./content";
 import { messages } from "./messages";
+import { DECISION_DAYS, type ReviewPoint } from "./review";
 import { ACTION_DAYS, requirementSourceKey, SOURCE, type JudgeInput } from "./rules";
 
 type By = { id: string; name: string };
@@ -52,4 +55,40 @@ export async function addToPlan(db: Db, by: By & { lang: Lang }, list: Requireme
   const title = fmt(m.actionTitle, { text: req.text[by.lang] });
   const why = [note, fmt(m.actionWhy, { list: list.name[by.lang], ref: req.ref })].filter(Boolean).join(" ");
   return (await db.action.create({ data: { title: title.length > 200 ? `${title.slice(0, 199)}…` : title, why, source: SOURCE, sourceKey, priority: 2, responsibleId: by.id, dueDate: due }, select: { id: true } })).id;
+}
+
+/** En punkt som den ska sparas: rubriken och siffrorna kommer från servern, anteckningen och besluten från formuläret. */
+export type ReviewPointInput = { key: string; title: string; figures: string[]; note: string; decisions: string[] };
+export type ReviewInput = { heldAt: string; attendees: string; conclusion: string; points: ReviewPointInput[] };
+
+/** Nyckeln för åtgärden från ett beslut: genomgångens dag, punkten och beslutets nummer. */
+export function decisionSourceKey(heldAt: string, pointKey: string, n: number): string {
+  return `review:${heldAt}:${pointKey}:${n}`;
+}
+
+/**
+ * Sparar ledningens genomgång som ett protokoll, som sedan aldrig ändras. Varje beslut blir en åtgärd i
+ * handlingsplanen, med den som skrev protokollet som ansvarig.
+ */
+export async function saveManagementReview(db: Db, by: By & { lang: Lang }, input: ReviewInput, now = new Date()): Promise<{ id: string }> {
+  const m = messages[by.lang];
+  const due = new Date(now);
+  due.setHours(12, 0, 0, 0);
+  due.setDate(due.getDate() + DECISION_DAYS);
+  const points: ReviewPoint[] = [];
+  for (const p of input.points) {
+    const decisions: ReviewPoint["decisions"] = [];
+    for (const [i, title] of p.decisions.entries()) {
+      const action = await db.action.create({
+        data: { title, why: fmt(m.reviewActionWhy, { day: input.heldAt, point: p.title }), source: SOURCE, sourceKey: decisionSourceKey(input.heldAt, p.key, i + 1), priority: 2, responsibleId: by.id, dueDate: due },
+        select: { id: true },
+      });
+      decisions.push({ title, actionId: action.id });
+    }
+    points.push({ key: p.key, title: p.title, figures: p.figures, note: p.note, decisions });
+  }
+  return db.managementReview.create({
+    data: { heldAt: fromIso(input.heldAt), attendees: input.attendees, conclusion: input.conclusion, doneById: by.id, doneByName: by.name, points: points as unknown as Prisma.InputJsonValue },
+    select: { id: true },
+  });
 }

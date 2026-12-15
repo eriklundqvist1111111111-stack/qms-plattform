@@ -228,7 +228,8 @@ const quality: GuideArea = {
       text: t("Går ledningen igenom hur verksamheten fungerar minst en gång om året?", "Does the management go through how the business is working at least once a year?"),
       action: t("Planera ledningens genomgång", "Plan the management review"),
       why: t("En genomgång om året fångar det som inte syns i vardagen.", "A review once a year catches what does not show from day to day."),
-      link: { href: "/year/new", label: t("Lägg in den i Året", "Add it to the annual plan"), needs: "year" },
+      auto: { fact: "compliance.reviewed", text: t("Appen ser att ledningens genomgång är gjord det senaste året.", "The app can see that the management review has been done in the past year.") },
+      link: { href: "/compliance/review", label: t("Gör genomgången under Revision", "Do the review under Audit"), needs: "compliance" },
     },
     {
       // Ställs bara när modulen Leverantörer är på: den är inte med från början i det här paketet.

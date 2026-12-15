@@ -61,8 +61,10 @@ i ord och den ansvarigas namn.
 ## Demon
 
 Fem påhittade aktiviteter i *Lindqvist Mekaniska*: en försenad (Skyddsrond, med två gånger i
-historiken), en som ska göras om 4 dagar (Kontroll av brandskyddet) och tre planerade. Datumen räknas
-från dagen då demon återställs.
+historiken), en som ska göras om 4 dagar (Kontroll av brandskyddet) och tre planerade (Uppföljning av
+kvalitetsmålen, Internrevision och Medarbetarsamtal). Datumen räknas från dagen då demon återställs.
+Ledningens genomgång är inte en aktivitet här: den görs under Revision, som visar nästa gång i Året
+(docs/revision.md).
 
 ## Kontrollerna i Året
 

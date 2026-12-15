@@ -5,9 +5,8 @@ modulerna: en lag eller standard som en lista med krav, där varje krav visar un
 appen och läget för det. Idén kommer från förskoleappens Tillsynsklar, och att varje krav visar sitt
 underlag från AeroClean.
 
-Steget byggs i delar. Klart: kravlistorna med listan för arbetsmiljöarbetet (9a), ISO 9001 som lista med
-val av listor (9b), läslänken till revisorn (9c) och revisionsmappen (9d). Kvar: ledningens
-genomgång (9e).
+Steget byggdes i fem delar: kravlistorna med listan för arbetsmiljöarbetet (9a), ISO 9001 som lista med
+val av listor (9b), läslänken till revisorn (9c), revisionsmappen (9d) och ledningens genomgång (9e).
 
 **Läslänken** hör till grunden och står i docs/grunden.md: en tidsbegränsad inloggning som läsare, till
 en revisor eller inspektör. Sidan med kravlistorna har en knapp dit för den ansvariga.
@@ -55,6 +54,7 @@ kan ha det på annat sätt, och bedömer det självt.
 | `suppliers.reviewed` | Leverantörer | De viktiga leverantörerna är bedömda det senaste året. |
 | `equipment.checked` | Utrustning | Kalibrering, service och besiktning är i ordning, och inget är spärrat. |
 | `compliance.plan` | (grunden) | Handlingsplanen: öppna åtgärder, och om någon är försenad. Grunden har inga krokar, så modulen svarar för den. |
+| `compliance.review` | Revision | Ledningens genomgång är gjord det senaste året. Äldre: se över. Aldrig gjord: brist. |
 
 Allt underlag finns från början, även det som ingen lista frågar efter än.
 
@@ -166,7 +166,8 @@ läsa igenom listan** innan den används inför en certifiering.
 | 8.2.1 | Ett bestämt sätt att ta emot och svara på kundens synpunkter och reklamationer. | Avvikelser (kundreklamationer) |
 | 8.4 | Leverantörer väljs, bedöms och följs upp. | Leverantörer |
 | 8.7 | Det som inte uppfyller kraven tas om hand. | Avvikelser |
-| 9.1, 9.1.2, 9.2, 9.3 | Mätning och analys, kundnöjdhet, internrevision och ledningens genomgång. | Inget (ledningens genomgång får underlag i 9e) |
+| 9.1, 9.1.2, 9.2 | Mätning och analys, kundnöjdhet och internrevision. | Inget |
+| 9.3 | Ledningen går igenom ledningssystemet med planerade mellanrum. | Revision (ledningens genomgång) |
 | 10.1 | Förbättringar genomförs. | Handlingsplanen |
 | 10.2 | Fel rättas, orsaken utreds och åtgärden kontrolleras. | Avvikelser, Handlingsplanen |
 
@@ -191,9 +192,10 @@ I mappen finns:
 |---|---|
 | `Kravlistor/<lista>.html` | Varje vald kravlista som en egen sida: krav för krav med läge, underlag och egna bedömningar. Den går att öppna och skriva ut utan appen. |
 | En Excel-fil för varje del | Det modulerna lämnar, se tabellen nedan. Bara påslagna moduler kommer med. |
+| `Ledningens genomgång.xlsx` | Genomgångarna under perioden: en rad för varje punkt i protokollet, med siffrorna från appen den dagen, anteckningen och besluten, och en rad för slutsatsen. |
 | `Handlingsplan.xlsx` | Åtgärderna som är öppna, och de som lades in eller blev klara under perioden, med var de kom från. |
-| `Ändringslogg.xlsx` | Vem som ändrade vad och när under perioden, äldst först. Högst 5 000 rader: finns det fler står det i textfilen, och hela loggen finns i appen. |
-| `Läs mig.txt` | Företaget, perioden, vem som skapade mappen och när, och vilka filer som finns med antal rader. |
+| `Ändringslogg.xlsx` | Vem som ändrade vad och när under perioden, äldst först. En lång logg delas i flera filer med 5 000 rader i varje (`Ändringslogg 1.xlsx`, `Ändringslogg 2.xlsx` och så vidare), så att inget saknas. |
+| `Läs mig.txt` | Företaget, perioden, vem som skapade mappen och när, vilka filer som finns med antal rader, och hur många filer loggen är delad i. |
 
 **Registren visar läget i dag, händelserna gäller perioden.** Ett register (dokument, leverantörer,
 utrustning) har inget datum att välja på: det är listan som den är när mappen skapas. Det som har hänt
@@ -218,13 +220,100 @@ inte heller i mappen.
 
 Så är den byggd: varje modul lämnar sina filer genom kroken `exports` (docs/moduler.md), som rubriker
 och rader. Modulen Revision frågar de påslagna modulerna (`exportsFor`), lägger till kravlistorna
-(`src/modules/compliance/folder.ts`), handlingsplanen och ändringsloggen (`auditBetween` i
-`src/core/audit-store.ts`), och packar allt till en zip-fil (`src/core/zip.ts`). Inget sparas på servern:
+(`src/modules/compliance/folder.ts`), handlingsplanen och ändringsloggen (`auditPages` i
+`src/core/audit-store.ts`), och packar allt till en zip-fil (`src/core/zip.ts`).
+
+**Ändringsloggen hämtas en bit i taget** (5 000 rader) och blir en fil för varje bit, så att en lång logg
+inte läses in på en gång. En kort logg är en fil utan nummer. Textfilen säger hur många filer loggen är
+delad i. Som en spärr tas högst 20 filer (100 000 rader) med i en mapp: finns det fler står det i
+textfilen, med rådet att välja en kortare period. Inget sparas på servern:
 mappen görs när den hämtas. En ny modul kommer med i mappen genom att lämna `exports`.
+
+## Ledningens genomgång
+
+**En gång om året går ledningen igenom hur verksamheten fungerar** (`/compliance/review`). Appen fyller
+dagordningen med siffrorna från delarna som är på, den ansvariga skriver vad ni kom fram till, och
+besluten blir åtgärder i handlingsplanen. Protokollet sparas som det blev och går att skriva ut.
+
+Så går det till:
+
+1. Den ansvariga väljer *Gör en genomgång*. Varje punkt på dagordningen visar **siffror från appen**: samma
+   underlag som kravlistorna visar, hämtat just då. Punkten *Sedan förra genomgången* visar också förra
+   gångens beslut och vilka som inte är klara, och *Revisioner och krav* visar läget i kravlistorna.
+2. Under varje punkt finns en anteckning (*Vad kom ni fram till?*) och **beslut, ett per rad**. Högst åtta
+   beslut under en punkt.
+3. Dagen (i dag om inget annat väljs, högst ett år tillbaka), vilka som var med och en slutsats ska fyllas i.
+4. När protokollet sparas blir **varje beslut en åtgärd i handlingsplanen**, med den som skrev protokollet
+   som ansvarig och 30 dagar på sig. Ansvarig och datum ändras i handlingsplanen.
+
+**Protokollet ändras aldrig.** Det sparar rubrikerna som de löd, siffrorna från appen den dagen,
+anteckningarna och besluten. Blir något fel görs en ny genomgång.
+
+**Nästa genomgång är ett år efter den senaste.** ISO 9001 säger *med planerade mellanrum* och inte hur
+ofta; ett år är appens val, som för riskbedömningen och den årliga uppföljningen.
+
+| Var | Vad som visas |
+| --- | --- |
+| Sidan Revision | När genomgången gjordes och när nästa ska göras. |
+| Sidan Ledningens genomgång | Besluten från förra gången med läget i handlingsplanen (klart, pågår, försenat), protokollen och dagordningen. |
+| Gör det här först | En försenad genomgång, för dem som läser protokollet. Den första tjatar appen inte om. |
+| Året | Nästa genomgång, under rubriken Revision, när den första är gjord. |
+| Påminnelser | Nästa genomgång är med i veckans sammanfattning. |
+| Kravlistorna | Underlaget `compliance.review`, som kravet 9.3 i ISO-listan pekar på. |
+| Kom igång-guiden | Frågan om ledningens genomgång besvaras av appen när den är gjord det senaste året (`compliance.reviewed`). |
+| Revisionsmappen | Filen *Ledningens genomgång*. |
+| Ändringsloggen | *Gjorde ledningens genomgång*, med dagen. |
+
+**Vem som ser vad.** Protokollet kan innehålla saker om personal och resurser. Därför läses det av den
+ansvariga och läsaren (en revisor med läslänk), som ändringsloggen. Personalen och skyddsombudet ser på
+sidan Revision att genomgången är gjord och när nästa ska göras, men inte protokollet. Bara den ansvariga
+gör en genomgång.
+
+### Dagordningen
+
+Dagordningen är modulens innehåll (`review` i `src/modules/compliance/defaults.ts`), och ett branschpaket
+kan ha en egen (`content.compliance.review`). Punkterna följer det som ISO 9001:2026 räknar upp som underlag
+till ledningens genomgång (avsnitt 9.3.2), skrivet med egna ord. Arbetsmiljön och brandskyddet är med som
+en egen punkt, så att ett litet företag kan ha en genomgång för allt.
+
+| Punkt | Underlag enligt 9.3.2 | Siffror från appen |
+| --- | --- | --- |
+| Sedan förra genomgången | a) åtgärder från tidigare genomgångar | Förra gångens beslut, Handlingsplanen |
+| Förändringar som påverkar oss | b) ändringar i yttre och inre frågor | – |
+| Nya krav och förväntningar | c) ändrade behov och förväntningar hos dem som berörs (nytt 2026) | – |
+| Kunderna | d) kundnöjdhet och återkoppling | Avvikelser (kundreklamationer) |
+| Målen | d) hur kvalitetsmålen har nåtts | – |
+| Avvikelser och åtgärder | d) avvikelser och korrigerande åtgärder | Avvikelser |
+| Kontroller och mätningar | d) resultat av övervakning och mätning, hur processerna fungerar och om det som levereras är rätt | Kontroller, Utrustning |
+| Revisioner och krav | d) revisionsresultat | Läget i kravlistorna |
+| Leverantörerna | d) hur de externa leverantörerna fungerar | Leverantörer |
+| Resurser och kompetens | f) om resurserna räcker | Kompetens |
+| Riskerna | g) om åtgärderna mot risker har hjälpt (egen punkt sedan 2026) | Risker |
+| Möjligheterna | h) om åtgärderna för möjligheter har gett resultat (egen punkt sedan 2026) | – |
+| Arbetsmiljö och brandskydd | (inte ISO 9001) | Arbetsmiljö, Brandskydd |
+| Dokument och arbetssätt | (stöd för 7.5 och det som återkommer) | Dokument, Året |
+| Förbättringar | e) möjligheter till förbättring | – |
+
+Besluten och slutsatsen är genomgångens resultat (avsnitt 9.3.3: beslut om förbättringar, om ändringar i
+ledningssystemet och om resurser).
+
+**Källor.** Standardens text är inte läst: den köps hos SIS. Vad avsnitt 9.3.2 räknar upp, och vad som är
+nytt i 2026 års utgåva (punkt c, och att risker och möjligheter är två punkter), är kontrollerat mot två
+genomgångar av standarden: NormGrid, *ISO 9001:2026 Internal Audit and Management Review*
+(normgrid.com/iso/9001/2026/clauses/9-2-9-3, läst december 2026), och Advisera, *ISO 9001:2015 vs. ISO
+9001:2026 – Main differences*. Den som ska certifieras läser dagordningen mot sin egen standard.
+Siffrorna under Riskerna kommer från riskbedömningen av arbetsmiljön: de är ett stöd för samtalet, inte
+standardens risker och möjligheter.
+
+Så är den byggd: reglerna i `src/modules/compliance/review.ts`, sparandet i `write.ts`
+(`saveManagementReview`), läsningen i `store.ts`, och sidorna i
+`src/app/(app)/(compliance)/compliance/review/`. Dagordningen och siffrorna hämtas alltid på servern när
+protokollet sparas: från webbläsaren kommer bara dagen, vilka som var med, anteckningarna och besluten.
+Protokollet ligger i tabellen `ManagementReview`, som hör till enheten och står i ändringsloggen.
 
 ## Innehållet
 
-Listorna är modulens eget innehåll (`src/modules/compliance/defaults.ts`). Ett branschpaket kan lägga
+Listorna och dagordningen i ledningens genomgång är modulens eget innehåll (`src/modules/compliance/defaults.ts`). Ett branschpaket kan lägga
 till egna listor (`content.compliance`), till exempel det kommunen frågar efter i en förskola. En lista i
 paketet med samma nyckel ersätter modulens. Nycklarna på listor och krav byts aldrig när de är i bruk:
 bedömningarna sparas med dem. Ett test kontrollerar att varje krav bara pekar på underlag som finns.
@@ -236,6 +325,9 @@ arbetsmiljöarbetet: företagshälsovården och medverkan (i ordning), och de sk
 över). Demoföretaget arbetar mot ISO 9001 och har valt den listan, med sex egna bedömningar: tre i ordning,
 en att se över, en brist (internrevisionen) och en som inte gäller (konstruktion och utveckling).
 
+Demon har också en ledningens genomgång som gjordes för knappt ett år sedan, med anteckningar under sex
+punkter och två beslut. Besluten är bara text, utan åtgärder i handlingsplanen: testerna räknar dess rader.
+
 ## Tester
 
 `src/modules/compliance/__tests__/rules.test.ts` (listornas form, underlagets nycklar, läget, den egna
@@ -243,8 +335,15 @@ bedömningen, ändringsloggens meningar), `src/core/__tests__/compliance.db.test
 modulerna mot databasen, avstängda moduler, egna bedömningar, åtgärden och spärren) och
 `e2e/compliance.spec.ts` (hela vägen i ett eget företag, utskriften, modulerna av och på, demon och rollerna).
 
+Ledningens genomgång: `src/modules/compliance/__tests__/review.test.ts` (dagordningen, nästa genomgång,
+det som skickas in, besluten rad för rad, protokollet), `compliance.db.test.ts` (besluten blir åtgärder,
+läget följer handlingsplanen, underlaget, guiden, påminnelserna, revisionsmappen, spärren) och
+`e2e/review.spec.ts` (hela vägen i ett eget företag, Året, ändringsloggen, modulen av och på, demon och
+rollerna).
+
 Revisionsmappen: `src/modules/compliance/__tests__/folder.test.ts` (perioden, kravlistan som sida utan
-kod i texten, textfilen), `src/core/__tests__/zip.test.ts` (filnamn och zip), `compliance.db.test.ts`
-(varje modul lämnar sina filer, lika många celler som rubriker, perioden, avstängda moduler) och
+kod i texten, textfilen, loggen i en eller flera filer), `src/core/__tests__/zip.test.ts` (filnamn och zip),
+`compliance.db.test.ts` (varje modul lämnar sina filer, lika många celler som rubriker, perioden,
+avstängda moduler, och loggen bit för bit utan att en rad saknas eller kommer två gånger) och
 `e2e/folder.spec.ts` (mappen laddas ner och packas upp, fel period, en del som slås på, modulen avstängd,
 och att bara den ansvariga kommer åt den).

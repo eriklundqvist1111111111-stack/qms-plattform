@@ -10,9 +10,9 @@ import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { isAdmin } from "@/core/roles";
 import { messages } from "@/modules/compliance/messages";
+import { evidenceSource } from "@/modules/compliance/source";
 import { statusLabel, statusTone, type Status } from "@/modules/compliance/rules";
 import { requireModule } from "@/modules/guard";
-import { MODULES } from "@/modules/registry";
 import { listsFor } from "../load";
 import { JudgeForm, PlanButton, RemoveOwnButton } from "../parts";
 
@@ -33,7 +33,7 @@ export default async function ListPage({ params }: { params: Promise<{ list: str
   const { list, groups, summary: s } = loaded;
   const day = (iso: string) => formatDay(fromIso(iso), now, lang);
   // Underlaget om handlingsplanen kommer från den här modulen, men hör till grunden: det heter som den.
-  const moduleName = (k: string) => (k === "compliance" ? m.planModule : (MODULES.find((x) => x.key === k)?.menu.label[lang] ?? k));
+  const source = evidenceSource(m, lang);
 
   return (
     <>
@@ -64,7 +64,7 @@ export default async function ListPage({ params }: { params: Promise<{ list: str
                         {r.evidence.map((e) => (
                           <li key={e.key} className="flex flex-wrap items-center gap-2">
                             <Chip tone={statusTone(e.status)}>{statusLabel(e.status, m)}</Chip>
-                            <span className="min-w-0 flex-1 basis-48">{fmt(m.evidenceLine, { module: moduleName(e.module), text: e.text })}</span>
+                            <span className="min-w-0 flex-1 basis-48">{fmt(m.evidenceLine, { module: source(e), text: e.text })}</span>
                             <Link href={e.href} className="flex min-h-12 items-center font-semibold text-brand-text underline">{m.open}</Link>
                           </li>
                         ))}

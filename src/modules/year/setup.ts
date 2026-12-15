@@ -14,7 +14,8 @@ export async function demo(db: Db, { people, now }: DemoIds): Promise<void> {
   const list: { name: string; months: number; next: number; owner: keyof typeof people; note: string; done: number; doneNote?: string }[] = [
     { name: "Skyddsrond", months: 3, next: -6, owner: "safety", note: "Hela verkstaden och lagret. Protokollet sparas under Arbetsmiljö / Skyddsronder.", done: 2, doneNote: "Tre brister, alla inlagda i handlingsplanen." },
     { name: "Kontroll av brandskyddet", months: 1, next: 4, owner: "staff", note: "Släckare, utrymningsvägar och nödbelysning.", done: 1, doneNote: "Utan anmärkning." },
-    { name: "Ledningens genomgång", months: 12, next: 45, owner: "admin", note: "Dagordningen finns under Ledning / Genomgång.", done: 1, doneNote: "Protokollet finns under Ledning / Genomgång." },
+    // Ledningens genomgång är inte med här: den görs under Revision, som visar nästa gång i Året.
+    { name: "Uppföljning av kvalitetsmålen", months: 12, next: 45, owner: "admin", note: "Målen står i verksamhetshandboken, avsnitt 2.", done: 1, doneNote: "Leveranser i tid: 94 procent." },
     { name: "Internrevision", months: 12, next: 100, owner: "admin", note: "", done: 0 },
     { name: "Medarbetarsamtal", months: 12, next: 200, owner: "admin", note: "", done: 0 },
   ];

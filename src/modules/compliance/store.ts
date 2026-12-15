@@ -7,6 +7,7 @@ import { toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import type { Evidence } from "../hooks";
 import { requirements, type Requirement, type RequirementList } from "./content";
+import { decisionState, readPoints, type DecisionState, type ReviewPoint } from "./review";
 import { autoStatus, requirementStatus, SOURCE, summarize, type Status, type Summary } from "./rules";
 
 export { warnDaysFor } from "@/core/unit-store";
@@ -58,4 +59,40 @@ export async function chosenLists(): Promise<string[] | null> {
 
 export function allRequirements(lists: RequirementList[]): Requirement[] {
   return lists.flatMap(requirements);
+}
+
+export type LoadedReview = { id: string; heldAt: string; attendees: string; conclusion: string; doneByName: string; points: ReviewPoint[] };
+
+function loaded(r: { id: string; heldAt: Date; attendees: string; conclusion: string; doneByName: string; points: unknown }): LoadedReview {
+  return { id: r.id, heldAt: toIso(r.heldAt), attendees: r.attendees, conclusion: r.conclusion, doneByName: r.doneByName, points: readPoints(r.points) };
+}
+
+/** Gjorda genomgångar, den senaste först. */
+export async function loadReviews(): Promise<LoadedReview[]> {
+  return (await prisma.managementReview.findMany({ orderBy: [{ heldAt: "desc" }, { createdAt: "desc" }] })).map(loaded);
+}
+
+export async function loadReview(id: string): Promise<LoadedReview | null> {
+  const r = await prisma.managementReview.findFirst({ where: { id } });
+  return r ? loaded(r) : null;
+}
+
+/** Dagen för den senaste genomgången, eller null. */
+export async function lastReviewDay(): Promise<string | null> {
+  const r = await prisma.managementReview.findFirst({ orderBy: [{ heldAt: "desc" }, { createdAt: "desc" }], select: { heldAt: true } });
+  return r ? toIso(r.heldAt) : null;
+}
+
+export type DecisionRow = { title: string; actionId: string | null; state: DecisionState };
+
+/** Besluten i en genomgång med läget i handlingsplanen just nu: klart, försenat eller pågår. */
+export async function decisionsOf(review: LoadedReview, now = new Date()): Promise<DecisionRow[]> {
+  const all = review.points.flatMap((p) => p.decisions);
+  const ids = all.flatMap((d) => (d.actionId ? [d.actionId] : []));
+  const actions = ids.length ? await prisma.action.findMany({ where: { id: { in: ids } }, select: { id: true, doneAt: true, dueDate: true } }) : [];
+  const byId = new Map(actions.map((a) => [a.id, a]));
+  return all.map((d) => {
+    const action = d.actionId ? byId.get(d.actionId) : undefined;
+    return { title: d.title, actionId: action ? action.id : null, state: decisionState(action, now) };
+  });
 }

@@ -3,7 +3,7 @@
  * väljer. Kraven är skrivna med egna ord, med källorna i docs/revision.md. Nycklarna byts aldrig när de är i bruk.
  */
 import type { Text } from "@/core/modules";
-import type { ComplianceContent, RequirementList } from "./content";
+import type { AgendaPoint, ComplianceContent, RequirementList } from "./content";
 
 const t = (sv: string, en: string): Text => ({ sv, en });
 
@@ -250,7 +250,7 @@ const iso9001: RequirementList = {
           text: t("Ni gör interna revisioner med planerade mellanrum, efter ett revisionsprogram, och resultatet rapporteras till ledningen.", "You carry out internal audits at planned intervals, following an audit programme, and the result is reported to the management."),
         },
         {
-          key: "iso9001.genomgang", ref: "9.3",
+          key: "iso9001.genomgang", ref: "9.3", evidence: ["compliance.review"],
           text: t("Ledningen går igenom ledningssystemet med planerade mellanrum, med bestämda underlag, och besluten skrivs ner.", "The management reviews the management system at planned intervals, with set inputs, and the decisions are written down."),
         },
       ],
@@ -271,4 +271,88 @@ const iso9001: RequirementList = {
   ],
 };
 
-export const DEFAULT_CONTENT: ComplianceContent = { lists: [sam, iso9001] };
+/**
+ * Dagordningen i ledningens genomgång. Punkterna följer det som ISO 9001:2026 räknar upp som underlag till
+ * genomgången (avsnitt 9.3.2), skrivet med egna ord: nytt mot 2015 är ändrade krav och förväntningar, och
+ * att risker och möjligheter följs upp var för sig. Arbetsmiljön och brandskyddet är med som en egen punkt.
+ * Källorna står i docs/revision.md. Nycklarna byts aldrig när de är i bruk: protokollen sparas med dem.
+ */
+const review: AgendaPoint[] = [
+  {
+    key: "forra", show: "previous", evidence: ["compliance.plan"],
+    title: t("Sedan förra genomgången", "Since the last review"),
+    help: t("Blev besluten från förra gången gjorda? Det som inte är klart tar ni upp igen.", "Were the decisions from last time carried out? What is not done is raised again."),
+  },
+  {
+    key: "forandringar",
+    title: t("Förändringar som påverkar oss", "Changes that affect us"),
+    help: t("Har något ändrats hos er eller omkring er: nya tjänster eller produkter, ny personal, nya lokaler, marknaden eller ekonomin? Vad betyder det för hur ni arbetar?", "Has anything changed with you or around you: new services or products, new staff, new premises, the market or the finances? What does it mean for how you work?"),
+  },
+  {
+    key: "intressenter",
+    title: t("Nya krav och förväntningar", "New requirements and expectations"),
+    help: t("Har kunderna, myndigheterna, ägarna, personalen eller andra som berörs fått nya krav eller förväntningar på er? Nya lagar räknas hit.", "Have the customers, the authorities, the owners, the staff or others concerned got new requirements or expectations of you? New laws count here."),
+  },
+  {
+    key: "kunder", evidence: ["reports.complaints"],
+    title: t("Kunderna", "The customers"),
+    help: t("Vad säger kunderna? Klagomål och reklamationer, beröm, och om kunderna kommer tillbaka.", "What do the customers say? Complaints, praise, and whether the customers come back."),
+  },
+  {
+    key: "mal",
+    title: t("Målen", "The objectives"),
+    help: t("Nådde ni målen som sattes förra gången? Vilka mål gäller till nästa genomgång?", "Did you reach the objectives set last time? Which objectives apply until the next review?"),
+  },
+  {
+    key: "avvikelser", evidence: ["reports.handling"],
+    title: t("Avvikelser och åtgärder", "Deviations and actions"),
+    help: t("Vad har gått fel, och kommer samma sak tillbaka? Hjälpte det ni gjorde åt det?", "What has gone wrong, and does the same thing come back? Did what you did about it help?"),
+  },
+  {
+    key: "kontroller", evidence: ["checks.done", "equipment.checked"],
+    title: t("Kontroller och mätningar", "Checks and measurements"),
+    help: t("Fungerar arbetet som det ska, och blir det ni levererar rätt? Görs kontrollerna och ronderna i tid, och vad visar de? Är utrustningen kontrollerad och kalibrerad?", "Does the work function as it should, and is what you deliver right? Are the checks and rounds done on time, and what do they show? Is the equipment checked and calibrated?"),
+  },
+  {
+    key: "revisioner", show: "lists",
+    title: t("Revisioner och krav", "Audits and requirements"),
+    help: t("Vad kom fram vid interna och externa revisioner och vid tillsyn? Hur ser läget ut i kravlistorna?", "What came out of internal and external audits and inspections? What is the status in the requirement lists?"),
+  },
+  {
+    key: "leverantorer", evidence: ["suppliers.reviewed"],
+    title: t("Leverantörerna", "The suppliers"),
+    help: t("Levererar de viktigaste leverantörerna det ni behöver, i tid och med rätt kvalitet?", "Do the most important suppliers deliver what you need, on time and with the right quality?"),
+  },
+  {
+    key: "resurser", evidence: ["competence.records", "competence.intro"],
+    title: t("Resurser och kompetens", "Resources and competence"),
+    help: t("Har ni de personer, den kompetens, den utrustning och den tid som behövs? Vad behövs det kommande året?", "Do you have the people, the competence, the equipment and the time that is needed? What is needed in the coming year?"),
+  },
+  {
+    key: "risker", evidence: ["risks.assessment"],
+    title: t("Riskerna", "The risks"),
+    help: t("Hjälpte det ni gjorde åt riskerna? Har det kommit nya risker?", "Did what you did about the risks help? Have new risks appeared?"),
+  },
+  {
+    key: "mojligheter",
+    title: t("Möjligheterna", "The opportunities"),
+    help: t("Gav det ni satsade på det ni hoppades? Finns det nya möjligheter att ta vara på?", "Did what you invested in give what you hoped for? Are there new opportunities to make use of?"),
+  },
+  {
+    key: "arbetsmiljo", evidence: ["workenv.review", "fire.practice"],
+    title: t("Arbetsmiljö och brandskydd", "Work environment and fire safety"),
+    help: t("Hur mår personalen? Olyckor och tillbud, sjukfrånvaro, och om arbetsmiljöarbetet och brandskyddet följs upp.", "How are the staff doing? Accidents and near misses, sick leave, and whether the work environment management and the fire safety are followed up."),
+  },
+  {
+    key: "arbetssatt", evidence: ["documents.register", "year.activities"],
+    title: t("Dokument och arbetssätt", "Documents and ways of working"),
+    help: t("Är policyn, rutinerna och instruktionerna aktuella? Görs det som ska göras under året?", "Are the policy, the routines and the instructions up to date? Is what is to be done during the year carried out?"),
+  },
+  {
+    key: "forbattringar",
+    title: t("Förbättringar", "Improvements"),
+    help: t("Vad ska ni bli bättre på till nästa gång? Skriv det som beslut, så hamnar det i handlingsplanen.", "What are you going to improve by next time? Write it as decisions, and it ends up in the action plan."),
+  },
+];
+
+export const DEFAULT_CONTENT: ComplianceContent & { review: AgendaPoint[] } = { lists: [sam, iso9001], review };
