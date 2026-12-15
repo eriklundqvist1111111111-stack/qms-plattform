@@ -10,9 +10,10 @@ import { createReport } from "./report-write";
 
 /**
  * Tre platser och sex ärenden: två nya, två som pågår (det ena en kundreklamation), ett som väntar på
- * kontroll och ett klart. `supplier` är leverantören som plåten med fel mått kom från, om demon har en.
+ * kontroll och ett klart. `about` är det två av ärendena gäller i andra moduler, om demon har dem:
+ * leverantören som plåten med fel mått kom från, och maskinen med det lösa skyddet.
  */
-export async function demo(db: Db, { people, now }: DemoIds, supplier?: SubjectRef | null): Promise<void> {
+export async function demo(db: Db, { people, now }: DemoIds, about: { supplier?: SubjectRef | null; machine?: SubjectRef | null } = {}): Promise<void> {
   const place: Record<string, { id: string; name: string }> = {};
   for (const name of ["Verkstaden", "Lagret", "Kontoret"]) {
     const p = (await db.place.findFirst({ where: { name } })) ?? (await db.place.create({ data: { name, code: newPlaceCode() } }));
@@ -30,7 +31,7 @@ export async function demo(db: Db, { people, now }: DemoIds, supplier?: SubjectR
       fixedById: people.staff, fixedAt: ago(18), verifyNote: "Torrt efter en vecka.", closedById: people.admin, closedAt: ago(11),
     },
   });
-  const verify = await add("Fel mått på en levererad plåt, 2 mm för kort.", "Lagret", 9, { source: "app", reporterName: "Lena Holm", subject: supplier });
+  const verify = await add("Fel mått på en levererad plåt, 2 mm för kort.", "Lagret", 9, { source: "app", reporterName: "Lena Holm", subject: about.supplier });
   await db.report.update({
     where: { id: verify.id },
     data: { status: "VERIFY", responsibleId: people.admin, cause: "Ritningen som skickades till leverantören var en äldre version.", fix: "Ny plåt beställd med rätt ritning. Den gamla ritningen är borttagen ur mappen.", fixedById: people.admin, fixedAt: ago(2) },
@@ -42,6 +43,6 @@ export async function demo(db: Db, { people, now }: DemoIds, supplier?: SubjectR
     place: null, createdAt: ago(3, 5), reporterName: "Anna Ek", source: "app", photos: [],
   });
   await db.report.update({ where: { id: complaint.id }, data: { status: "ONGOING", responsibleId: people.admin } });
-  await add("Skyddet på bandsågen sitter löst.", "Verkstaden", 1, { reporterName: "Johan Berg" });
+  await add("Skyddet på bandsågen sitter löst.", "Verkstaden", 1, { reporterName: "Johan Berg", subject: about.machine });
   await add("Lysröret över packbordet blinkar.", "Lagret", 0);
 }

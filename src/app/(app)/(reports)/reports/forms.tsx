@@ -14,20 +14,22 @@ type Option = { id: string; name: string };
 export type SubjectGroup = { kind: string; label: string; none: string; items: Option[] };
 const START: FormState = { error: null };
 
-/** Ett val per modul som ärendet kan gälla något i. `chosen` är "<nyckel>:<id>". */
-function SubjectFields({ groups, chosen, idPrefix }: { groups: SubjectGroup[]; chosen: string; idPrefix: string }) {
+/**
+ * Det ärendet gäller: ett enda val, eftersom ett ärende gäller en sak. Erbjuder en modul något heter fältet
+ * som den (Leverantör). Erbjuder flera det står de i var sin grupp. `chosen` är "<nyckel>:<id>".
+ */
+function SubjectField({ m, groups, chosen, id }: { m: ReportMessages; groups: SubjectGroup[]; chosen: string; id: string }) {
+  if (groups.length === 0) return null;
+  const one = groups.length === 1 ? groups[0]! : null;
+  const options = (g: SubjectGroup) => g.items.map((i) => <option key={i.id} value={`${g.kind}:${i.id}`}>{i.name}</option>);
   return (
-    <>
-      {groups.map((g) => (
-        <div key={g.kind} className="sm:max-w-xs">
-          <label htmlFor={`${idPrefix}-${g.kind}`} className="label">{g.label}</label>
-          <select id={`${idPrefix}-${g.kind}`} name="subject" defaultValue={chosen.startsWith(`${g.kind}:`) ? chosen : ""} className="field">
-            <option value="">{g.none}</option>
-            {g.items.map((i) => <option key={i.id} value={`${g.kind}:${i.id}`}>{i.name}</option>)}
-          </select>
-        </div>
-      ))}
-    </>
+    <div className="sm:max-w-xs">
+      <label htmlFor={id} className="label">{one ? one.label : m.subjectField}</label>
+      <select id={id} name="subject" defaultValue={chosen} className="field">
+        <option value="">{one ? one.none : m.subjectNone}</option>
+        {one ? options(one) : groups.map((g) => <optgroup key={g.kind} label={g.label}>{options(g)}</optgroup>)}
+      </select>
+    </div>
   );
 }
 
@@ -37,7 +39,7 @@ export function SubjectForm({ m, id, groups, chosen }: { m: ReportMessages; id: 
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
       <p className="text-[13px] text-muted">{m.subjectHelp}</p>
-      <SubjectFields groups={groups} chosen={chosen} idPrefix="rep-subject-edit" />
+      <SubjectField m={m} groups={groups} chosen={chosen} id="rep-subject-edit" />
       <Message state={state} />
       {state.done && !pending && <p role="status" className="font-semibold text-ok">{m.saved}</p>}
       <button type="submit" disabled={pending} className="btn-secondary self-start">{m.subjectSave}</button>
@@ -92,7 +94,7 @@ export function NewReportForm({ m, places, complaint, subjects = [], subject = "
           </select>
         </div>
       )}
-      <SubjectFields groups={subjects} chosen={subject} idPrefix="rep-subject" />
+      <SubjectField m={m} groups={subjects} chosen={subject} id="rep-subject" />
       <PhotoPicker photos={photos} onChange={setPhotos} max={MAX_PHOTOS} maxSide={PHOTO_MAX_SIDE} labels={{ title: m.photos, add: m.photoAdd, remove: m.photoRemove, max: fmt(m.photoMax, { n: MAX_PHOTOS }), errRead: m.errPhoto }} />
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn-primary self-start">{m.createInApp}</button>

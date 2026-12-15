@@ -161,8 +161,8 @@ test("demon har guiden halvvägs, och bara den ansvariga svarar", async ({ page 
   await expect(areas.filter({ hasText: "Arbetsmiljön" })).toContainText("På plats");
   // Brandskyddet är ifyllt i demon, så appen har besvarat två av frågorna där själv.
   await expect(areas.filter({ hasText: "Brandskyddet" })).toContainText("2 av 5 besvarade");
-  // Leverantörerna är på i demon och de viktiga är bedömda, så appen har besvarat den frågan själv.
-  await expect(areas.filter({ hasText: "Kvalitet och kunder" })).toContainText("1 av 6 besvarade");
+  // Leverantörerna och utrustningen är på i demon och i ordning, så appen har besvarat de två frågorna själv.
+  await expect(areas.filter({ hasText: "Kvalitet och kunder" })).toContainText("2 av 7 besvarade");
   // Knappen leder till första området med något kvar.
   await page.getByRole("link", { name: "Fortsätt guiden" }).click();
   await expect(page).toHaveURL(/\/guide\/brandskydd$/);

@@ -26,6 +26,10 @@ räknas då på leverantören (docs/leverantorer.md). Fältet går att ändra p�
 fort. Är Leverantörer avstängd finns fältet inte alls. Bara leverantörer som används går att välja, och
 namnet kommer från registret, inte från webbläsaren. Namnet sparas på ärendet som det var när det valdes.
 
+**Utrustning** fungerar likadant när modulen Utrustning är på (docs/utrustning.md). Ett ärende gäller en
+sak. Är bara en av modulerna på heter fältet som den (*Leverantör* eller *Utrustning*). Är båda på är det
+ett fält, *Gäller*, med leverantörerna och utrustningen i var sin grupp.
+
 ### Utan täckning
 
 Går rapporten via QR-kod inte att skicka sparas den **i mobilen** och skickas av sig själv när nätet
@@ -139,7 +143,7 @@ branschpaketet ska senare kunna påminna om vad som inte får skrivas (t.ex. bar
 
 Tre platser (Verkstaden, Lagret, Kontoret) och sex ärenden: två nya, två som pågår (det ena en
 kundreklamation), ett som väntar på kontroll och ett klart. Ärendet om plåten med fel mått gäller en av
-demons leverantörer.
+demons leverantörer, och det om bandsågens skydd gäller bandsågen i utrustningsregistret.
 
 ## Inte med än
 

@@ -7,6 +7,7 @@ import type { ModuleDef } from "@/core/modules";
 import { checks } from "./checks/module";
 import { competence } from "./competence/module";
 import { documents } from "./documents/module";
+import { equipment } from "./equipment/module";
 import { fire } from "./fire/module";
 import { reports } from "./reports/module";
 import { risks } from "./risks/module";
@@ -14,4 +15,4 @@ import { suppliers } from "./suppliers/module";
 import { workenv } from "./workenv/module";
 import { year } from "./year/module";
 
-export const MODULES: ModuleDef[] = [reports, checks, risks, workenv, fire, competence, suppliers, documents, year];
+export const MODULES: ModuleDef[] = [reports, checks, risks, workenv, fire, competence, suppliers, equipment, documents, year];

@@ -11,6 +11,7 @@ import type { DueItem } from "@/core/reminders";
 import { hooks as checks } from "./checks/hooks";
 import { hooks as competence } from "./competence/hooks";
 import { hooks as documents } from "./documents/hooks";
+import { hooks as equipment } from "./equipment/hooks";
 import { hooks as fire } from "./fire/hooks";
 import type { Linked, ModuleHooks, Subjects } from "./hooks";
 import { MODULES } from "./registry";
@@ -20,7 +21,7 @@ import { hooks as suppliers } from "./suppliers/hooks";
 import { hooks as workenv } from "./workenv/hooks";
 import { hooks as year } from "./year/hooks";
 
-export const HOOKS: Record<string, ModuleHooks> = { reports, checks, risks, workenv, fire, competence, suppliers, documents, year };
+export const HOOKS: Record<string, ModuleHooks> = { reports, checks, risks, workenv, fire, competence, suppliers, equipment, documents, year };
 
 /** Krokarna för modulerna som är på för den inloggades företag, i registrets ordning. */
 export function activeHooks(user: Pick<SessionUser, "isDemo" | "modules">): { key: string; hooks: ModuleHooks }[] {

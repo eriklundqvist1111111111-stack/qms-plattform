@@ -15,6 +15,7 @@ Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): do
 Brandskydd (ansvar, regler, utbildning, utrymningsövningar): docs/brandskydd.md.
 Kompetens (personal, kurser och intyg som går ut, introduktionen) och byggklossen Register med datum:
 docs/kompetens.md. Leverantörer (register, intyg, bedömning, avvikelser per leverantör): docs/leverantorer.md.
+Utrustning och kalibrering (det som görs regelbundet, spärren, QR-sidan): docs/utrustning.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper

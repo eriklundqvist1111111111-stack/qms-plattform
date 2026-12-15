@@ -239,6 +239,15 @@ const quality: GuideArea = {
       auto: { fact: "suppliers.reviewed", text: t("Appen ser att era viktiga leverantörer är bedömda det senaste året.", "The app can see that your important suppliers have been assessed in the past year.") },
       link: { href: "/suppliers", label: t("Öppna leverantörerna", "Open the suppliers") },
     },
+    {
+      // Ställs bara när modulen Utrustning är på: den är inte med från början i det här paketet.
+      key: "kvalitet.utrustning", priority: 3, needs: "equipment",
+      text: t("Håller ni reda på när mätverktyg, maskiner och fordon ska kalibreras, servas eller besiktas?", "Do you keep track of when measuring tools, machines and vehicles are to be calibrated, serviced or inspected?"),
+      action: t("Lägg in utrustningen och när den ska kalibreras, servas eller besiktas", "Add the equipment and when it is to be calibrated, serviced or inspected"),
+      why: t("Ett mätverktyg som visar fel ger fel i allt som mäts med det, och en maskin utan service går sönder när den behövs.", "A measuring tool that shows the wrong value gives faults in everything measured with it, and a machine without service breaks down when it is needed."),
+      auto: { fact: "equipment.checked", text: t("Appen ser att allt som ska göras med utrustningen är i ordning.", "The app can see that everything to be done with the equipment is in order.") },
+      link: { href: "/equipment", label: t("Öppna utrustningen", "Open the equipment") },
+    },
   ],
 };
 

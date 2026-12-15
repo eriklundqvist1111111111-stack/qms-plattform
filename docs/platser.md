@@ -34,8 +34,9 @@ place: { path: "/r", label: { sv: "Rapportera en avvikelse", … }, sign: { sv: 
 ```
 
 Med kroken `placeAvailable` (docs/moduler.md) kan modulen dessutom säga om den har något på just den
-platsen. Kontrollerna visas bara på platser som har en kontroll upplagd för QR. Annars går den som
-skannar rakt till rapporten.
+platsen. Kontrollerna visas bara på platser som har en kontroll upplagd för QR, och utrustningen
+(*Se om utrustningen får användas*, `/u/<kod>`, docs/utrustning.md) bara på platser där det står
+utrustning. Annars går den som skannar rakt till rapporten.
 
 `path` är modulens sida utan inloggning (`/r/<kod>`), `label` knappen när flera moduler delar på
 koden, och `sign` raden på skylten. Sidan ligger utanför inloggningen och ska själv kontrollera att
