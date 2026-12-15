@@ -7,6 +7,7 @@ import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
 import { subjectsFor } from "@/modules/hook-registry";
 import { messages } from "@/modules/reports/messages";
+import { privacyFor } from "@/packs/privacy-for";
 import { NewReportForm } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,7 +34,7 @@ export default async function NewReportPage({ searchParams }: { searchParams: Pr
         <Link href="/reports" className="btn-on-fade">{m.back}</Link>
       </Hero>
       <section className="card p-6">
-        <NewReportForm m={m} places={places} complaint={complaint} subjects={subjects} subject={subject} />
+        <NewReportForm m={m} places={places} complaint={complaint} subjects={subjects} subject={subject} privacy={privacyFor(user.pack, user.lang)} reporter={user.name} />
       </section>
     </>
   );

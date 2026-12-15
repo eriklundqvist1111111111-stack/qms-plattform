@@ -14,6 +14,7 @@ Kontroller och ronder: docs/kontroller.md. Loggar (mätvärden med gränser): do
 Paketet Kök (innehållet och källorna): docs/kok.md. Allergener (rätterna, gästernas QR-kod): docs/allergener.md.
 Leveranser (mottagningskontrollen, anmärkningen som blir en avvikelse om leverantören): docs/leveranser.md.
 Krisplan (rutiner, telefonlista, kopian i mobilen utan täckning): docs/krisplan.md.
+Paketet Förskola (innehållet, källorna, spärren mot barns namn): docs/forskola.md.
 Påminnelser med e-post: docs/paminnelser.md.
 Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömningens frågor: docs/risker.md.
 Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
@@ -120,6 +121,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   `bg-brand`, `text-brand-deep`, `bg-brand-soft`, `bg-fade` och `text-brand-text` för det som ska ha
   kundens färg, och statusfärgerna för det som betyder ett läge. Skriv aldrig en färgkod i en sida eller
   komponent (ett test stoppar det). Varje företag kan ha eget utseende; statusfärgerna är desamma för alla.
+- **I en förskola sparas inga uppgifter om barn:** inga namn, personnummer eller vårdnadshavare, och inga
+  bilder på barn. Barn skrivs som barn A och barn B. Ett nytt fritextfält där något om barn kan skrivas
+  får spärren mot namn (`NameGuard`, docs/forskola.md).
 - Demoföretagen är påhittade, ett per paket med eget innehåll, och återställs vid varje bygge. De
   skickar aldrig e-post. (I dag finns en demo, för Allmänt företag.)
 - **E-post innehåller aldrig fritext från en rapport,** bara titlar, nummer, plats och datum

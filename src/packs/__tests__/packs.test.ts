@@ -17,6 +17,8 @@ import { contentProblems as risks } from "@/modules/risks/content";
 import { contentProblems as suppliers } from "@/modules/suppliers/content";
 import { contentProblems as workenv } from "@/modules/workenv/content";
 import { contentProblems as year } from "@/modules/year/content";
+import { DEFAULT_CONTENT as CRISIS } from "@/modules/crisis/defaults";
+import { privacyFor } from "../privacy-for";
 import { PACKS, packOf } from "../registry";
 
 describe("branschpaketen", () => {
@@ -135,7 +137,7 @@ describe("paketet Kök", () => {
   const known = new Set(MODULES.flatMap((m) => m.evidence ?? []));
 
   it("står som andra val när ett företag läggs upp, och börjar med egenkontrollens moduler", () => {
-    expect(PACKS.map((x) => x.key)).toEqual(["general", "kitchen", "documents"]);
+    expect(PACKS.map((x) => x.key)).toEqual(["general", "kitchen", "preschool", "documents"]);
     expect(p.name.sv).toBe("Kök");
     expect(p.modules).toEqual(["reports", "checks", "logs", "deliveries", "allergens", "risks", "workenv", "fire", "crisis", "competence", "suppliers", "compliance", "documents", "year"]);
   });
@@ -231,3 +233,90 @@ describe("paketet Kök", () => {
   });
 });
 
+describe("paketet Förskola", () => {
+  const p = packOf("preschool");
+  const known = new Set(MODULES.flatMap((m) => m.evidence ?? []));
+  const questions = (modules: string[]) => activeAreas(p.guide, modules).flatMap((a) => a.questions);
+
+  it("står som tredje val, och börjar utan kökets och verkstadens moduler", () => {
+    expect([p.name.sv, p.name.en]).toEqual(["Förskola", "Preschool"]);
+    expect(p.modules).toEqual(["reports", "checks", "risks", "workenv", "fire", "crisis", "competence", "compliance", "documents", "year"]);
+  });
+
+  it("guiden har sju områden med 32 egna frågor, och appen besvarar det den ser", () => {
+    const areas = activeAreas(p.guide, p.modules);
+    expect(areas.map((a) => [a.slug, a.questions.length])).toEqual([["ansvar", 4], ["arbetsmiljo", 5], ["risker", 4], ["brandskydd", 7], ["avvikelser", 4], ["barnens-trygghet", 8], ["appen", 4]]);
+    const own = areas.slice(0, 6).flatMap((a) => a.questions);
+    expect(own.every((q) => q.key.startsWith("forskola-"))).toBe(true);
+    expect(Object.fromEntries(own.filter((q) => q.auto).map((q) => [q.key, q.auto!.fact]))).toEqual({
+      "forskola-ansvar.uppgiftsfordelning": "workenv.tasks", "forskola-ansvar.skyddsombud": "workenv.rep", "forskola-ansvar.brand": "fire.responsibility",
+      "forskola-miljo.policy": "workenv.policy", "forskola-miljo.uppfoljning": "workenv.review", "forskola-miljo.introduktion": "competence.intro",
+      "forskola-risker.bedomning": "risks.done", "forskola-brand.ljus": "fire.rules", "forskola-trygghet.forsvunnet": "crisis.adopted", "forskola-trygghet.krisplan": "crisis.adopted",
+    });
+    // Checklistorna som guiden länkar till finns bland förslagen, och utan modulen ställs frågan utan länken.
+    const link = (key: string, modules = p.modules) => questions(modules).find((q) => q.key === key)!.link?.href;
+    expect([link("forskola-brand.kontroll"), link("forskola-trygghet.gard")]).toEqual(["/checks/new?template=forskola-brandskydd", "/checks/new?template=forskola-garden"]);
+    expect(p.content.checks!.templates.map((x) => [x.key, x.interval, x.items.length])).toEqual([["forskola-brandskydd", "m1", 13], ["forskola-garden", "w1", 14]]);
+    expect(link("forskola-trygghet.gard", ["reports"])).toBeUndefined();
+    // Frågan om kränkningar följer skollagens lydelse: personalen berättar för rektorn, och huvudmannen utreder.
+    expect(questions(p.modules).find((q) => q.key === "forskola-trygghet.anmalan")!.why.sv).toBe("Personalen informerar rektorn, som anmäler till huvudmannen. Huvudmannen ska utreda skyndsamt.");
+  });
+
+  it("riskbedömningen har 49 frågor i fem områden, med egna nycklar", () => {
+    const areas = p.content.risks!.areas;
+    expect(areas.map((a) => [a.slug, a.questions.length])).toEqual([["halsa", 10], ["arbetet", 14], ["lokalerna", 10], ["garden", 5], ["lyft", 10]]);
+    const keys = areas.flatMap((a) => a.questions.map((q) => q.key));
+    expect(keys.every((k) => k.startsWith("forskola-"))).toBe(true);
+    expect(new Set(keys).size).toBe(49);
+  });
+
+  it("krisplanen har fem rutiner, och en nyckel som också finns i modulens eget innehåll har samma rubrik", () => {
+    const c = p.content.crisis!;
+    expect(c.routines.map((r) => [r.key, r.steps.length])).toEqual([["forsvunnet", 7], ["brand", 7], ["olycka", 6], ["hot", 6], ["dodsfall", 6]]);
+    // Ändringsloggen slår upp rubriken på nyckeln utan att veta vilket paket företaget har.
+    const titles = new Map<string, string>();
+    for (const content of [CRISIS, ...PACKS.flatMap((x) => (x.content.crisis ? [x.content.crisis] : []))]) {
+      for (const r of content.routines) {
+        if (titles.has(r.key)) expect(r.title.sv, r.key).toBe(titles.get(r.key));
+        titles.set(r.key, r.title.sv);
+      }
+    }
+    // Inga nummer till vårdnadshavare, och barn rapporteras utan namn.
+    expect(c.privacy.sv).toBe("Spara inga nummer till vårdnadshavare här. De står på närvarolistan, på papper.");
+    expect(c.routines[0]!.steps.at(-1)!.sv).toContain("utan barnets namn");
+  });
+
+  it("kravlistan inför tillsyn har 19 krav, och pekar bara på underlag som finns", () => {
+    const list = p.content.compliance!.lists[0]!;
+    const reqs = list.groups.flatMap((g) => g.items);
+    expect([list.key, list.name.sv, list.optional ?? false, reqs.length]).toEqual(["forskola", "Inför tillsyn", false, 19]);
+    expect(reqs.every((r) => r.key.startsWith("forskola."))).toBe(true);
+    for (const r of reqs) for (const e of r.evidence ?? []) expect(known.has(e), e).toBe(true);
+    expect(reqs.find((r) => r.key === "forskola.krisplan")!.evidence).toEqual(["crisis.plan"]);
+    // Det som är kontrollerat mot källan står med var det står.
+    expect(Object.fromEntries(["plan", "krankning", "ovk"].map((k) => [k, reqs.find((r) => r.key === `forskola.${k}`)!.ref]))).toEqual({ plan: "Skollagen 6 kap. 8 §", krankning: "Skollagen 6 kap. 10 och 10 a §§", ovk: "OVK, vart tredje år" });
+    // Besiktningen av lekredskapen är en rekommendation, och appen säger det.
+    expect(reqs.find((r) => r.key === "forskola.besiktning")!.help!.sv).toContain("inte en lag");
+  });
+
+  it("inga uppgifter om barn: paketet slår på spärren mot namn, och köket har bara en rad om gästerna", () => {
+    expect(p.privacy).toMatchObject({ note: { sv: "Skriv inga namn på barn och ta inga bilder på barn. Skriv barn A och barn B." }, names: { word: { sv: "barn", en: "child" } } });
+    expect(privacyFor("preschool", "sv")).toEqual({
+      note: "Skriv inga namn på barn och ta inga bilder på barn. Skriv barn A och barn B.",
+      names: { word: "barn", ask: "Är det ett barn? Skriv barn A i stället. Är det en vuxen kan namnet stå kvar.", found: "{names} ser ut som ett namn.", replace: "Byt till {to}", again: "Det står kvar något som ser ut som ett namn. Ska det stå kvar? Tryck en gång till." },
+    });
+    expect(privacyFor("preschool", "en")!.names!.word).toBe("child");
+    expect(privacyFor("kitchen", "sv")).toEqual({ note: "Skriv inga namn eller telefonnummer till gäster.", names: null });
+    expect(privacyFor("general", "sv")).toBeNull();
+    expect(privacyFor("finns-inte", "sv")).toBeNull();
+  });
+
+  it("brandskyddet, kompetenserna och introduktionen är förskolans", () => {
+    expect(p.content.fire!.rules.sv.split("\n")[0]).toBe("Levande ljus tänds bara när en vuxen är i rummet hela tiden.");
+    expect(p.content.fire!.drill.map((d) => d.key)).toEqual(["larm", "lokaler", "dorrar", "vagar", "narvarolista", "rakna-barn", "lugnt"]);
+    expect(p.content.competence!.skills.map((s) => [s.key, s.months])).toEqual([["brandskydd", 36], ["hlr", 12], ["barn-forsta-hjalpen", null], ["lyftteknik", null], ["krankande-behandling", null]]);
+    const intro = p.content.competence!.intro.map((x) => x.key);
+    expect(intro).not.toContain("maskiner");
+    expect(intro.filter((k) => k.startsWith("forskola-"))).toHaveLength(7);
+  });
+});

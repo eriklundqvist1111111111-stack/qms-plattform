@@ -173,9 +173,15 @@ Paketen i dag:
 | --- | --- | --- |
 | **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Krisplan, Kompetens, Revision, Dokument, Året | 37 frågor i sju områden, och en till var när Leverantörer och Utrustning slås på |
 | **Kök** (`kitchen`, docs/kok.md) | Avvikelser, Kontroller, Loggar, Leveranser, Allergener, Risker, Arbetsmiljö, Brandskydd, Krisplan, Kompetens, Leverantörer, Revision, Dokument, Året | 41 frågor i sex områden |
+| **Förskola** (`preschool`, docs/forskola.md) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Krisplan, Kompetens, Revision, Dokument, Året | 36 frågor i sju områden |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
-Planerade: *Verkstad och tillverkning (ISO 9001)* och *Förskola*.
+Planerade: *Verkstad och tillverkning (ISO 9001)*.
+
+**Paketets regler om personuppgifter** (`privacy` på paketet): en rad som står vid texten när något
+rapporteras, och om appen ska varna när något ser ut som ett förnamn (spärren mot namn,
+docs/forskola.md). Förskolan har båda, köket har raden om gästerna, och Allmänt företag har ingen.
+Sidorna hämtar reglerna med `privacyFor(pack, språk)`.
 
 ## Ett nytt önskemål: så går det till
 

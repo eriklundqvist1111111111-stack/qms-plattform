@@ -42,6 +42,10 @@ Går rapporten via QR-kod inte att skicka sparas den **i mobilen** och skickas a
 - Mobilen sätter ett id på varje rapport, så att en omsändning aldrig blir två ärenden.
 - Det servern säger nej till (t.ex. en avstängd plats) tas bort ur kön.
 
+**Personuppgifter.** Paketet kan ha en rad som står vid texten (i en förskola: inga namn eller bilder på
+barn), och en spärr som varnar när något ser ut som ett förnamn och byter det mot *barn A*
+(docs/forskola.md). Det gäller rapporten via QR-koden och rapporten i appen.
+
 **Från andra moduler.** En brist vid en kontroll (docs/kontroller.md) och en leverans med anmärkning
 (docs/leveranser.md) blir ärenden här, genom kroken `receiveIssue` (docs/moduler.md). Ärendet från en
 leverans gäller leverantören, när den finns i registret.

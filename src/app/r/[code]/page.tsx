@@ -7,6 +7,7 @@ import { placeByCode } from "@/core/place-store";
 import { themeStyle } from "@/core/theme";
 import { MODULES } from "@/modules/registry";
 import { messages } from "@/modules/reports/messages";
+import { privacyFor } from "@/packs/privacy-for";
 import { ReportForm } from "./report-form";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -28,7 +29,7 @@ export default async function ReportPage({ params }: { params: Promise<{ code: s
           <h1 className="h1">{MODULES.find((mod) => mod.key === "reports")!.place!.label[place.lang]}</h1>
           <p className="text-muted">{m.qrLead}</p>
         </div>
-        <ReportForm m={m} code={place.code} />
+        <ReportForm m={m} code={place.code} privacy={privacyFor(place.company.pack, place.lang)} />
       </main>
     </div>
   );

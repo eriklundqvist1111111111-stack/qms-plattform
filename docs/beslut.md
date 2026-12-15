@@ -2,6 +2,26 @@
 
 Nyaste överst.
 
+## December 2026 – paketet Förskola
+
+- **Paketet är bara innehåll.** Det som förskoleappen hade som egna sidor (gården, brandskyddskontrollen,
+  tillsynsklar) blir checklistor under Kontroller och en kravlista under Revision. Ingen ny modul behövdes.
+- **Spärren mot namn ligger i grunden, och paketet slår på den.** Den är inte förskolans: ett annat paket
+  med känsliga uppgifter kan använda samma. Paketet säger vilket ord som skrivs i stället (*barn A*).
+- **Reglerna om personuppgifter står på paketet, inte i en modul** (`privacy`). De gäller flera moduler,
+  och en modul ska inte fråga vilken bransch det är.
+- **Frågorna om kränkningar följer skollagens nya lydelse** (6 kap. 10 och 10 a §§): personalen berättar
+  för rektorn, rektorn anmäler till huvudmannen, och huvudmannen utreder skyndsamt. Förskoleappen sa
+  *samma dag*, vilket lagen inte säger.
+- **Det som inte är kontrollerat mot en källa står utan siffror:** radon, hur ofta första hjälpen
+  repeteras, och besiktningen av lekredskapen (som står som en rekommendation).
+- **Förskolans nycklar börjar med `forskola-`,** som kökets börjar med `kok-`. En krisrutin med samma
+  nyckel som i modulens eget innehåll (brand, olycka, hot) har samma rubrik. Ett test kontrollerar det.
+- **Raden om bilder på barn står vid texten,** eftersom QR-rapporten har en knapp för bilder. Knappen är
+  kvar: det som är trasigt eller farligt ska gå att fotografera.
+- **Barnolycka som egen sort av rapport, och spärren på fler ställen, väntar** till steg 11c, tillsammans
+  med kränkande behandling som har egna steg.
+
 ## December 2026 – krisplanen
 
 - **Steg 11 delas i tre:** krisplanen först (11a), sedan paketet Förskola (11b), och sist det som bara
