@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { audited, type Actor } from "../audit";
+import { auditPages } from "../audit-store";
 import { addMonths, fromIso, todayIso } from "../dates";
 import { prisma } from "../db";
 import { resetDemo } from "../demo";
 import { readFirstSheet, writeSheet } from "../excel";
+import { MESSAGES } from "../i18n";
 import { unscoped, withUnit } from "../scope";
 import { requirements } from "../../modules/compliance/content";
 import { complianceContent, findList } from "../../modules/compliance/content-for";
 import { activeLists, judgeSchema, SOURCE } from "../../modules/compliance/rules";
 import { chosenLists, decisionsOf, lastReviewDay, loadLists, loadReview, loadReviews } from "../../modules/compliance/store";
 import { addToPlan, removeJudgement, saveJudgement, saveLists, saveManagementReview } from "../../modules/compliance/write";
+import { auditWords } from "../../modules/audit-words";
+import { logFiles } from "../../modules/compliance/folder";
+import { messages } from "../../modules/compliance/messages";
 import { seedModuleDemos } from "../../modules/demo";
 import { dueItems, evidenceFor, exportsFor, moduleFacts } from "../../modules/hook-registry";
 import { MODULES } from "../../modules/registry";
@@ -205,6 +210,49 @@ describe("revisionsmappen", () => {
     // En avstängd modul lämnar inga filer.
     const some = await withUnit(unitId, () => exportsFor({ ...demo, modules: ["reports", "documents"] }, ctx));
     expect(some.map((f) => f.name)).toEqual(["Avvikelser", "Dokument"]);
+  });
+});
+
+describe("ändringsloggen i revisionsmappen", () => {
+  it("hämtas en bit i taget och delas i flera filer, utan att någon rad saknas eller kommer två gånger", async () => {
+    const c = await company("Logg1");
+    const other = await company("Logg2");
+    // Några ändringar till, så att loggen blir längre än en bit.
+    for (let i = 1; i <= 7; i++) await c.run((db) => db.action.create({ data: { title: `Åtgärd ${i}`, source: "manual" } }));
+    const who = { companyId: c.companyId, unitId: c.unitId };
+    const range = { gte: new Date(Date.now() - 86_400_000), lt: new Date(Date.now() + 86_400_000) };
+    const words = auditWords(MESSAGES.sv, "sv", c.row.pack);
+    const all = await unscoped(() => prisma.auditLog.findMany({ where: { companyId: c.companyId }, orderBy: { seq: "asc" } }));
+    expect(all.length).toBeGreaterThan(10);
+
+    const pages: number[][] = [];
+    for await (const page of auditPages(who, range, words, 4)) pages.push(page.map((r) => r.seq));
+    // Varje bit är full utom den sista, och tillsammans är de hela loggen i ordning.
+    expect(pages.slice(0, -1).every((p) => p.length === 4)).toBe(true);
+    expect(pages.at(-1)!.length).toBeGreaterThan(0);
+    expect(pages.flat()).toEqual(all.map((r) => r.seq));
+    // Går antalet jämnt upp blir det ingen tom bit sist.
+    const even: number[] = [];
+    for await (const page of auditPages(who, range, words, all.length)) even.push(page.length);
+    expect(even).toEqual([all.length]);
+
+    // Som filer: numrerade, med de äldsta raderna först. En kort logg är en fil utan nummer.
+    const split = await logFiles(auditPages(who, range, words, 4), messages.sv, 100);
+    expect(split.more).toBe(false);
+    expect(split.files.map((f) => f.name)).toEqual(pages.map((_, i) => `Ändringslogg ${i + 1}`));
+    expect(split.files.flatMap((f) => f.rows.map((r) => r[0]))).toEqual(all.map((r) => r.seq));
+    expect(split.files.at(-1)!.rows.at(-1)![3]).toBe('Lade till åtgärden "Åtgärd 7"');
+    const whole = await logFiles(auditPages(who, range, words), messages.sv, 100);
+    expect(whole.files.map((f) => [f.name, f.rows.length])).toEqual([["Ändringslogg", all.length]]);
+
+    // Perioden och spärren gäller: en annan period är tom, och det andra företagets rader är inte med.
+    const old = { gte: new Date("2020-01-01"), lt: new Date("2020-02-01") };
+    expect(await logFiles(auditPages(who, old, words, 4), messages.sv, 100)).toEqual({ files: [{ name: "Ändringslogg", rows: [] }], more: false });
+    const theirs = await unscoped(() => prisma.auditLog.findMany({ where: { companyId: other.companyId }, select: { id: true } }));
+    const ours: string[] = [];
+    for await (const page of auditPages(who, range, words, 4)) ours.push(...page.map((r) => r.id));
+    expect(theirs.length).toBeGreaterThan(0);
+    expect(ours.some((id) => theirs.some((t) => t.id === id))).toBe(false);
   });
 });
 

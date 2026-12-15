@@ -1,13 +1,12 @@
 import { redirect } from "next/navigation";
-import { auditBetween, AUDIT_EXPORT_MAX } from "@/core/audit-store";
+import { AUDIT_EXPORT_FILES, AUDIT_EXPORT_ROWS, auditPages } from "@/core/audit-store";
 import { todayIso } from "@/core/dates";
 import { writeSheet } from "@/core/excel";
-import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { withUnit } from "@/core/scope";
 import { safeFileName, zipFiles, zipResponse } from "@/core/zip";
 import { auditWords } from "@/modules/audit-words";
-import { listHtml, periodSchema, readme } from "@/modules/compliance/folder";
+import { listHtml, logFiles, periodSchema, readme } from "@/modules/compliance/folder";
 import { messages } from "@/modules/compliance/messages";
 import { evidenceSource } from "@/modules/compliance/source";
 import { warnDaysFor } from "@/modules/compliance/store";
@@ -34,7 +33,8 @@ export async function GET(req: Request) {
   const [{ lists }, exported, log] = await Promise.all([
     listsFor(user, lang),
     withUnit(user.unitId, async () => exportsFor(user, { lang, from, to, warnDays: await warnDaysFor(user.unitId), pack: user.pack })),
-    auditBetween(user, exportRange({ from, to }), auditWords(core, lang, user.pack)),
+    // Loggen hämtas en bit i taget och blir en fil för varje bit.
+    logFiles(auditPages(user, exportRange({ from, to }), auditWords(core, lang, user.pack)), m, AUDIT_EXPORT_FILES),
   ]);
 
   const dir = safeFileName(`${m.zipName} ${user.companyName} ${from} ${to}`);
@@ -53,14 +53,7 @@ export async function GET(req: Request) {
     files[unique(`${m.listsDir}/${name}`, "html")] = listHtml(l, { m, lang, company: user.companyName, unit: user.unitName, day: today, source });
   }
 
-  const sheets = [
-    ...exported,
-    {
-      name: m.exLog,
-      columns: exportColumns(m.exLogCols, [8, 18, 24, 60, 90]),
-      rows: log.rows.map((r) => [r.seq, r.at, r.who, r.title, r.changes.map((c) => fmt(m.exLogChange, { field: c.field, from: c.from, to: c.to })).join("; ") || null]),
-    },
-  ];
+  const sheets = [...exported, ...log.files.map((f) => ({ ...f, columns: exportColumns(m.exLogCols, [8, 18, 24, 60, 90]) }))];
   const listed: { name: string; rows: number }[] = [];
   for (const s of sheets) {
     const name = safeFileName(s.name);
@@ -69,6 +62,6 @@ export async function GET(req: Request) {
     listed.push({ name: path.slice(dir.length + 1, -".xlsx".length), rows: s.rows.length });
   }
 
-  files[`${dir}/${safeFileName(m.readmeName)}.txt`] = readme({ m, company: user.companyName, unit: user.unitName, from, to, day: today, by: user.name, lists: listNames, files: listed, logMore: log.more ? AUDIT_EXPORT_MAX : null });
+  files[`${dir}/${safeFileName(m.readmeName)}.txt`] = readme({ m, company: user.companyName, unit: user.unitName, from, to, day: today, by: user.name, lists: listNames, files: listed, logParts: log.files.length, logMore: log.more ? AUDIT_EXPORT_FILES * AUDIT_EXPORT_ROWS : null });
   return zipResponse(`${lang === "en" ? "audit-folder" : "revisionsmapp"}-${from}-${to}.zip`, zipFiles(files));
 }

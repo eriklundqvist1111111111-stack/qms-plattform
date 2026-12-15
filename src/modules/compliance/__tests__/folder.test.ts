@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { exportRange } from "@/modules/hooks";
 import { DEFAULT_CONTENT } from "../defaults";
-import { defaultPeriod, listHtml, periodSchema, readme } from "../folder";
+import type { AuditRow } from "@/core/audit-store";
+import { defaultPeriod, listHtml, logFiles, periodSchema, readme } from "../folder";
 import { messages } from "../messages";
 import { summarize } from "../rules";
 import type { LoadedList, Row } from "../store";
@@ -72,8 +73,43 @@ describe("kravlistan som fristående sida", () => {
 
 describe("textfilen i mappen", () => {
   it("säger vad mappen är, perioden, och vilka filer som finns", () => {
-    const text = readme({ m, company: "Lindqvist Mekaniska", unit: "Verkstaden", from: "2025-12-15", to: today, day: today, by: "Anna Ek", lists: ["Systematiskt arbetsmiljöarbete"], files: [{ name: "Avvikelser", rows: 6 }, { name: "Ändringslogg", rows: 5000 }], logMore: 5000 });
-    for (const part of ["Revisionsmapp för Lindqvist Mekaniska, Verkstaden", "Period: 2025-12-15 till 2026-12-15.", "Skapad 2026-12-15 av Anna Ek.", "- Kravlistor/Systematiskt arbetsmiljöarbete.html", "- Avvikelser.xlsx (rader: 6)", "de 5000 första i perioden är med"]) expect(text).toContain(part);
-    expect(readme({ m, company: "A", unit: "B", from: "2026-01-01", to: today, day: today, by: "C", lists: [], files: [], logMore: null })).not.toContain("fler rader");
+    const text = readme({ m, company: "Lindqvist Mekaniska", unit: "Verkstaden", from: "2025-12-15", to: today, day: today, by: "Anna Ek", lists: ["Systematiskt arbetsmiljöarbete"], files: [{ name: "Avvikelser", rows: 6 }, { name: "Ändringslogg 1", rows: 5000 }, { name: "Ändringslogg 2", rows: 12 }], logParts: 2, logMore: null });
+    for (const part of ["Revisionsmapp för Lindqvist Mekaniska, Verkstaden", "Period: 2025-12-15 till 2026-12-15.", "Skapad 2026-12-15 av Anna Ek.", "- Kravlistor/Systematiskt arbetsmiljöarbete.html", "- Avvikelser.xlsx (rader: 6)", "- Ändringslogg 2.xlsx (rader: 12)", "Ändringsloggen är delad i 2 filer, med de äldsta raderna i den första."]) expect(text).toContain(part);
+    expect(text).not.toContain("Välj en kortare period");
+    // En kort logg är en fil: då står inget om delar. Spärren vid väldigt många rader står för sig.
+    const short = { m, company: "A", unit: "B", from: "2026-01-01", to: today, day: today, by: "C", lists: [], files: [] };
+    expect(readme({ ...short, logParts: 1, logMore: null })).not.toMatch(/delad|kortare period/);
+    expect(readme({ ...short, logParts: 20, logMore: 100_000 })).toContain("Ändringsloggen har fler än 100000 rader i perioden: de 100000 äldsta är med. Välj en kortare period för att få med resten.");
+  });
+});
+
+describe("ändringsloggen i mappen", () => {
+  const row = (seq: number): AuditRow => ({ id: `r${seq}`, seq, at: "2026-12-15 10:00", who: "Anna Ek", wholeCompany: false, title: `Ändring ${seq}`, changes: seq % 2 ? [{ field: "Namn", from: "A", to: "B" }, { field: "Plats", from: "", to: "Lagret" }] : [] });
+  async function* pages(sizes: number[]) {
+    let seq = 0;
+    for (const n of sizes) yield Array.from({ length: n }, () => row(++seq));
+  }
+
+  it("en kort logg blir en fil med loggens namn, och en tom logg en fil utan rader", async () => {
+    const one = await logFiles(pages([3]), m, 20);
+    expect(one.more).toBe(false);
+    expect(one.files.map((f) => [f.name, f.rows.length])).toEqual([["Ändringslogg", 3]]);
+    expect(one.files[0]!.rows[0]).toEqual([1, "2026-12-15 10:00", "Anna Ek", "Ändring 1", "Namn: A → B; Plats:  → Lagret"]);
+    expect(one.files[0]!.rows[1]).toEqual([2, "2026-12-15 10:00", "Anna Ek", "Ändring 2", null]);
+    expect(await logFiles(pages([]), m, 20)).toEqual({ files: [{ name: "Ändringslogg", rows: [] }], more: false });
+  });
+
+  it("en lång logg delas i flera filer med nummer, äldst först, och ingen rad saknas eller kommer två gånger", async () => {
+    const many = await logFiles(pages([5, 5, 2]), m, 20);
+    expect(many.more).toBe(false);
+    expect(many.files.map((f) => [f.name, f.rows.length])).toEqual([["Ändringslogg 1", 5], ["Ändringslogg 2", 5], ["Ändringslogg 3", 2]]);
+    expect(many.files.flatMap((f) => f.rows.map((r) => r[0]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  it("spärren: fler bitar än som får plats tas inte med, och det sägs", async () => {
+    const capped = await logFiles(pages([5, 5, 5]), m, 2);
+    expect(capped.more).toBe(true);
+    expect(capped.files.map((f) => f.name)).toEqual(["Ändringslogg 1", "Ändringslogg 2"]);
+    expect((await logFiles(pages([5, 5]), m, 2)).more).toBe(false);
   });
 });

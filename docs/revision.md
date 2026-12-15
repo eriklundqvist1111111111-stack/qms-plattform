@@ -194,8 +194,8 @@ I mappen finns:
 | En Excel-fil för varje del | Det modulerna lämnar, se tabellen nedan. Bara påslagna moduler kommer med. |
 | `Ledningens genomgång.xlsx` | Genomgångarna under perioden: en rad för varje punkt i protokollet, med siffrorna från appen den dagen, anteckningen och besluten, och en rad för slutsatsen. |
 | `Handlingsplan.xlsx` | Åtgärderna som är öppna, och de som lades in eller blev klara under perioden, med var de kom från. |
-| `Ändringslogg.xlsx` | Vem som ändrade vad och när under perioden, äldst först. Högst 5 000 rader: finns det fler står det i textfilen, och hela loggen finns i appen. |
-| `Läs mig.txt` | Företaget, perioden, vem som skapade mappen och när, och vilka filer som finns med antal rader. |
+| `Ändringslogg.xlsx` | Vem som ändrade vad och när under perioden, äldst först. En lång logg delas i flera filer med 5 000 rader i varje (`Ändringslogg 1.xlsx`, `Ändringslogg 2.xlsx` och så vidare), så att inget saknas. |
+| `Läs mig.txt` | Företaget, perioden, vem som skapade mappen och när, vilka filer som finns med antal rader, och hur många filer loggen är delad i. |
 
 **Registren visar läget i dag, händelserna gäller perioden.** Ett register (dokument, leverantörer,
 utrustning) har inget datum att välja på: det är listan som den är när mappen skapas. Det som har hänt
@@ -220,8 +220,13 @@ inte heller i mappen.
 
 Så är den byggd: varje modul lämnar sina filer genom kroken `exports` (docs/moduler.md), som rubriker
 och rader. Modulen Revision frågar de påslagna modulerna (`exportsFor`), lägger till kravlistorna
-(`src/modules/compliance/folder.ts`), handlingsplanen och ändringsloggen (`auditBetween` i
-`src/core/audit-store.ts`), och packar allt till en zip-fil (`src/core/zip.ts`). Inget sparas på servern:
+(`src/modules/compliance/folder.ts`), handlingsplanen och ändringsloggen (`auditPages` i
+`src/core/audit-store.ts`), och packar allt till en zip-fil (`src/core/zip.ts`).
+
+**Ändringsloggen hämtas en bit i taget** (5 000 rader) och blir en fil för varje bit, så att en lång logg
+inte läses in på en gång. En kort logg är en fil utan nummer. Textfilen säger hur många filer loggen är
+delad i. Som en spärr tas högst 20 filer (100 000 rader) med i en mapp: finns det fler står det i
+textfilen, med rådet att välja en kortare period. Inget sparas på servern:
 mappen görs när den hämtas. En ny modul kommer med i mappen genom att lämna `exports`.
 
 ## Ledningens genomgång
@@ -337,7 +342,8 @@ läget följer handlingsplanen, underlaget, guiden, påminnelserna, revisionsmap
 rollerna).
 
 Revisionsmappen: `src/modules/compliance/__tests__/folder.test.ts` (perioden, kravlistan som sida utan
-kod i texten, textfilen), `src/core/__tests__/zip.test.ts` (filnamn och zip), `compliance.db.test.ts`
-(varje modul lämnar sina filer, lika många celler som rubriker, perioden, avstängda moduler) och
+kod i texten, textfilen, loggen i en eller flera filer), `src/core/__tests__/zip.test.ts` (filnamn och zip),
+`compliance.db.test.ts` (varje modul lämnar sina filer, lika många celler som rubriker, perioden,
+avstängda moduler, och loggen bit för bit utan att en rad saknas eller kommer två gånger) och
 `e2e/folder.spec.ts` (mappen laddas ner och packas upp, fel period, en del som slås på, modulen avstängd,
 och att bara den ansvariga kommer åt den).

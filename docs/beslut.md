@@ -39,8 +39,11 @@ Nyaste överst.
 - **Inget sparas på servern.** Mappen görs när den hämtas, så det finns ingen kopia att hålla reda på
   eller rensa.
 - **Kundens egna filer är inte med.** De ligger hos kunden (beslutet om filerna), och registret säger var.
-- **Högst fem år åt gången, och högst 5 000 rader ur ändringsloggen.** Det håller mappen liten nog att
-  göra på en gång. Blir loggen avkortad står det i textfilen.
+- **Högst fem år åt gången.** Det håller mappen liten nog att göra på en gång.
+- **En lång ändringslogg delas i flera filer, i stället för att kortas av.** Först togs bara de 5 000
+  äldsta raderna med, och det stod i textfilen i efterhand. Det var lätt att missa, och det var de
+  nyaste raderna som föll bort. Nu är det 5 000 rader i varje fil och så många filer som behövs. En
+  spärr finns kvar vid 20 filer (100 000 rader), så att mappen alltid går att göra på en gång.
 - **Att mappen laddas ner står inte i ändringsloggen.** Loggen visar ändringar, och att läsa ändrar
   inget. Läslänken loggas för att den släpper in någon utifrån.
 

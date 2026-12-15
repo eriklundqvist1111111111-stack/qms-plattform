@@ -4,6 +4,8 @@
  */
 import { z } from "zod";
 import { addMonths, isIsoDate } from "@/core/dates";
+import type { AuditRow } from "@/core/audit-store";
+import type { Cell } from "@/core/excel";
 import { fmt, type Lang } from "@/core/i18n";
 import type { ComplianceMessages } from "./messages";
 import { statusLabel } from "./rules";
@@ -22,6 +24,25 @@ export function periodSchema(today: string) {
   return z
     .object({ from: z.string().refine(isIsoDate), to: z.string().refine(isIsoDate) })
     .refine((v) => isIsoDate(v.from) && isIsoDate(v.to) && v.from <= v.to && v.to <= today && addMonths(v.from, FOLDER_MAX_YEARS * 12) >= v.to);
+}
+
+/**
+ * Ändringsloggen som filer till mappen: en fil för varje bit av loggen, äldst först. En kort logg blir en
+ * fil med loggens namn, en lång blir flera med nummer (Ändringslogg 1, Ändringslogg 2). Finns det fler
+ * bitar än `maxFiles` tas resten inte med, och `more` säger det.
+ */
+export async function logFiles(pages: AsyncIterable<AuditRow[]>, m: ComplianceMessages, maxFiles: number): Promise<{ files: { name: string; rows: Cell[][] }[]; more: boolean }> {
+  const parts: Cell[][][] = [];
+  let more = false;
+  for await (const page of pages) {
+    if (parts.length === maxFiles) {
+      more = true;
+      break;
+    }
+    parts.push(page.map((r) => [r.seq, r.at, r.who, r.title, r.changes.map((c) => fmt(m.exLogChange, { field: c.field, from: c.from, to: c.to })).join("; ") || null]));
+  }
+  if (parts.length === 0) parts.push([]);
+  return { files: parts.map((rows, i) => ({ name: parts.length === 1 ? m.exLog : `${m.exLog} ${i + 1}`, rows })), more };
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -77,7 +98,7 @@ ${body}
 }
 
 /** Textfilen överst i mappen: vad den är, perioden, och vilka filer som finns med hur många rader. */
-export function readme(opts: { m: ComplianceMessages; company: string; unit: string; from: string; to: string; day: string; by: string; lists: string[]; files: { name: string; rows: number }[]; logMore: number | null }): string {
+export function readme(opts: { m: ComplianceMessages; company: string; unit: string; from: string; to: string; day: string; by: string; lists: string[]; files: { name: string; rows: number }[]; logParts: number; logMore: number | null }): string {
   const { m } = opts;
   return [
     fmt(m.readmeTitle, { company: opts.company, unit: opts.unit }),
@@ -91,7 +112,8 @@ export function readme(opts: { m: ComplianceMessages; company: string; unit: str
     m.readmeFiles,
     ...opts.lists.map((l) => `- ${m.listsDir}/${l}.html`),
     ...opts.files.map((f) => `- ${fmt(m.readmeRows, { file: `${f.name}.xlsx`, n: f.rows })}`),
-    ...(opts.logMore ? ["", fmt(m.readmeLogMore, { n: opts.logMore })] : []),
+    ...(opts.logParts > 1 ? ["", fmt(m.readmeLogParts, { n: opts.logParts })] : []),
+    ...(opts.logMore ? [...(opts.logParts > 1 ? [] : [""]), fmt(m.readmeLogMore, { n: opts.logMore })] : []),
     "",
   ].join("\r\n");
 }
