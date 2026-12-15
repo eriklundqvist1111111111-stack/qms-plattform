@@ -5,16 +5,25 @@ import { redirect } from "next/navigation";
 import { asUser } from "@/core/audit";
 import { formObject } from "@/core/form";
 import { requirements } from "@/modules/compliance/content";
-import { findList } from "@/modules/compliance/content-for";
+import { complianceContent, findList } from "@/modules/compliance/content-for";
 import { messages } from "@/modules/compliance/messages";
 import { firstError, judgeSchema } from "@/modules/compliance/rules";
-import { addToPlan, removeJudgement, saveJudgement } from "@/modules/compliance/write";
+import { addToPlan, removeJudgement, saveJudgement, saveLists } from "@/modules/compliance/write";
 import { requireModule } from "@/modules/guard";
 
 export type FormState = { error: string | null; done?: number };
 
 function refresh() {
   revalidatePath("/", "layout");
+}
+
+/** Vilka kravlistor företaget använder. Bara den ansvariga. Nycklar som inte finns räknas inte. */
+export async function chooseLists(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireModule("compliance", { admin: true });
+  const chosen = form.getAll("lists").filter((v): v is string => typeof v === "string");
+  await asUser(user, (db) => saveLists(db, complianceContent(user.pack).lists, chosen));
+  refresh();
+  return { error: null, done: Date.now() };
 }
 
 /** Listan och kravet bakom nycklarna, i företagets egna listor. Nycklarna kommer från webbläsaren och kontrolleras här. */

@@ -145,22 +145,33 @@ export const hooks: ModuleHooks = {
 
   audit,
 
-  /** Underlaget till kravlistorna: att händelser rapporteras, tas om hand och anmäls. */
+  /** Underlaget till kravlistorna: att händelser rapporteras, tas om hand och anmäls, och kundernas reklamationer. */
   async evidence({ lang }) {
     const m = messages[lang];
     const since = new Date(Date.now() - 365 * 86_400_000);
-    const [total, year, fresh, open, serious] = await Promise.all([
+    const complaint = { kind: "complaint" };
+    const [total, year, fresh, open, serious, cYear, cFresh, cOpen] = await Promise.all([
       prisma.report.count(),
       prisma.report.count({ where: { createdAt: { gte: since } } }),
       prisma.report.count({ where: { status: "NEW" } }),
       prisma.report.count({ where: { status: { not: "DONE" } } }),
       prisma.report.count({ where: { serious: true, avReportedAt: null, kind: { not: "complaint" } } }),
+      prisma.report.count({ where: { ...complaint, createdAt: { gte: since } } }),
+      prisma.report.count({ where: { ...complaint, status: "NEW" } }),
+      prisma.report.count({ where: { ...complaint, status: { not: "DONE" } } }),
     ]);
     const key = "reports.handling";
-    if (serious) return [ev(key, "missing", fmt(m.evSerious, { n: serious }), "/reports")];
-    if (total === 0) return [ev(key, "review", m.evNone, "/reports")];
-    if (fresh) return [ev(key, "review", fmt(m.evNew, { year, n: fresh }), "/reports?status=new")];
-    return [ev(key, "ok", fmt(m.evOk, { year, open }), "/reports")];
+    const handling =
+      serious ? ev(key, "missing", fmt(m.evSerious, { n: serious }), "/reports")
+      : total === 0 ? ev(key, "review", m.evNone, "/reports")
+      : fresh ? ev(key, "review", fmt(m.evNew, { year, n: fresh }), "/reports?status=new")
+      : ev(key, "ok", fmt(m.evOk, { year, open }), "/reports");
+    // Kundreklamationerna för sig: en standard frågar efter dem särskilt.
+    const complaints =
+      cFresh ? ev("reports.complaints", "review", fmt(m.evComplaintsNew, { year: cYear, n: cFresh }), "/reports?status=new")
+      : cYear + cOpen === 0 ? ev("reports.complaints", "review", m.evComplaintsNone, "/reports")
+      : ev("reports.complaints", "ok", fmt(m.evComplaintsOk, { year: cYear, open: cOpen }), "/reports");
+    return [handling, complaints];
   },
 
   demo,

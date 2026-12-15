@@ -2,6 +2,23 @@
 
 Nyaste överst.
 
+## December 2026 – ISO 9001 som kravlista
+
+- **Listan följer 2026 års utgåva,** som kom den 16 september 2026. Certifikat mot 2015 års utgåva gäller
+  till 30 september 2029, men den som börjar nu ska börja mot den nya. Någon lista för 2015 görs inte.
+- **Kraven är sammanfattningar, inte standardens text.** Texten är upphovsrättsskyddad och får inte
+  återges, och den har inte lästs. Avsnittens nummer och rubriker är kontrollerade mot SIS. Det står
+  tydligt i listan, i utskriften och i docs/revision.md att listan inte ersätter standarden.
+- **Ett krav per avsnitt på andra nivån,** med några undantag där en modul handlar om just en
+  underrubrik (7.1.5 mätverktyg, 7.1.6 kunskap, 8.2.1 kundens reklamationer, 9.1.2 kundnöjdhet). Fler
+  nivåer hade gett en lista på över sextio rader, som ingen i ett litet företag går igenom.
+- **Underlag bara där modulen handlar om kravet.** Hellre *Inte bedömt* än ett *I ordning* som inte
+  betyder något. Riskbedömningen (arbetsmiljö) är inte underlag för 6.1, och dokumentregistret är inte
+  underlag för att en viss policy finns.
+- **En standard är ett val, en lag är med från början.** Företaget väljer listorna själv, och kan även
+  välja bort en lag (ett enmansföretag utan anställda). Bedömningarna ligger kvar när en lista väljs bort.
+- **Demoföretaget arbetar mot ISO 9001.** Det är den tänkta kunden: verkstaden inför en certifiering.
+
 ## December 2026 – kravlistor
 
 - **Steg 9 byggs i fyra delar:** kravlistorna, ISO 9001 och val av listor, läslänken och revisionsmappen,

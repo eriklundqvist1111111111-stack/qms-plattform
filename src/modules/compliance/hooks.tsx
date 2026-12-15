@@ -24,10 +24,22 @@ function find(listKey: string, reqKey: string): { list: RequirementList; ref: st
   return null;
 }
 
-/** Meningen och fälten i ändringsloggen för de egna bedömningarna. */
+/** Listans namn, i vilket paket som helst. */
+function listName(key: string, lang: Lang): string {
+  for (const c of [DEFAULT_CONTENT, ...PACKS.flatMap((p) => (p.content.compliance ? [p.content.compliance] : []))]) {
+    const list = c.lists.find((l) => l.key === key);
+    if (list) return list.name[lang];
+  }
+  return key;
+}
+
+/** Meningen och fälten i ändringsloggen för de egna bedömningarna och valet av listor. */
 function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
-  if (entry.tableName !== "RequirementJudgement") return null;
   const m = messages[lang];
+  if (entry.tableName === "ComplianceSettings") {
+    return { title: m.auditLists, labels: { lists: m.fieldLists }, show: (field, value) => (field === "lists" && Array.isArray(value) ? value.map((k) => listName(String(k), lang)).join("; ") || "–" : undefined) };
+  }
+  if (entry.tableName !== "RequirementJudgement") return null;
   const r = obj(entry.operation === "DELETE" ? entry.oldData : entry.newData);
   const hit = find(s(r.listKey), s(r.reqKey));
   const who = { ref: hit?.ref ?? s(r.reqKey), list: hit?.list.name[lang] ?? s(r.listKey) };

@@ -3,7 +3,8 @@ import type { SessionUser } from "@/core/auth";
 import type { Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { complianceContent } from "@/modules/compliance/content-for";
-import { loadLists, warnDaysFor } from "@/modules/compliance/store";
+import { activeLists } from "@/modules/compliance/rules";
+import { chosenLists, loadLists, warnDaysFor } from "@/modules/compliance/store";
 import { evidenceFor } from "@/modules/hook-registry";
 
 /**
@@ -11,6 +12,10 @@ import { evidenceFor } from "@/modules/hook-registry";
  * genom krokarna och lämnar det till modulen, som inte känner till de andra modulerna.
  */
 export async function listsFor(user: SessionUser, lang: Lang) {
-  const lists = complianceContent(user.pack).lists;
-  return withUnit(user.unitId, async () => loadLists(lists, await evidenceFor(user, { lang, warnDays: await warnDaysFor(user.unitId), pack: user.pack })));
+  const all = complianceContent(user.pack).lists;
+  return withUnit(user.unitId, async () => {
+    // Bara listorna som företaget använder. En lista som är bortvald finns inte, men dess bedömningar ligger kvar.
+    const lists = activeLists(all, await chosenLists());
+    return { all, lists: await loadLists(lists, await evidenceFor(user, { lang, warnDays: await warnDaysFor(user.unitId), pack: user.pack })) };
+  });
 }

@@ -27,6 +27,17 @@ export async function removeJudgement(db: Db, listKey: string, reqKey: string): 
 }
 
 /**
+ * Sparar vilka listor enheten använder, i listornas egen ordning. Bara nycklar som finns sparas. Samma val
+ * en gång till sparas inte om.
+ */
+export async function saveLists(db: Db, all: { key: string }[], chosen: string[]): Promise<void> {
+  const lists = all.map((l) => l.key).filter((k) => chosen.includes(k));
+  const row = await db.complianceSettings.findFirst();
+  if (!row) return void (await db.complianceSettings.create({ data: { lists } }));
+  if (row.lists.join() !== lists.join()) await db.complianceSettings.update({ where: { id: row.id }, data: { lists } });
+}
+
+/**
  * Lägger kravet i handlingsplanen, med den som gör det som ansvarig. Finns redan en öppen åtgärd för
  * kravet händer inget. Svarar med åtgärdens id.
  */

@@ -24,7 +24,7 @@ export default async function ListPrintPage({ params }: { params: Promise<{ list
   const { lang } = await getT();
   const m = messages[lang];
   const now = new Date();
-  const loaded = (await listsFor(user, lang)).find((l) => l.list.key === key);
+  const loaded = (await listsFor(user, lang)).lists.find((l) => l.list.key === key);
   if (!loaded) notFound();
   const { list, groups, summary: s } = loaded;
   const day = (iso: string) => formatDay(fromIso(iso), now, lang);

@@ -254,8 +254,15 @@ Steget byggs i fyra delar, en PR i taget.
 - **En brist kan läggas i handlingsplanen,** och listan går att **skriva ut** till en revisor eller inspektör.
 - Första listan: **Systematiskt arbetsmiljöarbete** (AFS 2023:1), som gäller alla med anställda.
 
-**Kvar:** ISO 9001 som lista och val av listor (9b), läslänken till revisorn och revisionsmappen (9c)
-och ledningens genomgång (9d). Hela steget:
+**9b – ISO 9001 och val av listor (klart december 2026).**
+
+- **ISO 9001:2026 som kravlista:** 31 krav i avsnitt 4–10, sammanfattade med egna ord. Avsnitten och
+  det som är nytt mot 2015 är kontrollerat mot SIS och ackrediteringsorganens övergångsdokument.
+  Standardens kravtext är inte läst: listan ersätter inte standarden.
+- **Val av listor:** en standard är ett val, en lag är med från början.
+- **Kundreklamationer** är ett eget underlag.
+
+**Kvar:** läslänken till revisorn och revisionsmappen (9c) och ledningens genomgång (9d). Hela steget:
 
 - **Kravlistor** som ligger ovanpå modulerna: ISO 9001, arbetsmiljöföreskrifterna och det kommunen
   frågar efter. Varje krav visar underlaget från modulerna: i ordning, se över eller brist.

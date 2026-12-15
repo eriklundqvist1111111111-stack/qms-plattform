@@ -28,7 +28,7 @@ export default async function ListPage({ params }: { params: Promise<{ list: str
   const m = messages[lang];
   const now = new Date();
   const admin = isAdmin(user.role);
-  const loaded = (await listsFor(user, lang)).find((l) => l.list.key === key);
+  const loaded = (await listsFor(user, lang)).lists.find((l) => l.list.key === key);
   if (!loaded) notFound();
   const { list, groups, summary: s } = loaded;
   const day = (iso: string) => formatDay(fromIso(iso), now, lang);

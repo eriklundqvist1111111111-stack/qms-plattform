@@ -10,8 +10,11 @@ import type { Text } from "@/core/modules";
  */
 export type Requirement = { key: string; ref: string; text: Text; help?: Text; evidence?: string[] };
 export type RequirementGroup = { title: Text; items: Requirement[] };
-/** `source` är lagen eller standarden med sin källa, som den står i utskriften. */
-export type RequirementList = { key: string; name: Text; short: Text; source: Text; groups: RequirementGroup[] };
+/**
+ * `source` är lagen eller standarden med sin källa, som den står i utskriften. En lista med `optional` är
+ * inte med från början: företaget väljer den (en standard man arbetar mot, till skillnad från en lag).
+ */
+export type RequirementList = { key: string; name: Text; short: Text; source: Text; optional?: boolean; groups: RequirementGroup[] };
 
 export type ComplianceContent = { lists: RequirementList[] };
 

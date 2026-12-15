@@ -98,6 +98,7 @@ model Unit {
   equipmentChecks  EquipmentCheck[]
   equipmentRecords EquipmentRecord[]
   requirementJudgements RequirementJudgement[]
+  complianceSettings    ComplianceSettings?
   emailLog       EmailLog[]
 
   @@index([companyId])
@@ -1057,4 +1058,14 @@ model RequirementJudgement {
   judgedByName String   @default("")
 
   @@unique([unitId, listKey, reqKey])
+}
+
+/// Vilka kravlistor enheten använder (docs/revision.md). Finns ingen rad gäller listorna som är med från början.
+model ComplianceSettings {
+  id        String   @id @default(cuid())
+  unitId    String   @unique @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Nycklarna på listorna som används.
+  lists     String[]
+  updatedAt DateTime @updatedAt
 }

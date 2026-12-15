@@ -5,8 +5,8 @@ modulerna: en lag eller standard som en lista med krav, där varje krav visar un
 appen och läget för det. Idén kommer från förskoleappens Tillsynsklar, och att varje krav visar sitt
 underlag från AeroClean.
 
-Steget byggs i delar. Den här delen (9a) är kravlistorna med den första listan. Kvar: ISO 9001 som lista
-och val av listor (9b), läslänken till revisorn och revisionsmappen (9c) och ledningens genomgång (9d).
+Steget byggs i delar. Klart: kravlistorna med listan för arbetsmiljöarbetet (9a), och ISO 9001 som lista
+med val av listor (9b). Kvar: läslänken till revisorn och revisionsmappen (9c) och ledningens genomgång (9d).
 
 ## Så fungerar det
 
@@ -43,6 +43,7 @@ kan ha det på annat sätt, och bedömer det självt.
 | `risks.assessment` | Risker | Riskbedömningen är gjord och inte äldre än ett år. Påbörjad eller för gammal: se över. |
 | `checks.done` | Kontroller | Det finns kontroller, och ingen är försenad. |
 | `reports.handling` | Avvikelser | Ärenden rapporteras och tas om hand. Nya som ingen har tagit: se över. Allvarligt som inte är anmält till Arbetsmiljöverket: brist. |
+| `reports.complaints` | Avvikelser | Kundreklamationer det senaste året är omhändertagna. Inga inlagda, eller nya som ingen har tagit: se över. |
 | `competence.records`, `competence.intro` | Kompetens | Kurser och intyg gäller, och personalen har en klar introduktion. |
 | `documents.register` | Dokument | Det finns dokument, och inga granskningar är försenade. |
 | `year.activities` | Året | Det som återkommer är inlagt, och inget är försenat. |
@@ -82,6 +83,17 @@ eller ett besök.
 `/compliance/<lista>/print` är listan som ett dokument: företaget och dagen, källan, summan, och krav för
 krav med läge, underlag och egna bedömningar. Det är det en revisor eller inspektör får.
 
+## Välj kravlistor
+
+En lista är antingen **med från början** (en lag som gäller alla, som arbetsmiljöarbetet) eller **ett
+val** (en standard som företaget arbetar mot, som ISO 9001). Den ansvariga väljer listorna under *Välj
+kravlistor* på sidan `/compliance`. Valet finns bara när det finns mer än en lista.
+
+- En lista som inte är vald **finns inte**: inget kort, och sidan finns inte.
+- Väljs en lista bort **ligger bedömningarna kvar**, och kommer tillbaka om listan väljs igen.
+- Även en lista som är med från början går att välja bort.
+- Valet står i ändringsloggen.
+
 ## Listan Systematiskt arbetsmiljöarbete
 
 Modulens första lista (`sam`), som gäller alla med anställda. Tolv krav ur **AFS 2023:1**, Systematiskt
@@ -110,6 +122,58 @@ Underlaget visar att något finns i appen, inte att det är bra nog. Att det fin
 att just skyddsronden görs. Därför heter läget *I ordning* och inte *Uppfyllt*, och företaget kan alltid
 göra en egen bedömning.
 
+## Listan ISO 9001:2026
+
+Modulens andra lista (`iso9001`), som företaget väljer. 31 krav i sju grupper, en per avsnitt 4–10 i
+**SS-EN ISO 9001:2026**, Ledningssystem för kvalitet – Krav (utgåva 5, fastställd 16 september 2026, som
+ersätter 2015 års utgåva).
+
+**Det här är kontrollerat mot källan, i december 2026:**
+
+- **Avsnittens nummer och svenska rubriker** kommer från standardens innehållsförteckning i SIS
+  förhandsvisning av SS-EN ISO 9001:2026 (sis.se), och de engelska från SIS förhandsvisning av den
+  engelska utgåvan.
+- **Vad som är nytt mot 2015** kommer från standardens förord (i samma förhandsvisning) och från
+  ackrediteringsorganens dokument om övergången (Global ACI, *Transition Requirements for ISO 9001:2026*):
+  risker och möjligheter står var för sig (6.1.1–6.1.3), kvalitetskultur och etiskt beteende har kommit
+  in i ledarskapet (5.1) och medvetenheten (7.3), planeringen av ändringar är skärpt (6.3),
+  internrevisionen har fått ett eget avsnitt om revisionsprogrammet (9.2.2), och ständig förbättring
+  är 10.1 (avsnitt 10.3 finns inte längre). Klimatförändringar i 4.1 kommer från tillägget 2024.
+- **Övergången:** certifikat mot 2015 års utgåva gäller längst till 30 september 2029, och nya
+  certifieringar görs bara mot 2026 års utgåva från 31 mars 2028 (Global ACI och ISO/TC 176).
+
+**Det här är inte kontrollerat:** standardens kravtext är upphovsrättsskyddad och har inte lästs. Kraven
+i listan är **sammanfattningar med egna ord**, skrivna utifrån avsnittens rubriker och det som är allmänt
+känt om standarden. De visar vad varje avsnitt handlar om, inte varje enskilt *ska*. Listan ersätter inte
+standarden: den som ska certifieras behöver ha den (den köps hos SIS), och certifieringsorganets
+bedömning gäller. Det står i listans källrad, i appen och i utskriften. **Någon som har standarden bör
+läsa igenom listan** innan den används inför en certifiering.
+
+| Avsnitt | Krav (kort) | Underlag |
+| --- | --- | --- |
+| 4.1–4.4 | Förutsättningar, intressenter, omfattning och processer. | Inget: bedöms av företaget |
+| 5.1–5.3 | Ledningens ansvar, kvalitetspolicy, roller och befogenheter. | Inget |
+| 6.1–6.3 | Risker och möjligheter, kvalitetsmål, planering av ändringar. | Inget |
+| 7.1, 7.1.6, 7.3, 7.4 | Resurser, kunskap, medvetenhet och kommunikation. | Inget |
+| 7.1.5 | Mätverktyg kalibreras och det syns om de är godkända. | Utrustning |
+| 7.2 | Kompetensen finns och går att visa. | Kompetens (kurser och intyg) |
+| 7.5 | Dokumenten finns, granskas och är i rätt version. | Dokument |
+| 8.1, 8.2, 8.3, 8.5, 8.6 | Styrning av arbetet, kundens krav, utveckling, produktion och frisläppning. | Inget |
+| 8.2.1 | Ett bestämt sätt att ta emot och svara på kundens synpunkter och reklamationer. | Avvikelser (kundreklamationer) |
+| 8.4 | Leverantörer väljs, bedöms och följs upp. | Leverantörer |
+| 8.7 | Det som inte uppfyller kraven tas om hand. | Avvikelser |
+| 9.1, 9.1.2, 9.2, 9.3 | Mätning och analys, kundnöjdhet, internrevision och ledningens genomgång. | Inget (ledningens genomgång får underlag i 9d) |
+| 10.1 | Förbättringar genomförs. | Handlingsplanen |
+| 10.2 | Fel rättas, orsaken utreds och åtgärden kontrolleras. | Avvikelser, Handlingsplanen |
+
+De flesta krav i standarden går inte att se i appen: de bedömer företaget självt, med var underlaget
+finns. **Underlag pekas bara ut där modulen verkligen handlar om kravet.** Riskbedömningen under Risker
+gäller arbetsmiljön och är inte underlag för standardens risker och möjligheter (6.1), och att det finns
+dokument i registret är inte underlag för att just kvalitetspolicyn finns (5.2).
+
+Krav som inte går att tillämpa (ofta 8.3, konstruktion och utveckling) bedöms som *Gäller inte*, med en
+mening om varför. Det motsvarar standardens krav på att motivera det som inte tillämpas (4.3).
+
 ## Innehållet
 
 Listorna är modulens eget innehåll (`src/modules/compliance/defaults.ts`). Ett branschpaket kan lägga
@@ -119,8 +183,10 @@ bedömningarna sparas med dem. Ett test kontrollerar att varje krav bara pekar p
 
 ## Demon
 
-Demon visar läget från det som är gjort i de andra modulerna, och har tre egna bedömningar: företagshälsovården
-och medverkan (i ordning), och de skriftliga instruktionerna (se över).
+Demon visar läget från det som är gjort i de andra modulerna, och har tre egna bedömningar i listan för
+arbetsmiljöarbetet: företagshälsovården och medverkan (i ordning), och de skriftliga instruktionerna (se
+över). Demoföretaget arbetar mot ISO 9001 och har valt den listan, med sex egna bedömningar: tre i ordning,
+en att se över, en brist (internrevisionen) och en som inte gäller (konstruktion och utveckling).
 
 ## Tester
 
