@@ -156,7 +156,7 @@ export function LogForm({ m, points, action, qr }: Props) {
               <p className="text-sm text-muted">{p.limit}{p.latest ? ` · ${p.latest}` : ""}</p>
             </div>
             <input
-              id={`v_${p.id}`} name={`v_${p.id}`} inputMode="decimal" autoComplete="off" maxLength={12}
+              id={`v_${p.id}`} name={`v_${p.id}`} inputMode="text" autoComplete="off" maxLength={12}
               value={values[p.id] ?? ""} onChange={(e) => setValues((prev) => ({ ...prev, [p.id]: e.target.value }))}
               aria-describedby={outside(p) ? `o_${p.id}` : undefined} className="field text-xl font-semibold"
             />

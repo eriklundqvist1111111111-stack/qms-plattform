@@ -94,8 +94,8 @@ describe("läget", () => {
 
   it("avvikelserna räknas per leverantör: det senaste året, och de som är öppna", () => {
     const rows = [{ day: "2026-12-01", open: true }, { day: "2025-12-15", open: false }, { day: "2025-12-14", open: false }, { day: "2024-03-01", open: true }];
-    expect(countLinked(rows, today)).toEqual({ year: 2, open: 2 });
-    expect(countLinked([], today)).toEqual({ year: 0, open: 0 });
+    expect(countLinked(rows, today)).toEqual({ year: 2, open: 2, openYear: 1 });
+    expect(countLinked([], today)).toEqual({ year: 0, open: 0, openYear: 0 });
   });
 });
 

@@ -216,7 +216,7 @@ const iso9001: RequirementList = {
           help: t("Utvecklar ni inget eget gäller kravet inte. Skriv varför i den egna bedömningen.", "If you develop nothing of your own, the requirement does not apply. Write why in your own judgement."),
         },
         {
-          key: "iso9001.leverantorer", ref: "8.4", evidence: ["suppliers.reviewed"],
+          key: "iso9001.leverantorer", ref: "8.4", evidence: ["suppliers.reviewed", "deliveries.checked"],
           text: t("Ni väljer och bedömer leverantörer efter bestämda kriterier, följer upp hur de sköter sig, och talar om för dem vad ni kräver.", "You select and assess suppliers against set criteria, follow up how they perform, and tell them what you require."),
         },
         {
@@ -319,7 +319,7 @@ const review: AgendaPoint[] = [
     help: t("Vad kom fram vid interna och externa revisioner och vid tillsyn? Hur ser läget ut i kravlistorna?", "What came out of internal and external audits and inspections? What is the status in the requirement lists?"),
   },
   {
-    key: "leverantorer", evidence: ["suppliers.reviewed"],
+    key: "leverantorer", evidence: ["suppliers.reviewed", "deliveries.checked"],
     title: t("Leverantörerna", "The suppliers"),
     help: t("Levererar de viktigaste leverantörerna det ni behöver, i tid och med rätt kvalitet?", "Do the most important suppliers deliver what you need, on time and with the right quality?"),
   },

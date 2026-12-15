@@ -12,6 +12,7 @@ Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och
 Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelser: docs/avvikelser.md.
 Kontroller och ronder: docs/kontroller.md. Loggar (mätvärden med gränser): docs/loggar.md.
 Paketet Kök (innehållet och källorna): docs/kok.md. Allergener (rätterna, gästernas QR-kod): docs/allergener.md.
+Leveranser (mottagningskontrollen, anmärkningen som blir en avvikelse om leverantören): docs/leveranser.md.
 Påminnelser med e-post: docs/paminnelser.md.
 Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömningens frågor: docs/risker.md.
 Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
@@ -212,6 +213,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   försenade*).
 - Den som listar användare att välja bland (ansvarig, ägare) tar bara de aktiva (`active: true`). En
   läslänks användare är avstängd och kommer därför aldrig med.
+- Sifferknapparna i mobilen (`inputMode="decimal"`) har inget minustecken på en iPhone: fält som kan få
+  minusgrader öppnar det vanliga tangentbordet (`inputMode="text"`), och värdet läses med `parseValue`.
+- En `<fieldset>` med kortets ram får sin `<legend>` mitt på kanten: lägg kortet (`card`) utanför fältgruppen.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

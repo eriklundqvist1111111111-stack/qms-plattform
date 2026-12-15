@@ -48,7 +48,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Revision och tillsyn | Krav för krav med underlag, revisionsmappen och ledningens genomgång (docs/revision.md). Läslänken hör till grunden | Frågelista, Export, Åtgärd, Årshjul | forskola-app | 9, klar |
 | Loggar | Mätvärden som loggas regelbundet mot en gräns, i appen eller via platsens QR-kod. Utanför gränsen blir en åtgärd som brådskar (docs/loggar.md) | Logg, Åtgärd | kok-app | 10a, klar |
 | Allergener | Rätterna med de 14 allergenerna, kontroll av hela listan, och gästernas sida via QR-kod (docs/allergener.md) | Register, Årshjul | kok-app | 10d, klar |
-| Leveranser | Mottagningskontroll, kopplad till leverantörerna och avvikelserna | Kontroll, Åtgärd | kok-app | 10e |
+| Leveranser | Mottagningskontrollen när en leverans kommer, i appen eller via QR-kod. En anmärkning blir en avvikelse om leverantören (docs/leveranser.md) | Kontroll, Åtgärd | kok-app | 10e, klar |
 | Flera enheter | Översikt över alla enheter, samlad lägesrapport | Översikten | forskola-app | 12 |
 
 Senare, när ett paket behöver dem: kemikalier, lokalen, personalenkäten, arbetsplatsträffen, krisplanen,
@@ -105,13 +105,13 @@ De här krokarna kopplar ihop moduler utan att de känner till varandra:
 
 | Krok | Vad den gör | Exempel |
 | --- | --- | --- |
-| `receiveIssue` | Tar emot en brist från en annan modul | Avvikelserna gör ett ärende av en brist vid en kontroll |
+| `receiveIssue` | Tar emot en brist från en annan modul. Bristen kan säga vad den gäller i en tredje modul (`subject`) | Avvikelserna gör ett ärende av en brist vid en kontroll, och av en leverans med anmärkning (som då gäller leverantören) |
 | `scheduled` | Det modulen har med datum, som Året visar | Kontrollerna |
-| `placeAvailable` | Om modulen har något på en viss plats | Kontrollerna, utrustningen |
+| `placeAvailable` | Om modulen har något på en viss plats | Kontrollerna, utrustningen, loggarna, leveranserna |
 | `due` | Det modulen har med datum som någon ansvarar för, till påminnelserna via e-post | Granskningar, aktiviteter, kontroller |
 | `facts` | Det modulen kan se själv, som guiden frågar efter (docs/guiden.md) | Att det finns dokument, aktiviteter eller en checklista |
 | `subjects` | Det modulen har som en annan moduls rader kan gälla | Leverantörerna och utrustningen, som en avvikelse kan gälla |
-| `linked` | Modulens rader som gäller något i en annan modul | Avvikelserna om leverantörer och utrustning |
+| `linked` | Modulens rader som gäller något i en annan modul. Med `words` byter modulen orden när raderna inte är öppna eller klara | Avvikelserna om leverantörer och utrustning, leveranserna från en leverantör (med eller utan anmärkning) |
 | `evidence` | Underlaget modulen kan visa för ett krav i en kravlista: läget, en mening och var det finns (docs/revision.md) | Att policyn är fastställd, att kontrollerna görs i tid |
 | `exports` | Modulens filer till revisionsmappen, som rubriker och rader: registren som de är i dag, och det som har hänt under perioden (docs/revision.md) | Avvikelserna under perioden, leverantörsregistret |
 
@@ -171,7 +171,7 @@ Paketen i dag:
 | Paket | Moduler från början | Guiden |
 | --- | --- | --- |
 | **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Revision, Dokument, Året | 36 frågor i sju områden, och en till var när Leverantörer och Utrustning slås på |
-| **Kök** (`kitchen`, docs/kok.md) | Avvikelser, Kontroller, Loggar, Allergener, Risker, Arbetsmiljö, Brandskydd, Kompetens, Leverantörer, Revision, Dokument, Året | 41 frågor i sex områden |
+| **Kök** (`kitchen`, docs/kok.md) | Avvikelser, Kontroller, Loggar, Leveranser, Allergener, Risker, Arbetsmiljö, Brandskydd, Kompetens, Leverantörer, Revision, Dokument, Året | 41 frågor i sex områden |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
 Planerade: *Verkstad och tillverkning (ISO 9001)* och *Förskola*.

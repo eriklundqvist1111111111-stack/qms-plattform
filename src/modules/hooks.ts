@@ -18,8 +18,11 @@ import type { TodoItem } from "@/core/overview";
 
 export type HookContext = { user: SessionUser; lang: Lang; now: Date };
 
-/** En brist som en modul lämnar över till en annan, t.ex. från en kontroll till avvikelserna. */
-export type Issue = { text: string; place: { id: string; name: string } | null; reporterName: string; source: "qr" | "app"; photos: { type: ImageType; data: Uint8Array }[] };
+/**
+ * En brist som en modul lämnar över till en annan, t.ex. från en kontroll till avvikelserna. `subject` är det
+ * bristen gäller i en tredje modul, t.ex. leverantören vid en leverans.
+ */
+export type Issue = { text: string; place: { id: string; name: string } | null; reporterName: string; source: "qr" | "app"; photos: { type: ImageType; data: Uint8Array }[]; subject?: SubjectRef | null };
 /** Vad bristen blev: modulens nyckel, radens id och en kort text att visa, t.ex. "Ärende 12". */
 export type IssueRef = { kind: string; id: string; label: string };
 
@@ -32,7 +35,12 @@ export type Subjects = { label: string; none: string; items: { id: string; name:
 export type SubjectRef = { kind: string; id: string; name: string };
 /** En rad i en modul som gäller något i en annan, t.ex. en avvikelse om en leverantör. Dagen som ÅÅÅÅ-MM-DD. */
 export type LinkedRow = { subjectId: string; id: string; title: string; detail: string; href: string; day: string; open: boolean };
-export type Linked = { title: string; empty: string; add: { label: string; href: (subjectId: string) => string }; rows: LinkedRow[] };
+/**
+ * `words` byter orden när raderna inte är ärenden som är öppna eller klara, t.ex. leveranser med eller utan
+ * anmärkning: raden i listan och tipset vid bedömningen (med {n} och {open}, räknat på det senaste året), och
+ * de två lägena.
+ */
+export type Linked = { title: string; empty: string; add: { label: string; href: (subjectId: string) => string }; rows: LinkedRow[]; words?: { line: string; hint: string; open: string; closed: string } };
 
 /**
  * Underlag som en modul visar för ett krav (docs/revision.md): läget just nu, en mening om det och var i

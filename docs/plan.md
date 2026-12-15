@@ -323,11 +323,14 @@ Hämtas från kök-appen. Steget byggs i delar, en PR i taget.
 - **Gästerna ser listan via en QR-kod** eller på papper, och köket får ett kort att sätta upp.
 - Listan är underlag i kravlistan för livsmedelskontrollen, och besvarar guidens fråga.
 
-**Kvar:**
+**10e – Leveranser (klart december 2026).** Hur det fungerar: docs/leveranser.md.
 
-- **10e – Leveranser:** mottagningskontrollen, kopplad till leverantörerna och avvikelserna.
+- **Mottagningskontrollen** i appen eller via platsens QR-kod, utan inloggning och utan täckning.
+- **Det som inte stämmer blir en avvikelse,** som gäller leverantören när den finns i registret.
+- **Leverantörens sida visar leveranserna,** och hur många som hade en anmärkning det senaste året.
+- I ett kök mäts kylvaror och frysvaror. I andra företag är det en ankomstkontroll utan mätvärden.
 
-Krisplanens rutiner byggs i steg 11, eftersom förskolan behöver samma sak.
+Steg 10 är därmed klart. Krisplanens rutiner byggs i steg 11, eftersom förskolan behöver samma sak.
 
 ### Steg 11 – Paketet Förskola
 

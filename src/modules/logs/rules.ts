@@ -5,64 +5,28 @@
 import { z } from "zod";
 import { addMonths, daysBetween, todayIso } from "@/core/dates";
 import { fmt, type Lang } from "@/core/i18n";
+import { formatValue, parseValue, valueText, withinLimits } from "@/core/numbers";
 import { EVERY, type Every, type LogKind } from "./content";
 import type { LogsMessages } from "./messages";
+
+// Talen och det som kommer ur mobilens kö är grundens byggklossar: leveranserna använder samma.
+export { formatValue, lowerFirst, parseValue, valueText, withinLimits } from "@/core/numbers";
+export { clientIdOf, measuredTime, OFFLINE_MAX_DAYS } from "@/core/offline-input";
 
 export const SOURCE = "logs";
 /** Via QR-koden tas högst så här många mätvärden emot per enhet på tio minuter. */
 export const QR_MAX_PER_10_MIN = 60;
 /** Historiken på en mätpunkt visar så här många värden. */
 export const HISTORY = 60;
-/** Ett värde som sparades i mobilen utan täckning räknas från när det mättes, om det är högst så här gammalt. */
-export const OFFLINE_MAX_DAYS = 3;
 /** Utskriften visar så här många dagar bakåt. */
 export const PRINT_DAYS = 30;
-
-/**
- * När ett värde mättes, enligt mobilen. Tiden gäller om den går att läsa, inte ligger i framtiden och är
- * högst tre dygn gammal. Annars gäller nu.
- */
-export function measuredTime(raw: string | null | undefined, now: Date): Date {
-  const t = raw ? new Date(raw) : null;
-  if (!t || Number.isNaN(t.getTime())) return now;
-  if (t.getTime() > now.getTime()) return now;
-  return now.getTime() - t.getTime() <= OFFLINE_MAX_DAYS * 86_400_000 ? t : now;
-}
-
-/** Id:t från mobilen för en omgång mätvärden. Null om det inte ser ut som ett id. */
-export function clientIdOf(raw: unknown): string | null {
-  return typeof raw === "string" && /^[A-Za-z0-9-]{8,64}$/.test(raw) ? raw : null;
-}
 
 /** Nyckeln för åtgärden när en mätpunkt är utanför gränsen: högst en öppen per mätpunkt. */
 export function pointSourceKey(id: string): string {
   return `point:${id}`;
 }
 
-/**
- * Ett värde som det skrivs: med komma eller punkt, och med vanligt eller långt minustecken. Högst sex
- * siffror före och två efter kommat. Null om det inte är ett tal.
- */
-export function parseValue(text: string): number | null {
-  const t = text.trim().replace(/\s/g, "").replace(",", ".").replace(/^[−–]/, "-").replace(/^\+/, "");
-  return /^-?\d{1,6}(\.\d{1,2})?$/.test(t) ? Number(t) : null;
-}
-
-/** Värdet som det visas: komma på svenska, och ett riktigt minustecken. */
-export function formatValue(v: number, lang: Lang): string {
-  const text = String(Math.round(v * 100) / 100);
-  return (lang === "sv" ? text.replace(".", ",") : text).replace("-", "−");
-}
-
-export function valueText(v: number, measure: string, lang: Lang): string {
-  return measure ? `${formatValue(v, lang)} ${measure}` : formatValue(v, lang);
-}
-
 type Limits = { min: number | null; max: number | null };
-
-export function withinLimits(v: number, { min, max }: Limits): boolean {
-  return (min === null || v >= min) && (max === null || v <= max);
-}
 
 /** Gränsen i ord: "Högst 8 °C", "Minst 60 °C", "Mellan 18 och 22 °C" eller "Ingen gräns". */
 export function limitText(l: Limits, measure: string, m: LogsMessages, lang: Lang): string {
@@ -71,11 +35,6 @@ export function limitText(l: Limits, measure: string, m: LogsMessages, lang: Lan
   if (l.max !== null) return fmt(m.limitMax, { max: v(l.max) });
   if (l.min !== null) return fmt(m.limitMin, { min: v(l.min) });
   return m.limitNone;
-}
-
-/** Samma text mitt i en mening: liten bokstav först, men enheten (t.ex. °C) som den är. */
-export function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 export function everyLabel(every: string, m: LogsMessages): string {
