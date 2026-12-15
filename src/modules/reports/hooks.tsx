@@ -7,7 +7,7 @@ import { fmt, type Lang } from "@/core/i18n";
 import { prisma } from "@/core/db";
 import { isModuleOn } from "@/core/modules";
 import { withUnit } from "@/core/scope";
-import type { ModuleHooks } from "../hooks";
+import { ev, type ModuleHooks } from "../hooks";
 import { MODULES } from "../registry";
 import { messages } from "./messages";
 import { createReport } from "./report-write";
@@ -144,6 +144,24 @@ export const hooks: ModuleHooks = {
   },
 
   audit,
+
+  /** Underlaget till kravlistorna: att händelser rapporteras, tas om hand och anmäls. */
+  async evidence({ lang }) {
+    const m = messages[lang];
+    const since = new Date(Date.now() - 365 * 86_400_000);
+    const [total, year, fresh, open, serious] = await Promise.all([
+      prisma.report.count(),
+      prisma.report.count({ where: { createdAt: { gte: since } } }),
+      prisma.report.count({ where: { status: "NEW" } }),
+      prisma.report.count({ where: { status: { not: "DONE" } } }),
+      prisma.report.count({ where: { serious: true, avReportedAt: null, kind: { not: "complaint" } } }),
+    ]);
+    const key = "reports.handling";
+    if (serious) return [ev(key, "missing", fmt(m.evSerious, { n: serious }), "/reports")];
+    if (total === 0) return [ev(key, "review", m.evNone, "/reports")];
+    if (fresh) return [ev(key, "review", fmt(m.evNew, { year, n: fresh }), "/reports?status=new")];
+    return [ev(key, "ok", fmt(m.evOk, { year, open }), "/reports")];
+  },
 
   demo,
 };

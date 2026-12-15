@@ -10,6 +10,7 @@ export const equipment: ModuleDef = {
   },
   menu: { label: { sv: "Utrustning", en: "Equipment" }, icon: "wrench" },
   facts: ["equipment.checked"],
+  evidence: ["equipment.checked"],
   place: {
     path: "/u",
     label: { sv: "Se om utrustningen får användas", en: "See if the equipment may be used" },

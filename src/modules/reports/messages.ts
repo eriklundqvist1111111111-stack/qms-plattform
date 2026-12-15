@@ -3,6 +3,10 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Avvikelser",
+  evNone: "Inga ärenden är rapporterade än.",
+  evSerious: "Allvarliga händelser som inte är anmälda till Arbetsmiljöverket: {n}.",
+  evNew: "Ärenden det senaste året: {year}. Nya som ingen har tagit hand om: {n}.",
+  evOk: "Ärenden det senaste året: {year}. Öppna: {open}. Orsaken skrivs in innan ett ärende stängs.",
   eyebrow: "Avvikelser och rapporter",
   summary: "{open} öppna ärenden. {fresh} är nya och {verify} väntar på kontroll.",
   summaryNone: "Inga öppna ärenden.",
@@ -206,6 +210,10 @@ export type ReportMessages = typeof sv;
 
 const en: ReportMessages = {
   title: "Deviations",
+  evNone: "No cases have been reported yet.",
+  evSerious: "Serious events not reported to the Work Environment Authority: {n}.",
+  evNew: "Cases in the past year: {year}. New ones that no one has taken on: {n}.",
+  evOk: "Cases in the past year: {year}. Open: {open}. The cause is entered before a case is closed.",
   eyebrow: "Deviations and reports",
   summary: "{open} open cases. {fresh} are new and {verify} are waiting for verification.",
   summaryNone: "No open cases.",

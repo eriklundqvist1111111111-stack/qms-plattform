@@ -2,6 +2,29 @@
 
 Nyaste överst.
 
+## December 2026 – kravlistor
+
+- **Steg 9 byggs i fyra delar:** kravlistorna, ISO 9001 och val av listor, läslänken och revisionsmappen,
+  och ledningens genomgång.
+- **Underlaget är en egen krok** (`evidence`), skild från det guiden frågar efter (`facts`). Guiden
+  behöver ett ja eller nej. Ett krav behöver tre lägen, en mening att visa för en revisor och en länk.
+- **Alla moduler visar underlag från början,** även det som ingen lista frågar efter än. Då är nästa lista
+  bara innehåll.
+- **Den egna bedömningen gäller före appens underlag.** Företaget kan ha sin policy i en pärm, och det är
+  företaget som svarar för kraven. Säger appen något annat står det bredvid, så att det inte glöms.
+- **En egen bedömning gäller i ett år,** sedan ska den ses över. Annars blir en bedömning från första
+  dagen sann för alltid. Ett år är appens val.
+- **Underlag från en avstängd modul syns inte,** och kravet blir inte en brist utan *Inte bedömt*. En
+  avstängd modul betyder att företaget gör det på annat sätt, inte att det saknas.
+- **Kravlistorna larmar inte** på översikten eller i menyn, och lägger inget i handlingsplanen av sig
+  själva. Guiden och modulerna säger redan vad som ska göras: samma brist ska inte tjata från tre håll.
+  En brist läggs i handlingsplanen med en knapp.
+- **Modulen är med från början i Allmänt företag,** med listan för arbetsmiljöarbetet. De reglerna gäller
+  alla med anställda.
+- **Kraven är skrivna med egna ord,** med var de står. Föreskriftens text gäller, och källan står överst
+  i listan och i utskriften.
+- **Läget heter I ordning, inte Uppfyllt.** Appen ser att något finns, inte att det är bra nog.
+
 ## December 2026 – utrustning och kalibrering
 
 - **Utrustning är inte med från början i Allmänt företag,** av samma skäl som Leverantörer. Den slås på

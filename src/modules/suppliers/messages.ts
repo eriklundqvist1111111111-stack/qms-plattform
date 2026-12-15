@@ -3,6 +3,9 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Leverantörer",
+  evNoCritical: "Inga leverantörer är märkta som viktiga.",
+  evNotReviewed: "Viktiga leverantörer som inte är bedömda det senaste året: {n} av {total}.",
+  evOk: "Viktiga leverantörer: {total}. Alla är bedömda det senaste året.",
   eyebrow: "De ni köper av",
   summary: "{suppliers}. {expired} intyg har gått ut, {soon} går ut inom {days} dagar och {due} ska bedömas.",
   countSuppliers: "{n} leverantörer",
@@ -149,6 +152,9 @@ export type SuppliersMessages = typeof sv;
 
 const en: SuppliersMessages = {
   title: "Suppliers",
+  evNoCritical: "No suppliers are marked as important.",
+  evNotReviewed: "Important suppliers not assessed in the past year: {n} of {total}.",
+  evOk: "Important suppliers: {total}. All have been assessed in the past year.",
   eyebrow: "The ones you buy from",
   summary: "{suppliers}. {expired} certificates have expired, {soon} expire within {days} days and {due} are to be assessed.",
   countSuppliers: "{n} suppliers",

@@ -10,10 +10,11 @@ import { enabledModules, placeLinks, type PlaceLink } from "@/core/modules";
 import type { DueItem } from "@/core/reminders";
 import { hooks as checks } from "./checks/hooks";
 import { hooks as competence } from "./competence/hooks";
+import { hooks as compliance } from "./compliance/hooks";
 import { hooks as documents } from "./documents/hooks";
 import { hooks as equipment } from "./equipment/hooks";
 import { hooks as fire } from "./fire/hooks";
-import type { Linked, ModuleHooks, Subjects } from "./hooks";
+import type { Evidence, EvidenceContext, Linked, ModuleHooks, Subjects } from "./hooks";
 import { MODULES } from "./registry";
 import { hooks as reports } from "./reports/hooks";
 import { hooks as risks } from "./risks/hooks";
@@ -21,7 +22,7 @@ import { hooks as suppliers } from "./suppliers/hooks";
 import { hooks as workenv } from "./workenv/hooks";
 import { hooks as year } from "./year/hooks";
 
-export const HOOKS: Record<string, ModuleHooks> = { reports, checks, risks, workenv, fire, competence, suppliers, equipment, documents, year };
+export const HOOKS: Record<string, ModuleHooks> = { reports, checks, risks, workenv, fire, competence, suppliers, equipment, compliance, documents, year };
 
 /** Krokarna för modulerna som är på för den inloggades företag, i registrets ordning. */
 export function activeHooks(user: Pick<SessionUser, "isDemo" | "modules">): { key: string; hooks: ModuleHooks }[] {
@@ -71,6 +72,15 @@ export async function linkedTo(company: { isDemo: boolean; modules: string[] }, 
   const mods = enabledModules(MODULES, company).filter((m) => m.key !== kind);
   const lists = await Promise.all(mods.map(async (m) => ({ key: m.key, linked: (await HOOKS[m.key]?.linked?.(kind, lang)) ?? null })));
   return lists.flatMap((l) => (l.linked ? [{ key: l.key, ...l.linked }] : []));
+}
+
+/**
+ * Underlaget från de påslagna modulerna, per nyckel, med modulen det kommer från. Körs inom enheten
+ * (`withUnit`). Underlag från en avstängd modul finns inte med: då visas det inte heller.
+ */
+export async function evidenceFor(company: { isDemo: boolean; modules: string[] }, ctx: EvidenceContext): Promise<Map<string, Evidence & { module: string }>> {
+  const lists = await Promise.all(enabledModules(MODULES, company).map(async (m) => ((await HOOKS[m.key]?.evidence?.(ctx)) ?? []).map((e) => ({ ...e, module: m.key }))));
+  return new Map(lists.flat().map((e) => [e.key, e]));
 }
 
 /** Ändringsloggens mening för en moduls tabell. Gäller även avstängda moduler: det som har hänt står kvar. */

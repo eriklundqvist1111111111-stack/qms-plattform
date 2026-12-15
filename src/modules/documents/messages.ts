@@ -3,6 +3,9 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Dokument",
+  evNone: "Inga dokument i registret.",
+  evLate: "Dokument: {n}. Försenade granskningar: {late}.",
+  evOk: "Dokument: {n}. Alla är granskade i tid.",
   eyebrow: "Dokument och rutiner",
   summary: "{n} dokument i registret. {late} är försenade för granskning och {soon} ska granskas inom {days} dagar.",
   summaryEmpty: "Inga dokument i registret än.",
@@ -161,6 +164,9 @@ export type DocMessages = typeof sv;
 
 const en: DocMessages = {
   title: "Documents",
+  evNone: "No documents in the register.",
+  evLate: "Documents: {n}. Late reviews: {late}.",
+  evOk: "Documents: {n}. All are reviewed on time.",
   eyebrow: "Documents and procedures",
   summary: "{n} documents in the register. {late} are overdue for review and {soon} are due for review within {days} days.",
   summaryEmpty: "No documents in the register yet.",

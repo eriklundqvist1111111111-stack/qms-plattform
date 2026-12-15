@@ -41,6 +41,11 @@ export type ModuleDef = {
    */
   facts?: string[];
   /**
+   * Underlag som modulen kan visa för ett krav i en kravlista (docs/revision.md), t.ex. "workenv.policy".
+   * Varje underlag börjar med modulens nyckel och en punkt. Kroken `evidence` svarar med läget just nu.
+   */
+  evidence?: string[];
+  /**
    * Modulen har något att göra på en plats, utan inloggning (docs/platser.md). Platsens QR-kod leder till
    * `path`/<kod>. `label` är knappen när flera moduler delar på koden, och `sign` raden på skylten.
    */
@@ -124,6 +129,7 @@ export function registryProblems(all: ModuleDef[]): string[] {
     if (seen.has(m.key)) out.push(`${m.key}: nyckeln finns två gånger.`);
     seen.add(m.key);
     for (const f of m.facts ?? []) if (!f.startsWith(`${m.key}.`) || !/^[a-z0-9.-]+$/.test(f)) out.push(`${m.key}: uppgiften ${f} ska börja med modulens nyckel och en punkt.`);
+    for (const e of m.evidence ?? []) if (!e.startsWith(`${m.key}.`) || !/^[a-z0-9.-]+$/.test(e)) out.push(`${m.key}: underlaget ${e} ska börja med modulens nyckel och en punkt.`);
     for (const t of [m.name, m.short, m.menu.label, ...(m.search ? [m.search] : []), ...(m.place ? [m.place.label, m.place.sign] : []), ...(m.links ?? []).map((l) => l.text)]) {
       if (!t.sv.trim() || !t.en.trim()) out.push(`${m.key}: en text saknas på svenska eller engelska.`);
     }

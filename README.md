@@ -29,7 +29,8 @@ Kom igång-guiden (docs/guiden.md), riskbedömningen (docs/risker.md) och arbets
 uppgiftsfördelning och årlig uppföljning (docs/arbetsmiljo.md), och brandskyddet med
 utrymningsövningar (docs/brandskydd.md), och kompetensregistret med kurser och intyg som går ut
 (docs/kompetens.md), och leverantörerna med intyg, bedömning och avvikelser per leverantör
-(docs/leverantorer.md), och utrustningen med kalibrering, service och spärr (docs/utrustning.md). Nästa
-del är revision och tillsyn (docs/plan.md, steg 9).
+(docs/leverantorer.md), utrustningen med kalibrering, service och spärr (docs/utrustning.md), och
+kravlistor där varje krav visar sitt underlag (docs/revision.md). Nästa del är resten av revision och
+tillsyn (docs/plan.md, steg 9).
 
 Next.js, Prisma och PostgreSQL.

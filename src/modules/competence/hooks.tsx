@@ -7,11 +7,11 @@ import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { warnDaysFor } from "@/core/unit-store";
 import { PACKS } from "@/packs/registry";
-import type { ModuleHooks } from "../hooks";
+import { ev, type ModuleHooks } from "../hooks";
 import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
 import { demo } from "./setup";
-import { expiring } from "./store";
+import { expiring, loadCompetence } from "./store";
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
@@ -113,6 +113,20 @@ export const hooks: ModuleHooks = {
   /** Guiden kan se att introduktionen används: minst en som arbetar här har en klar introduktion. */
   async facts() {
     return (await prisma.staff.count({ where: { active: true, introDoneAt: { not: null } } })) > 0 ? ["competence.intro"] : [];
+  },
+
+  /** Underlaget till kravlistorna: att personalen har de kunskaper som behövs, och en introduktion. */
+  async evidence({ lang, warnDays }) {
+    const m = messages[lang];
+    const data = await loadCompetence(warnDays);
+    const staff = data.people.filter((p) => p.active);
+    if (staff.length === 0) return [ev("competence.records", "missing", m.evNoStaff, "/competence"), ev("competence.intro", "missing", m.evNoStaff, "/competence")];
+    const t = data.total;
+    const intro = staff.filter((p) => p.introDoneAt).length;
+    return [
+      t.expired ? ev("competence.records", "missing", fmt(m.evExpired, { n: t.expired }), "/competence") : t.soon + t.missing ? ev("competence.records", "review", fmt(m.evSoon, { soon: t.soon, missing: t.missing }), "/competence") : ev("competence.records", "ok", fmt(m.evOk, { people: staff.length }), "/competence"),
+      intro === 0 ? ev("competence.intro", "missing", m.evIntroNone, "/competence") : intro < staff.length ? ev("competence.intro", "review", fmt(m.evIntroSome, { n: intro, total: staff.length }), "/competence") : ev("competence.intro", "ok", fmt(m.evIntroAll, { total: staff.length }), "/competence"),
+    ];
   },
 
   demo,

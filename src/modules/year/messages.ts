@@ -3,6 +3,9 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Året",
+  evNone: "Inget är inlagt i Året.",
+  evLate: "Aktiviteter: {n}. Försenade: {late}.",
+  evOk: "Aktiviteter: {n}. Alla är gjorda i tid.",
   eyebrow: "Återkommande aktiviteter",
   summary: "{n} aktiviteter. {late} är försenade och {soon} ska göras inom {days} dagar.",
   summaryEmpty: "Inga aktiviteter än.",
@@ -93,6 +96,9 @@ export type YearMessages = typeof sv;
 
 const en: YearMessages = {
   title: "Annual plan",
+  evNone: "Nothing has been added to the annual plan.",
+  evLate: "Activities: {n}. Late: {late}.",
+  evOk: "Activities: {n}. All are done on time.",
   eyebrow: "Recurring activities",
   summary: "{n} activities. {late} are overdue and {soon} are due within {days} days.",
   summaryEmpty: "No activities yet.",

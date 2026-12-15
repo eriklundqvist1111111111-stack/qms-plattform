@@ -3,6 +3,15 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Arbetsmiljö",
+  evPolicyOk: "Arbetsmiljöpolicyn är fastställd.",
+  evPolicyNone: "Ingen arbetsmiljöpolicy är fastställd.",
+  evTasksOk: "Uppgifterna i arbetsmiljöarbetet är fördelade skriftligt. Fördelningar som gäller: {n}.",
+  evTasksNone: "Inga uppgifter i arbetsmiljöarbetet är fördelade.",
+  evRepOk: "Det står vem som är skyddsombud, eller att ni inte har något.",
+  evRepNone: "Det står inte vem som är skyddsombud.",
+  evReviewOk: "Den årliga uppföljningen är gjord det senaste året.",
+  evReviewOld: "Den årliga uppföljningen är mer än ett år gammal.",
+  evReviewNone: "Ingen årlig uppföljning är gjord.",
   eyebrow: "Systematiskt arbetsmiljöarbete",
   lead: "Det som ska finnas skriftligt: policyn, vem som gör vad, skyddsombudet och den årliga uppföljningen.",
   back: "Till arbetsmiljön",
@@ -200,6 +209,15 @@ export type WorkEnvMessages = typeof sv;
 
 const en: WorkEnvMessages = {
   title: "Work environment",
+  evPolicyOk: "The work environment policy has been adopted.",
+  evPolicyNone: "No work environment policy has been adopted.",
+  evTasksOk: "The tasks in the work environment management are assigned in writing. Assignments in force: {n}.",
+  evTasksNone: "No tasks in the work environment management have been assigned.",
+  evRepOk: "It says who the safety representative is, or that you do not have one.",
+  evRepNone: "It does not say who the safety representative is.",
+  evReviewOk: "The annual review has been done in the past year.",
+  evReviewOld: "The annual review is more than a year old.",
+  evReviewNone: "No annual review has been done.",
   eyebrow: "Systematic work environment management",
   lead: "What must exist in writing: the policy, who does what, the safety representative and the annual review.",
   back: "To the work environment",

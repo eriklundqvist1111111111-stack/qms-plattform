@@ -10,5 +10,6 @@ export const risks: ModuleDef = {
   },
   menu: { label: { sv: "Risker", en: "Risks" }, icon: "shield" },
   facts: ["risks.done"],
+  evidence: ["risks.assessment"],
   links: [{ with: "year", text: { sv: "Nästa genomgång av riskbedömningen syns i Året.", en: "The next review of the risk assessment shows in the annual plan." } }],
 };

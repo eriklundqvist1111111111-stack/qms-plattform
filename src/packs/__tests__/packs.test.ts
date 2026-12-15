@@ -5,6 +5,7 @@ import { findPack, packProblems } from "@/core/packs";
 import { contentProblems as checks } from "@/modules/checks/content";
 import { contentProblems as documents } from "@/modules/documents/content";
 import { contentProblems as competence } from "@/modules/competence/content";
+import { contentProblems as compliance } from "@/modules/compliance/content";
 import { contentProblems as equipment } from "@/modules/equipment/content";
 import { contentProblems as fire } from "@/modules/fire/content";
 import { HOOKS } from "@/modules/hook-registry";
@@ -23,7 +24,7 @@ describe("branschpaketen", () => {
   it("modulernas delar av paketen går att använda", () => {
     for (const p of PACKS) {
       const c = p.content;
-      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : []), ...(c.suppliers ? suppliers(c.suppliers) : []), ...(c.equipment ? equipment(c.equipment) : [])], p.key).toEqual([]);
+      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : []), ...(c.suppliers ? suppliers(c.suppliers) : []), ...(c.equipment ? equipment(c.equipment) : []), ...(c.compliance ? compliance(c.compliance, new Set(MODULES.flatMap((m) => m.evidence ?? []))) : [])], p.key).toEqual([]);
     }
   });
 

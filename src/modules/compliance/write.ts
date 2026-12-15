@@ -1,0 +1,44 @@
+/**
+ * Sparar företagets egna bedömningar av krav, och åtgärden för en brist. Körs i en ändring (`asUser`) för
+ * enheten. Ligger för sig, utan något som bara går att köra i appen, så att demon kan använda det.
+ */
+import type { Db } from "@/core/audit";
+import { fmt, type Lang } from "@/core/i18n";
+import type { Requirement, RequirementList } from "./content";
+import { messages } from "./messages";
+import { ACTION_DAYS, requirementSourceKey, SOURCE, type JudgeInput } from "./rules";
+
+type By = { id: string; name: string };
+
+/**
+ * En egen bedömning av ett krav: en rad per krav, som ändras när bedömningen görs om. Samma bedömning en
+ * gång till sparas inte om (den förra dagen står kvar).
+ */
+export async function saveJudgement(db: Db, by: By, listKey: string, reqKey: string, input: JudgeInput, now = new Date()): Promise<void> {
+  const row = await db.requirementJudgement.findFirst({ where: { listKey, reqKey } });
+  if (!row) return void (await db.requirementJudgement.create({ data: { listKey, reqKey, status: input.status, note: input.note, judgedAt: now, judgedById: by.id, judgedByName: by.name } }));
+  if (row.status === input.status && row.note === input.note) return;
+  await db.requirementJudgement.update({ where: { id: row.id }, data: { status: input.status, note: input.note, judgedAt: now, judgedById: by.id, judgedByName: by.name } });
+}
+
+/** Tar bort den egna bedömningen: då gäller appens underlag. Den står kvar i ändringsloggen. */
+export async function removeJudgement(db: Db, listKey: string, reqKey: string): Promise<void> {
+  await db.requirementJudgement.deleteMany({ where: { listKey, reqKey } });
+}
+
+/**
+ * Lägger kravet i handlingsplanen, med den som gör det som ansvarig. Finns redan en öppen åtgärd för
+ * kravet händer inget. Svarar med åtgärdens id.
+ */
+export async function addToPlan(db: Db, by: By & { lang: Lang }, list: RequirementList, req: Requirement, note: string, now = new Date()): Promise<string> {
+  const m = messages[by.lang];
+  const sourceKey = requirementSourceKey(req.key);
+  const open = await db.action.findFirst({ where: { source: SOURCE, sourceKey, doneAt: null }, select: { id: true } });
+  if (open) return open.id;
+  const due = new Date(now);
+  due.setHours(12, 0, 0, 0);
+  due.setDate(due.getDate() + ACTION_DAYS);
+  const title = fmt(m.actionTitle, { text: req.text[by.lang] });
+  const why = [note, fmt(m.actionWhy, { list: list.name[by.lang], ref: req.ref })].filter(Boolean).join(" ");
+  return (await db.action.create({ data: { title: title.length > 200 ? `${title.slice(0, 199)}…` : title, why, source: SOURCE, sourceKey, priority: 2, responsibleId: by.id, dueDate: due }, select: { id: true } })).id;
+}

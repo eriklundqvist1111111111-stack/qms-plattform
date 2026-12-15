@@ -10,5 +10,6 @@ export const competence: ModuleDef = {
   },
   menu: { label: { sv: "Kompetens", en: "Competence" }, icon: "graduation-cap" },
   facts: ["competence.intro"],
+  evidence: ["competence.records", "competence.intro"],
   links: [{ with: "year", text: { sv: "Det som går ut syns i Året.", en: "What expires shows in the annual plan." } }],
 };

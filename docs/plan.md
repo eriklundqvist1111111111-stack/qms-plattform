@@ -244,6 +244,18 @@ Delvis nytt. Alla tre byggs på samma kloss: ett register där varje sak har ett
 ### Steg 9 – Revision och tillsyn
 
 Hämtas från förskoleappen (Tillsynsklar). Idén att varje krav visar sitt underlag kommer från AeroClean.
+Steget byggs i fyra delar, en PR i taget.
+
+**9a – Kravlistor (klart december 2026).** Hur det fungerar: docs/revision.md.
+
+- **Varje krav visar underlaget från modulerna** och läget: i ordning, se över eller brist. Alla moduler
+  kan visa underlag.
+- **Egen bedömning** för det appen inte kan se, med var underlaget finns. Den gäller i ett år.
+- **En brist kan läggas i handlingsplanen,** och listan går att **skriva ut** till en revisor eller inspektör.
+- Första listan: **Systematiskt arbetsmiljöarbete** (AFS 2023:1), som gäller alla med anställda.
+
+**Kvar:** ISO 9001 som lista och val av listor (9b), läslänken till revisorn och revisionsmappen (9c)
+och ledningens genomgång (9d). Hela steget:
 
 - **Kravlistor** som ligger ovanpå modulerna: ISO 9001, arbetsmiljöföreskrifterna och det kommunen
   frågar efter. Varje krav visar underlaget från modulerna: i ordning, se över eller brist.

@@ -3,6 +3,12 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Brandskydd",
+  evRespOk: "Det står vem som ansvarar för brandskyddet.",
+  evRespNone: "Det står inte vem som ansvarar för brandskyddet.",
+  evRulesOk: "Reglerna för det som kan orsaka brand är skrivna.",
+  evRulesNone: "Inga regler för det som kan orsaka brand är skrivna.",
+  evPracticeOk: "Personalen har övat eller utbildats de senaste tre åren.",
+  evPracticeNone: "Ingen övning eller utbildning de senaste tre åren.",
   eyebrow: "Systematiskt brandskyddsarbete",
   summary: "{n} av 5 delar är ifyllda.",
   back: "Till brandskyddet",
@@ -147,6 +153,12 @@ export type FireMessages = typeof sv;
 
 const en: FireMessages = {
   title: "Fire safety",
+  evRespOk: "It says who is responsible for fire safety.",
+  evRespNone: "It does not say who is responsible for fire safety.",
+  evRulesOk: "The rules for what can cause a fire have been written.",
+  evRulesNone: "No rules for what can cause a fire have been written.",
+  evPracticeOk: "The staff have practised or been trained in the past three years.",
+  evPracticeNone: "No drill or training in the past three years.",
   eyebrow: "Systematic fire safety management",
   summary: "{n} of 5 parts have been filled in.",
   back: "To fire safety",

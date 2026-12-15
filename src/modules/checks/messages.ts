@@ -3,6 +3,9 @@ import type { Lang } from "@/core/i18n";
 /** Modulens texter på svenska. Samma nycklar måste finnas på engelska: TypeScript stoppar bygget annars. */
 const sv = {
   title: "Kontroller",
+  evNone: "Inga kontroller är upplagda.",
+  evLate: "Kontroller: {n}. Försenade: {late}.",
+  evOk: "Kontroller: {n}. Alla är gjorda i tid.",
   eyebrow: "Kontroller och ronder",
   summary: "{n} checklistor. {late} är försenade och {soon} ska göras inom {days} dagar.",
   summaryEmpty: "Inga checklistor än.",
@@ -152,6 +155,9 @@ export type CheckMessages = typeof sv;
 
 const en: CheckMessages = {
   title: "Checks",
+  evNone: "No checks have been set up.",
+  evLate: "Checks: {n}. Late: {late}.",
+  evOk: "Checks: {n}. All are done on time.",
   eyebrow: "Checks and inspections",
   summary: "{n} checklists. {late} are overdue and {soon} are due within {days} days.",
   summaryEmpty: "No checklists yet.",

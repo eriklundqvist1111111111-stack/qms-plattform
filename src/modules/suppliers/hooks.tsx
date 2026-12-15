@@ -7,7 +7,7 @@ import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { byName } from "@/core/sort";
 import { PACKS } from "@/packs/registry";
-import type { ModuleHooks } from "../hooks";
+import { ev, type ModuleHooks } from "../hooks";
 import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
 import { verdictLabel } from "./rules";
@@ -126,6 +126,16 @@ export const hooks: ModuleHooks = {
   },
 
   audit,
+
+  /** Underlaget till kravlistorna: att de viktiga leverantörerna bedöms. */
+  async evidence({ lang, warnDays }) {
+    const m = messages[lang];
+    const critical = (await loadSuppliers(warnDays)).active.filter((x) => x.critical);
+    const bad = critical.filter((x) => x.review.due === "never" || x.review.due === "late").length;
+    const key = "suppliers.reviewed";
+    if (critical.length === 0) return [ev(key, "review", m.evNoCritical, "/suppliers")];
+    return [bad ? ev(key, "missing", fmt(m.evNotReviewed, { n: bad, total: critical.length }), "/suppliers") : ev(key, "ok", fmt(m.evOk, { total: critical.length }), "/suppliers")];
+  },
 
   demo,
 };
