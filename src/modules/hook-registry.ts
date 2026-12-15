@@ -12,14 +12,15 @@ import { hooks as checks } from "./checks/hooks";
 import { hooks as competence } from "./competence/hooks";
 import { hooks as documents } from "./documents/hooks";
 import { hooks as fire } from "./fire/hooks";
-import type { ModuleHooks } from "./hooks";
+import type { Linked, ModuleHooks, Subjects } from "./hooks";
 import { MODULES } from "./registry";
 import { hooks as reports } from "./reports/hooks";
 import { hooks as risks } from "./risks/hooks";
+import { hooks as suppliers } from "./suppliers/hooks";
 import { hooks as workenv } from "./workenv/hooks";
 import { hooks as year } from "./year/hooks";
 
-export const HOOKS: Record<string, ModuleHooks> = { reports, checks, risks, workenv, fire, competence, documents, year };
+export const HOOKS: Record<string, ModuleHooks> = { reports, checks, risks, workenv, fire, competence, suppliers, documents, year };
 
 /** Krokarna för modulerna som är på för den inloggades företag, i registrets ordning. */
 export function activeHooks(user: Pick<SessionUser, "isDemo" | "modules">): { key: string; hooks: ModuleHooks }[] {
@@ -52,6 +53,23 @@ export async function dueItems(unit: { company: { isDemo: boolean; modules: stri
 export async function moduleFacts(company: { isDemo: boolean; modules: string[] }): Promise<string[]> {
   const lists = await Promise.all(enabledModules(MODULES, company).map((m) => HOOKS[m.key]?.facts?.() ?? []));
   return lists.flat();
+}
+
+/**
+ * Det de andra påslagna modulerna har som en rad i modulen `own` kan gälla (leverantörerna, för en
+ * avvikelse). Körs inom enheten (`withUnit`). Tom lista: ingen koppling, och då visas inget fält.
+ */
+export async function subjectsFor(company: { isDemo: boolean; modules: string[] }, own: string, lang: Lang): Promise<(Subjects & { kind: string })[]> {
+  const mods = enabledModules(MODULES, company).filter((m) => m.key !== own);
+  const lists = await Promise.all(mods.map(async (m) => ({ kind: m.key, subjects: (await HOOKS[m.key]?.subjects?.(lang)) ?? null })));
+  return lists.flatMap((l) => (l.subjects ? [{ kind: l.kind, ...l.subjects }] : []));
+}
+
+/** Det de andra påslagna modulerna har som gäller något i modulen `kind`. Körs inom enheten (`withUnit`). */
+export async function linkedTo(company: { isDemo: boolean; modules: string[] }, kind: string, lang: Lang): Promise<(Linked & { key: string })[]> {
+  const mods = enabledModules(MODULES, company).filter((m) => m.key !== kind);
+  const lists = await Promise.all(mods.map(async (m) => ({ key: m.key, linked: (await HOOKS[m.key]?.linked?.(kind, lang)) ?? null })));
+  return lists.flatMap((l) => (l.linked ? [{ key: l.key, ...l.linked }] : []));
 }
 
 /** Ändringsloggens mening för en moduls tabell. Gäller även avstängda moduler: det som har hänt står kvar. */

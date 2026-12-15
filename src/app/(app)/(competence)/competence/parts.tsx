@@ -21,20 +21,6 @@ function Result({ state, pending, saved }: { state: FormState; pending: boolean;
   );
 }
 
-/**
- * Ett formulär som fälls ut. Det står kvar som användaren lämnade det när sidan läses om efter en sparning,
- * så att flera personer eller kompetenser kan läggas in i rad.
- */
-export function Fold({ summary, startOpen, children }: { summary: string; startOpen: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(startOpen);
-  return (
-    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{summary}</summary>
-      {children}
-    </details>
-  );
-}
-
 /** En person: namn, roll och (frivilligt) inloggningen som påminnelserna går till. Ny person när `staff` saknas. */
 export function StaffForm({ m, users, staff }: { m: M; users: Option[]; staff?: { id: string; name: string; title: string; userId: string } }) {
   const [state, action, pending] = useActionState(staff ? editStaff.bind(null, staff.id) : addStaff, START);

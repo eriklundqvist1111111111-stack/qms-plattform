@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
-import { formatDay } from "@/core/format";
+import { dayKey, formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { prisma } from "@/core/db";
 import { isModuleOn } from "@/core/modules";
@@ -46,10 +46,10 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       text: m.text, placeName: m.colPlace, reporterName: m.reportedBy, status: m.colStatus, source: m.fieldSource, responsible: m.responsible,
       kind: m.fieldKind, customer: m.customer, orderNo: m.orderNo, fixedByName: m.fieldFixedByName, fixLink: m.fieldFixLink, fixLinkUntil: m.fieldFixLinkUntil,
       cause: m.cause, fix: m.fix, verifyNote: m.verifyNote, fixedBy: m.fieldFixedBy, fixedAt: m.fieldFixedAt, closedBy: m.fieldClosedBy, closedAt: m.fieldClosedAt,
-      serious: m.fieldSerious, avReportedAt: m.fieldAvReportedAt, avReference: m.fieldAvReference,
+      serious: m.fieldSerious, avReportedAt: m.fieldAvReportedAt, avReference: m.fieldAvReference, subjectName: m.fieldSubject,
     },
     // Om ärendet har en länk visas bara när det ändras, inte på varje nytt ärende.
-    hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt", ...(op === "UPDATE" ? [] : ["fixLink"])],
+    hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt", "subjectKind", "subjectId", ...(op === "UPDATE" ? [] : ["fixLink"])],
     before: op === "UPDATE" ? { responsible: ctx.oldResponsible } : { responsible: ctx.responsible },
     after: { responsible: ctx.responsible, fixedBy: n.fixedById ? ctx.fixedBy : undefined, closedBy: n.closedById ? ctx.closedBy : undefined },
     show: (field, value) => {
@@ -130,6 +130,17 @@ export const hooks: ModuleHooks = {
   async receiveIssue(db, issue, lang) {
     const report = await createReport(db, issue);
     return { kind: "reports", id: report.id, label: fmt(messages[lang].caseNo, { n: report.number }) };
+  },
+
+  /** Ärendena som gäller något i en annan modul, t.ex. en leverantör. De senaste först. */
+  async linked(kind, lang) {
+    const m = messages[lang];
+    const rows = await prisma.report.findMany({ where: { subjectKind: kind, subjectId: { not: "" } }, select: { id: true, number: true, text: true, status: true, subjectId: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 500 });
+    return {
+      title: m.linkedTitle, empty: m.linkedEmpty,
+      add: { label: m.linkedAdd, href: (subjectId) => `/reports/new?subject=${kind}:${subjectId}` },
+      rows: rows.map((r) => ({ subjectId: r.subjectId, id: r.id, title: fmt(m.caseNo, { n: r.number }), detail: excerpt(r.text, 80), href: `/reports/${r.id}`, day: dayKey(r.createdAt), open: r.status !== "DONE" })),
+    };
   },
 
   audit,

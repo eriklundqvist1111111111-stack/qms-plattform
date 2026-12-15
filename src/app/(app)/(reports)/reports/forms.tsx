@@ -7,17 +7,50 @@ import { fmt } from "@/core/i18n";
 import type { ReportMessages } from "@/modules/reports/messages";
 import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
 import { FIX_LINK_DAYS } from "@/modules/reports/rules";
-import { addReportAction, assessSerious, closeReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, takeReport, type FormState } from "./actions";
+import { addReportAction, assessSerious, closeReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setSubject, takeReport, type FormState } from "./actions";
 
 type Option = { id: string; name: string };
+/** Det ett ärende kan gälla i en annan påslagen modul, t.ex. leverantörerna. */
+export type SubjectGroup = { kind: string; label: string; none: string; items: Option[] };
 const START: FormState = { error: null };
+
+/** Ett val per modul som ärendet kan gälla något i. `chosen` är "<nyckel>:<id>". */
+function SubjectFields({ groups, chosen, idPrefix }: { groups: SubjectGroup[]; chosen: string; idPrefix: string }) {
+  return (
+    <>
+      {groups.map((g) => (
+        <div key={g.kind} className="sm:max-w-xs">
+          <label htmlFor={`${idPrefix}-${g.kind}`} className="label">{g.label}</label>
+          <select id={`${idPrefix}-${g.kind}`} name="subject" defaultValue={chosen.startsWith(`${g.kind}:`) ? chosen : ""} className="field">
+            <option value="">{g.none}</option>
+            {g.items.map((i) => <option key={i.id} value={`${g.kind}:${i.id}`}>{i.name}</option>)}
+          </select>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Vad ärendet gäller i en annan modul, på ärendets sida. */
+export function SubjectForm({ m, id, groups, chosen }: { m: ReportMessages; id: string; groups: SubjectGroup[]; chosen: string }) {
+  const [state, action, pending] = useActionState(setSubject.bind(null, id), START);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
+      <p className="text-[13px] text-muted">{m.subjectHelp}</p>
+      <SubjectFields groups={groups} chosen={chosen} idPrefix="rep-subject-edit" />
+      <Message state={state} />
+      {state.done && !pending && <p role="status" className="font-semibold text-ok">{m.saved}</p>}
+      <button type="submit" disabled={pending} className="btn-secondary self-start">{m.subjectSave}</button>
+    </form>
+  );
+}
 
 function Message({ state }: { state: FormState }) {
   return state.error ? <p role="alert" className="font-semibold text-danger">{state.error}</p> : null;
 }
 
 /** Ett ärende som läggs in i appen: vad, var och bilder. En kundreklamation har också kund och ordernummer. */
-export function NewReportForm({ m, places, complaint }: { m: ReportMessages; places: Option[]; complaint: boolean }) {
+export function NewReportForm({ m, places, complaint, subjects = [], subject = "" }: { m: ReportMessages; places: Option[]; complaint: boolean; subjects?: SubjectGroup[]; subject?: string }) {
   const [state, action, pending] = useActionState(createInApp, START);
   const [photos, setPhotos] = useState<Blob[]>([]);
   return (
@@ -59,6 +92,7 @@ export function NewReportForm({ m, places, complaint }: { m: ReportMessages; pla
           </select>
         </div>
       )}
+      <SubjectFields groups={subjects} chosen={subject} idPrefix="rep-subject" />
       <PhotoPicker photos={photos} onChange={setPhotos} max={MAX_PHOTOS} maxSide={PHOTO_MAX_SIDE} labels={{ title: m.photos, add: m.photoAdd, remove: m.photoRemove, max: fmt(m.photoMax, { n: MAX_PHOTOS }), errRead: m.errPhoto }} />
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn-primary self-start">{m.createInApp}</button>

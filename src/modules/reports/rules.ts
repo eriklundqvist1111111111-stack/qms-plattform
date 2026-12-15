@@ -58,6 +58,13 @@ export const reportSchema = z.object({
   clientId: z.string().regex(/^[0-9a-f-]{36}$/).optional(),
 });
 
+/** Det ärendet gäller i en annan modul, som formuläret skickar det: "<modulens nyckel>:<id>". Null = inget valt. */
+export function parseSubject(raw: unknown): { kind: string; id: string } | null | "bad" {
+  if (raw === undefined || raw === null || raw === "") return null;
+  const m = typeof raw === "string" ? /^([a-z]{2,30}):([a-z0-9]{1,40})$/.exec(raw) : null;
+  return m ? { kind: m[1]!, id: m[2]! } : "bad";
+}
+
 /** En kundreklamation läggs in i appen och behöver veta vilken kund det gäller. */
 export const complaintSchema = z.object({
   customer: z.string().trim().min(1, "errCustomer").max(200, "errCustomer"),

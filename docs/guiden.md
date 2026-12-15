@@ -47,6 +47,7 @@ tidigare Nej bockar appen av den, med kommentaren *Appen ser att det är gjort.*
 | `fire.rules` | reglerna för det som kan orsaka brand är skrivna | Brandskydd |
 | `fire.practice` | en utrymningsövning eller utbildning de senaste tre åren | Brandskydd |
 | `competence.intro` | minst en som arbetar här har en klar introduktion | Kompetens |
+| `suppliers.reviewed` | de viktiga leverantörerna är bedömda det senaste året | Leverantörer |
 
 Stämmer uppgiften inte ställs frågan som vanligt. Den som har sina dokument på annat håll kan svara Ja
 själv.
@@ -76,7 +77,8 @@ med. Texten får ändras, nyckeln inte. En fråga som finns i flera paket är sa
 
 ## Frågorna i paketet Allmänt företag
 
-36 frågor i sju områden. Texterna i appen (`src/packs/general/guide.ts`) gäller om de skiljer sig från
+36 frågor i sju områden, och en till som bara ställs när modulen Leverantörer är på (den är inte med från
+början i paketet). Texterna i appen (`src/packs/general/guide.ts`) gäller om de skiljer sig från
 tabellerna. Lagtexterna anges kort som stöd; texterna i appen ska vara enkla och inte låta som en jurist.
 
 ### 1. Ansvar
@@ -129,6 +131,10 @@ månad, och företaget ändrar det själv.
 
 Inget av det här är lagkrav. Frågorna följer det ISO 9001 frågar efter: avvikelser och korrigerande
 åtgärder (10.2), kundens klagomål (9.1.2), mål (6.2) och ledningens genomgång (9.3).
+
+När modulen Leverantörer är på ställs också frågan *Bedömer ni era viktigaste leverantörer regelbundet,
+till exempel en gång om året?* (`kvalitet.leverantorer`, ISO 9001 8.4.1). Appen besvarar den själv
+(docs/leverantorer.md).
 
 ### 6. Dokument och rutiner
 

@@ -43,7 +43,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Arbetsmiljö | Policy, uppgiftsfördelning med kvittens, skyddsombud och årlig uppföljning (docs/arbetsmiljo.md) | Dokument, Frågelista, Åtgärd | forskola-app | 7b, klar |
 | Brandskydd | Vem som ansvarar, utrustning, regler, utbildning och utrymningsövningar (docs/brandskydd.md). Kontrollen görs i Kontroller | Dokument, Årshjul, Åtgärd | forskola-app, kok-app | 7c, klar |
 | Kompetens | Personalen, kurser och intyg som går ut, och introduktionen (docs/kompetens.md) | Register med datum, Årshjul | kok-app | 8a, klar |
-| Leverantörer | Register, intyg, bedömning per år | Register med datum | kok-app | 8b |
+| Leverantörer | Register, intyg och avtal som går ut, bedömning en gång om året, och avvikelser per leverantör (docs/leverantorer.md) | Register med datum, Årshjul, Åtgärd | kok-app | 8b, klar |
 | Utrustning och kalibrering | Service och kalibrering, spärr när det gått ut | Register med datum, Rapport | ny | 8c |
 | Revision och tillsyn | Krav för krav med underlag, läslänk, revisionsmappen | Frågelista, Export | forskola-app | 9 |
 | Loggar | Temperaturer och andra mätvärden via QR | Logg, Åtgärd | kok-app | 10 |
@@ -100,7 +100,7 @@ En modul som har något att göra på en plats, utan inloggning, säger det med 
 (docs/platser.md). Platsens QR-kod leder då dit. Med kroken `placeAvailable` säger modulen om det finns
 något att göra på just den platsen (kontrollerna: bara när platsen har en kontroll för QR).
 
-Tre krokar kopplar ihop moduler utan att de känner till varandra:
+De här krokarna kopplar ihop moduler utan att de känner till varandra:
 
 | Krok | Vad den gör | Exempel |
 | --- | --- | --- |
@@ -109,6 +109,14 @@ Tre krokar kopplar ihop moduler utan att de känner till varandra:
 | `placeAvailable` | Om modulen har något på en viss plats | Kontrollerna |
 | `due` | Det modulen har med datum som någon ansvarar för, till påminnelserna via e-post | Granskningar, aktiviteter, kontroller |
 | `facts` | Det modulen kan se själv, som guiden frågar efter (docs/guiden.md) | Att det finns dokument, aktiviteter eller en checklista |
+| `subjects` | Det modulen har som en annan moduls rader kan gälla | Leverantörerna, som en avvikelse kan gälla |
+| `linked` | Modulens rader som gäller något i en annan modul | Avvikelserna om leverantörer |
+
+**Det en rad gäller.** En avvikelse kan gälla något i en annan modul. Avvikelserna frågar de andra
+påslagna modulerna vad som finns att välja (`subjectsFor`), och sparar modulens nyckel, radens id och
+namnet på ärendet (`subjectKind`, `subjectId`, `subjectName`). Den andra modulen frågar tillbaka efter
+ärendena om sina saker (`linkedTo`). Ingen av dem importerar den andra, och är någon avstängd finns
+varken fältet eller listan. Namnet kommer alltid från modulen, aldrig från webbläsaren.
 
 Det som behövs utan inloggning eller i skript (`onEnable` och `demo`) ligger i modulens `setup.ts`, som
 inte får importera något som bara fungerar på servern i en sida.
@@ -137,6 +145,7 @@ Det här har ett paket i dag:
 | Arbetsmiljö | Policyns delar, uppgifterna att fördela och uppföljningens punkter | Frivilligt: modulen har eget innehåll som gäller alla, och paketet kan byta ut det |
 | Brandskydd | Förslaget på regler och punkterna vid en utrymningsövning | Frivilligt, som för Arbetsmiljö |
 | Kompetens | Förslagen på kompetenser och introduktionens punkter | Frivilligt, som för Arbetsmiljö |
+| Leverantörer | Förslagen på intyg och bedömningens punkter | Frivilligt, som för Arbetsmiljö |
 
 Det här kommer med modulerna som behöver det: **mallarna** till rutiner och planer, **rapportens sorter** på QR-sidan, **orden** (vad en enhet kallas),
 **reglerna om personuppgifter** i branschen och **paketets eget demoföretag** (steg 10 och 11).
@@ -155,7 +164,7 @@ Paketen i dag:
 
 | Paket | Moduler från början | Guiden |
 | --- | --- | --- |
-| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Dokument, Året | 36 frågor i sju områden |
+| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Dokument, Året | 36 frågor i sju områden, och en till när Leverantörer slås på |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
 Planerade: *Verkstad och tillverkning (ISO 9001)*, *Kök* och *Förskola*.

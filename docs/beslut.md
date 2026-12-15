@@ -2,6 +2,29 @@
 
 Nyaste överst.
 
+## December 2026 – leverantörer
+
+- **Leverantörer är inte med från början i Allmänt företag.** Bedömning av leverantörer är inget lagkrav,
+  och en byrå med sex anställda behöver den inte. Modulen slås på under Inställningar, och kommer med i
+  paketen för verkstad och kök. Guidens fråga om leverantörer ställs bara när modulen är på.
+- **Viktiga och övriga leverantörer.** Bara de som är märkta som viktiga för kvaliteten har ett datum att
+  hålla. Annars skulle appen tjata om städfirman och kontorsvarorna.
+- **En gång om året är appens val.** ISO 9001 säger att leverantörer ska bedömas och bedömas på nytt, inte
+  hur ofta. Intervallet går inte att ändra per leverantör än: det kommer om någon frågar efter det.
+- **En bedömning är en rad som aldrig ändras,** som en utrymningsövning. Ett intyg däremot förnyas på
+  samma rad: det är samma intyg med ett nytt datum, och det gamla står i ändringsloggen.
+- **En anmärkning behöver en kommentar.** Ett omdöme utan förklaring går inte att följa upp.
+- **Ett ärende kan gälla något i en annan modul,** genom två nya krokar (`subjects` och `linked`), inte
+  genom en egen kolumn för leverantör. Utrustningen i 8c använder samma väg, och ingen av modulerna
+  känner till den andra. Ett ärende gäller en sak: antingen en leverantör eller (senare) en utrustning.
+- **Fältet finns inte på QR-sidan.** En rapport via QR-kod ska ta under 20 sekunder. Leverantören väljs
+  i efterhand av den som tar hand om ärendet.
+- **Det som har gått ut hos en leverantör brådskar inte** på översikten, till skillnad från ett intyg hos
+  den egna personalen. Det syns, men går inte före det som är försenat.
+- **En viktig leverantör som aldrig har bedömts larmar inte på översikten.** Den syns i listan och i
+  guiden. Annars skulle översikten fyllas direkt när registret läggs in.
+- **`Fold` blev en gemensam komponent** (`src/components/app/fold.tsx`), när en andra modul behövde den.
+
 ## December 2026 – kompetens
 
 - **Steg 8 byggs i tre delar:** Kompetens, Leverantörer och Utrustning, en modul och en PR i taget.

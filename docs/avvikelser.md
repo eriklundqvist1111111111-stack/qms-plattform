@@ -20,6 +20,12 @@ Modulen `reports` (steg 3 i planen). Hämtad från förskoleappen (QR-sidan, bil
 **Kundreklamation** (`/reports/new?kind=complaint`), i appen: med **kund** (krävs) och **ordernummer**.
 Den går sedan i samma steg som en avvikelse, och står i listan med kundens namn.
 
+**Leverantör.** När modulen Leverantörer är på har formuläret i appen fältet *Leverantör*, och ärendet
+räknas då på leverantören (docs/leverantorer.md). Fältet går att ändra på ärendets sida under *Vad gäller
+ärendet?*, till exempel för en rapport som kom in via en QR-kod: QR-sidan har inte fältet, den ska gå
+fort. Är Leverantörer avstängd finns fältet inte alls. Bara leverantörer som används går att välja, och
+namnet kommer från registret, inte från webbläsaren. Namnet sparas på ärendet som det var när det valdes.
+
 ### Utan täckning
 
 Går rapporten via QR-kod inte att skicka sparas den **i mobilen** och skickas av sig själv när nätet
@@ -132,7 +138,8 @@ branschpaketet ska senare kunna påminna om vad som inte får skrivas (t.ex. bar
 ## Demon
 
 Tre platser (Verkstaden, Lagret, Kontoret) och sex ärenden: två nya, två som pågår (det ena en
-kundreklamation), ett som väntar på kontroll och ett klart.
+kundreklamation), ett som väntar på kontroll och ett klart. Ärendet om plåten med fel mått gäller en av
+demons leverantörer.
 
 ## Inte med än
 

@@ -9,6 +9,7 @@ import { contentProblems as fire } from "@/modules/fire/content";
 import { HOOKS } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { contentProblems as risks } from "@/modules/risks/content";
+import { contentProblems as suppliers } from "@/modules/suppliers/content";
 import { contentProblems as workenv } from "@/modules/workenv/content";
 import { contentProblems as year } from "@/modules/year/content";
 import { PACKS, packOf } from "../registry";
@@ -21,7 +22,7 @@ describe("branschpaketen", () => {
   it("modulernas delar av paketen går att använda", () => {
     for (const p of PACKS) {
       const c = p.content;
-      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : [])], p.key).toEqual([]);
+      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : []), ...(c.suppliers ? suppliers(c.suppliers) : [])], p.key).toEqual([]);
     }
   });
 
@@ -97,6 +98,16 @@ describe("branschpaketen", () => {
     expect(q.link?.href).toBe("/competence");
     // Utan modulen ställs frågan ändå, men utan länken.
     expect(activeAreas(p.guide, ["workenv"]).flatMap((x) => x.questions).find((x) => x.key === "arbetsmiljo.introduktion")?.link).toBeUndefined();
+  });
+
+  it("Leverantörer är inte med från början, och guidens fråga om dem ställs bara när modulen är på", () => {
+    const p = packOf("general");
+    expect(p.modules).not.toContain("suppliers");
+    const find = (modules: string[]) => activeAreas(p.guide, modules).flatMap((x) => x.questions).find((x) => x.key === "kvalitet.leverantorer");
+    expect(find(p.modules)).toBeUndefined();
+    const q = find([...p.modules, "suppliers"])!;
+    expect(q.auto?.fact).toBe("suppliers.reviewed");
+    expect(q.link?.href).toBe("/suppliers");
   });
 
   it("Allmänt företag har alla sju områdena när paketets moduler är på", () => {

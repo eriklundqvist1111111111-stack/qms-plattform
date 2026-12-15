@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
+import { Fold } from "@/components/app/fold";
 import { Hero } from "@/components/app/hero";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
@@ -10,7 +11,7 @@ import { competenceContent } from "@/modules/competence/content-for";
 import { messages } from "@/modules/competence/messages";
 import { loadCompetence, warnDaysFor } from "@/modules/competence/store";
 import { requireModule } from "@/modules/guard";
-import { Fold, SkillActiveButton, SkillForm } from "../parts";
+import { SkillActiveButton, SkillForm } from "../parts";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].skills };

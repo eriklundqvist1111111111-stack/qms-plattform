@@ -14,7 +14,7 @@ Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömnin
 Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
 Brandskydd (ansvar, regler, utbildning, utrymningsövningar): docs/brandskydd.md.
 Kompetens (personal, kurser och intyg som går ut, introduktionen) och byggklossen Register med datum:
-docs/kompetens.md.
+docs/kompetens.md. Leverantörer (register, intyg, bedömning, avvikelser per leverantör): docs/leverantorer.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -182,7 +182,12 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - `page.getByRole("alert")` hittar också Next.js egen ruta som läser upp sidans titel: peka ut `main`
   eller formuläret först.
 - `<details open={...}>` som styrs från servern fälls ihop när värdet ändras efter en sparning, men inte
-  annars. Ett formulär som ska stå kvar öppet håller reda på det själv (`Fold` i Kompetens).
+  annars. Ett formulär som ska stå kvar öppet håller reda på det själv (`Fold` i
+  `src/components/app/fold.tsx`).
+- Databasen sorterar inte å, ä och ö som på svenska (*Städ* hamnar före *Stål*): listor med namn sorteras
+  med `byName` (`src/core/sort.ts`).
+- Ett formulär som fälls ut (`Fold`) är hopfällt igen efter att sidan har laddats om: ett test som går
+  till en annan sida och tillbaka fäller ut det på nytt.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 
