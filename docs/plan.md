@@ -294,11 +294,20 @@ Steget byggdes i fem delar, en PR i taget.
 
 ### Steg 10 – Loggar och paketet Kök
 
-Hämtas från kök-appen.
+Hämtas från kök-appen. Steget byggs i delar, en PR i taget.
 
-- **Loggar:** mätvärden med gränser via QR-kod. Utanför gränsen blir det en åtgärd.
-- **Allergener och leveranser** som branschmodul.
-- Paketet Kök med guidens frågor, checklistorna och krisplanens rutiner.
+**10a – Loggar (klart december 2026).** Hur det fungerar: docs/loggar.md.
+
+- **Mätpunkter med gränser,** för vilka mätvärden som helst. Sorterna och gränserna är innehåll.
+- **Loggas i appen eller via platsens QR-kod,** utan inloggning: alla platsens mätpunkter i ett formulär.
+- **Utanför gränsen blir en åtgärd som brådskar,** och den bockas av när nästa värde är inom gränsen.
+- Mätvärdena är med i revisionsmappen, i kravlistornas underlag och i ledningens genomgång.
+
+**Kvar:**
+
+- **10b – Paketet Kök:** kyl, frys och varmhållning med livsmedelsreglernas gränser, guidens frågor,
+  checklistorna och kravlistan för egenkontrollen. Loggarna ska också fungera utan täckning.
+- **10c – Allergener och leveranser** som branschmoduler, och krisplanens rutiner.
 
 ### Steg 11 – Paketet Förskola
 

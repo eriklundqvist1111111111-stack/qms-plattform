@@ -26,8 +26,12 @@ type Input = {
  * Viktigast först: det som brådskar (modulernas brådskande saker och försenade åtgärder), sedan det
  * modulerna vill visa utan att det brådskar, och sist åtgärderna efter vikt och datum.
  */
-export function pickTodo({ open, first = [], now = new Date(), m, lang }: Input): TodoItem[] {
+export function pickTodo({ open: all, first = [], now = new Date(), m, lang }: Input): TodoItem[] {
   const out: TodoItem[] = first.filter((t) => t.urgent);
+  // En modul kan lyfta fram en av sina egna åtgärder (raden har då åtgärdens id som nyckel). Då visas
+  // åtgärden inte en gång till.
+  const lifted = new Set(first.map((t) => t.key));
+  const open = all.filter((a) => !lifted.has(a.id));
   const overdue = open.filter((a) => isOverdue(a.dueDate, now)).sort(byDue);
   const one = overdue[0];
   if (overdue.length === 1 && one) {

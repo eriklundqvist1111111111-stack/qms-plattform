@@ -2,6 +2,28 @@
 
 Nyaste överst.
 
+## December 2026 – loggar
+
+- **Loggar är en egen modul för vilka mätvärden som helst,** inte bara temperaturer. Sorterna och
+  gränserna är innehåll, så att paketet Kök kan ha livsmedelsreglernas gränser utan ny kod.
+- **Loggarna delar på platsens QR-kod,** som avvikelserna och kontrollerna (docs/platser.md). Sidan visar
+  alla platsens mätpunkter i ett formulär: en runda i köket är en skanning, inte en per kyl. Den som
+  vill ha en kod per kyl gör kylen till en egen plats.
+- **Utanför gränsen blir en åtgärd, inte en avvikelse.** En kyl som står på nio grader varannan dag ska
+  inte ge ett ärende varje gång. En mätpunkt har högst en öppen åtgärd, och den bockas av när nästa
+  värde är inom gränsen (som i kök-appen).
+- **Mätpunkten som är utanför gränsen står överst på översikten,** och åtgärden visas då inte en gång
+  till. Översikten hoppar över en åtgärd som en modul redan lyfter fram.
+- **Det som inte är mätt i tid brådskar inte och ger ingen åtgärd.** Appen vet inte vilka dagar ett
+  företag har stängt.
+- **Mätvärdena skrivs inte i ändringsloggen när de loggas,** bara när ett tas bort eller ändras. De är
+  själva en logg som inte går att ändra, och skulle annars dränka ändringsloggen.
+- **Värdet sparas med gränsen det mättes mot,** så att en ändrad gräns inte skriver om historien.
+- **En sort kan vara en regel:** gränsen får göras strängare men inte mildare. Det behövs för
+  livsmedelsreglerna i paketet Kök.
+- **Utan täckning och utskrift väntar** till paketet Kök (10b), där de behövs mest.
+- Modulen slås på för sig: den är inte med från början i Allmänt företag.
+
 ## December 2026 – ledningens genomgång
 
 - **Genomgången hör till modulen Revision,** inte en egen modul. Den använder samma underlag som

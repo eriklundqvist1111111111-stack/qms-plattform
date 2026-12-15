@@ -46,7 +46,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Leverantörer | Register, intyg och avtal som går ut, bedömning en gång om året, och avvikelser per leverantör (docs/leverantorer.md) | Register med datum, Årshjul, Åtgärd | kok-app | 8b, klar |
 | Utrustning och kalibrering | Mätverktyg, maskiner och fordon med kalibrering, service och besiktning. Spärr när det har gått ut, även via platsens QR-kod (docs/utrustning.md) | Register med datum, Årshjul, Åtgärd | ny | 8c, klar |
 | Revision och tillsyn | Krav för krav med underlag, revisionsmappen och ledningens genomgång (docs/revision.md). Läslänken hör till grunden | Frågelista, Export, Åtgärd, Årshjul | forskola-app | 9, klar |
-| Loggar | Temperaturer och andra mätvärden via QR | Logg, Åtgärd | kok-app | 10 |
+| Loggar | Mätvärden som loggas regelbundet mot en gräns, i appen eller via platsens QR-kod. Utanför gränsen blir en åtgärd som brådskar (docs/loggar.md) | Logg, Åtgärd | kok-app | 10a, klar |
 | Allergener och leveranser | Branschmodul för kök | Register, Kontroll | kok-app | 10 |
 | Flera enheter | Översikt över alla enheter, samlad lägesrapport | Översikten | forskola-app | 12 |
 
@@ -89,7 +89,7 @@ Exemplen är från Dokument och rutiner. Året använder samma krokar utom `onEn
 | Krok | Vad den gör | Exempel |
 | --- | --- | --- |
 | `onEnable` | Lägger in det modulen behöver när den slås på, i samma ändring | Förslag på områden och typer |
-| `todo` | Saker överst på översikten (*Gör det här först*) | Försenade granskningar |
+| `todo` | Saker överst på översikten (*Gör det här först*). Har raden en åtgärds id som nyckel visas den åtgärden inte en gång till | Försenade granskningar, en mätpunkt utanför gränsen |
 | `section` | En egen del på översikten | *Kommande granskningar* |
 | `badge` | Siffran vid menyvalet | Antal försenade |
 | `search` (i `module.ts`) | Sökfältet i menyn, som leder till `/<nyckel>?q=` | *Sök dokument* |
@@ -149,6 +149,7 @@ Det här har ett paket i dag:
 | Kompetens | Förslagen på kompetenser och introduktionens punkter | Frivilligt, som för Arbetsmiljö |
 | Leverantörer | Förslagen på intyg och bedömningens punkter | Frivilligt, som för Arbetsmiljö |
 | Utrustning | Förslagen på vad som görs regelbundet | Frivilligt, som för Arbetsmiljö |
+| Loggar | Sorterna av mätpunkter med enhet och gräns, och vad man kan ha gjort när ett värde är utanför gränsen | Frivilligt, som för Arbetsmiljö. En sort kan vara en regel: då får gränsen inte göras mildare |
 | Revision och tillsyn | Egna kravlistor, t.ex. det kommunen frågar efter, och en egen dagordning för ledningens genomgång | Listorna läggs till modulens egna. Dagordningen ersätter modulens |
 
 Det här kommer med modulerna som behöver det: **mallarna** till rutiner och planer, **rapportens sorter** på QR-sidan, **orden** (vad en enhet kallas),

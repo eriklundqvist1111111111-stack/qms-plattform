@@ -53,6 +53,7 @@ kan ha det på annat sätt, och bedömer det självt.
 | `fire.responsibility`, `fire.rules`, `fire.practice` | Brandskydd | Ansvaret, reglerna, och övning eller utbildning de senaste tre åren. |
 | `suppliers.reviewed` | Leverantörer | De viktiga leverantörerna är bedömda det senaste året. |
 | `equipment.checked` | Utrustning | Kalibrering, service och besiktning är i ordning, och inget är spärrat. |
+| `logs.kept` | Loggar | Det som ska mätas är mätt i tid och inom gränserna. Inte mätt i tid: se över. Utanför gränsen: brist. |
 | `compliance.plan` | (grunden) | Handlingsplanen: öppna åtgärder, och om någon är försenad. Grunden har inga krokar, så modulen svarar för den. |
 | `compliance.review` | Revision | Ledningens genomgång är gjord det senaste året. Äldre: se över. Aldrig gjord: brist. |
 
@@ -205,6 +206,7 @@ utrustning) har inget datum att välja på: det är listan som den är när mapp
 |---|---|---|
 | Avvikelser | Avvikelser | Ärenden som kom in eller stängdes under perioden, med orsak, åtgärd, kontroll och vad de gäller |
 | Kontroller | Kontroller | Kontroller och ronder som gjordes under perioden, med antal brister |
+| Loggar | Loggar, Mätvärden under perioden | Mätpunkterna som de är i dag, och alla mätvärden under perioden |
 | Risker | Risker, Riskgenomgångar | Riskbedömningen som den är i dag, och genomgångarna under perioden |
 | Arbetsmiljö | Arbetsmiljö | Policyn, skyddsombudet, uppgiftsfördelningarna och de årliga uppföljningarna |
 | Brandskydd | Brandskydd | Ansvaret, utrustningen, återsamlingsplatsen, reglerna och utbildningen som de är i dag, och övningarna under perioden |
@@ -284,7 +286,7 @@ en egen punkt, så att ett litet företag kan ha en genomgång för allt.
 | Kunderna | d) kundnöjdhet och återkoppling | Avvikelser (kundreklamationer) |
 | Målen | d) hur kvalitetsmålen har nåtts | – |
 | Avvikelser och åtgärder | d) avvikelser och korrigerande åtgärder | Avvikelser |
-| Kontroller och mätningar | d) resultat av övervakning och mätning, hur processerna fungerar och om det som levereras är rätt | Kontroller, Utrustning |
+| Kontroller och mätningar | d) resultat av övervakning och mätning, hur processerna fungerar och om det som levereras är rätt | Kontroller, Loggar, Utrustning |
 | Revisioner och krav | d) revisionsresultat | Läget i kravlistorna |
 | Leverantörerna | d) hur de externa leverantörerna fungerar | Leverantörer |
 | Resurser och kompetens | f) om resurserna räcker | Kompetens |

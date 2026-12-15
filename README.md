@@ -34,6 +34,7 @@ kravlistor där varje krav visar sitt underlag, för arbetsmiljöreglerna och IS
 (docs/revision.md), och läslänkar som släpper in en revisor som läsare under en viss tid
 (docs/grunden.md), och revisionsmappen: allt för en period som en mapp att ladda ner (docs/revision.md),
 och ledningens genomgång, där dagordningen fylls med siffrorna från appen och besluten blir åtgärder
-(docs/revision.md). Nästa steg är loggar och paketet Kök (docs/plan.md, steg 10).
+(docs/revision.md), och loggar: mätvärden mot en gräns, i appen eller via platsens QR-kod (docs/loggar.md).
+Nästa del är paketet Kök (docs/plan.md, steg 10).
 
 Next.js, Prisma och PostgreSQL.

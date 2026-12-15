@@ -309,7 +309,7 @@ const review: AgendaPoint[] = [
     help: t("Vad har gått fel, och kommer samma sak tillbaka? Hjälpte det ni gjorde åt det?", "What has gone wrong, and does the same thing come back? Did what you did about it help?"),
   },
   {
-    key: "kontroller", evidence: ["checks.done", "equipment.checked"],
+    key: "kontroller", evidence: ["checks.done", "logs.kept", "equipment.checked"],
     title: t("Kontroller och mätningar", "Checks and measurements"),
     help: t("Fungerar arbetet som det ska, och blir det ni levererar rätt? Görs kontrollerna och ronderna i tid, och vad visar de? Är utrustningen kontrollerad och kalibrerad?", "Does the work function as it should, and is what you deliver right? Are the checks and rounds done on time, and what do they show? Is the equipment checked and calibrated?"),
   },

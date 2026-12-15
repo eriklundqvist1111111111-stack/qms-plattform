@@ -6,7 +6,7 @@ import { PLACE_CODE } from "./places";
 import { unscoped } from "./scope";
 import { themeOf, type ThemeColors } from "./theme";
 
-export type PublicPlace = { id: string; name: string; code: string; unitId: string; unitName: string; companyName: string; lang: Lang; theme: ThemeColors | null; company: { isDemo: boolean; modules: string[] } };
+export type PublicPlace = { id: string; name: string; code: string; unitId: string; unitName: string; companyName: string; lang: Lang; theme: ThemeColors | null; company: { isDemo: boolean; modules: string[]; pack: string } };
 
 /** Platsen bakom en QR-kod, eller null om koden inte finns eller platsen är avstängd. */
 export async function placeByCode(code: string): Promise<PublicPlace | null> {
@@ -16,6 +16,6 @@ export async function placeByCode(code: string): Promise<PublicPlace | null> {
   const company = place.unit.company;
   return {
     id: place.id, name: place.name, code: place.code, unitId: place.unitId, unitName: place.unit.name, companyName: company.name,
-    lang: langOf(company.language), theme: themeOf(company.theme), company: { isDemo: company.isDemo, modules: company.modules },
+    lang: langOf(company.language), theme: themeOf(company.theme), company: { isDemo: company.isDemo, modules: company.modules, pack: company.pack },
   };
 }

@@ -23,6 +23,18 @@ describe("översikten", () => {
     expect(todo).toHaveLength(2);
   });
 
+  it("en åtgärd som en modul redan lyfter fram visas inte en gång till", () => {
+    // Raden från modulen har åtgärdens id som nyckel (t.ex. en mätpunkt utanför gränsen).
+    const first = [{ key: "2", title: "Kylrum 1 är utanför gränsen", text: "9 °C. Gränsen är högst 8 °C.", href: "/logs/x", urgent: true }];
+    const today = pickTodo({ open: [a("1", 3), a("2", 0, 1)], first, now, ...sv });
+    expect(today.map((t) => t.key)).toEqual(["2", "1"]);
+    // Inte heller när åtgärden har blivit försenad.
+    const late = pickTodo({ open: [a("1", 3), a("2", -2, 1)], first, now, ...sv });
+    expect(late.map((t) => t.key)).toEqual(["2", "1"]);
+    // Utan raden från modulen står åtgärden som vanligt.
+    expect(pickTodo({ open: [a("1", 3), a("2", -2, 1)], now, ...sv }).map((t) => t.key)).toEqual(["late-2", "1"]);
+  });
+
   it("ordnar resten efter vikt och sedan datum", () => {
     const todo = pickTodo({ open: [a("1", 3, 2), a("2", 30, 1), a("3", null, 1)], now, ...sv });
     expect(todo.map((t) => t.key)).toEqual(["2", "3", "1"]);

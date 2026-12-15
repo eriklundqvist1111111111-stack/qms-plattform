@@ -100,6 +100,8 @@ model Unit {
   requirementJudgements RequirementJudgement[]
   complianceSettings    ComplianceSettings?
   managementReviews     ManagementReview[]
+  logPoints             LogPoint[]
+  logReadings           LogReading[]
   readLinks             ReadLink[]
   emailLog       EmailLog[]
 
@@ -168,6 +170,7 @@ model User {
   equipmentRecords EquipmentRecord[] @relation("equipmentRecordBy")
   requirementJudgements RequirementJudgement[] @relation("requirementJudgedBy")
   managementReviews     ManagementReview[]
+  logReadings           LogReading[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -468,6 +471,7 @@ model Place {
   reports    Report[]
   checklists Checklist[]
   equipment  Equipment[]
+  logPoints  LogPoint[]
 
   @@unique([unitId, name])
 }
@@ -1116,4 +1120,65 @@ model ManagementReview {
   createdAt  DateTime @default(now())
 
   @@index([unitId, heldAt])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Loggar (docs/loggar.md)
+// ---------------------------------------------------------------------------------------------
+
+/// En mätpunkt: något som mäts regelbundet mot en gräns, t.ex. en kyl eller trycket i en kompressor.
+model LogPoint {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name      String
+  /// Sorten ur modulens eller paketets innehåll (t.ex. "kyl"). Tom för en egen.
+  kind      String   @default("")
+  /// Enheten som den skrivs, t.ex. "°C" eller "bar".
+  measure   String   @default("")
+  /// Lägsta och högsta tillåtna värde. En av dem, eller båda.
+  min       Float?
+  max       Float?
+  /// Hur ofta det mäts: "twice" (två gånger om dagen), "daily", "weekly", "monthly" eller "none" (vid behov).
+  every     String   @default("daily")
+  /// Platsen vars QR-kod mätpunkten loggas via. Utan plats loggas den bara i appen.
+  placeId   String?
+  place     Place?   @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  readings LogReading[]
+
+  @@index([unitId, active])
+}
+
+/// Ett mätvärde. Det ändras aldrig. Gränsen sparas med, eftersom mätpunktens gräns kan ändras senare.
+model LogReading {
+  id         String   @id @default(cuid())
+  unitId     String   @default("")
+  unit       Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  pointId    String
+  point      LogPoint @relation(fields: [pointId], references: [id], onDelete: Cascade)
+  /// Namnet sparas, så att ändringsloggen går att läsa.
+  pointName  String   @default("")
+  value      Float
+  measure    String   @default("")
+  min        Float?
+  max        Float?
+  /// Inom gränsen när mätningen gjordes.
+  ok         Boolean
+  /// Vad som gjordes när värdet var utanför gränsen, som det stod.
+  handled    String   @default("")
+  note       String   @default("")
+  doneById   String?
+  doneBy     User?    @relation(fields: [doneById], references: [id], onDelete: SetNull)
+  /// Namnet sparas: via QR-koden finns ingen inloggning, och en användare kan tas bort.
+  doneByName String   @default("")
+  /// "app" eller "qr".
+  source     String   @default("app")
+  measuredAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([unitId, pointId, measuredAt])
+  @@index([unitId, measuredAt])
 }
