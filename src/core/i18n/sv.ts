@@ -136,6 +136,16 @@ export const sv = {
     footer: "Du får det här från {app}. Under Inställningar väljer du vad du vill ha via e-post.",
     sourcePlan: "Handlingsplanen",
   },
+  expiry: {
+    valid: "Gäller till {day}",
+    soon: "Går ut {day}",
+    expired: "Gick ut {day}",
+    open: "Gäller tills vidare",
+    chipValid: "Gäller",
+    chipSoon: "Går ut snart",
+    chipExpired: "Har gått ut",
+    chipMissing: "Saknas",
+  },
   guide: {
     title: "Kom igång-guiden",
     eyebrow: "Kom igång",

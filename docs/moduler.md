@@ -27,7 +27,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | **Kontroll** | Checklista i mobilen: OK, Brist, Gäller inte. En brist blir en åtgärd. | Ronder, brandskydd, egenkontroll, städning |
 | **Logg** | Ett mätvärde med gräns, via QR | Temperaturer |
 | **Dokument** | Version, översyn, kvittens | Rutiner, policyer, planer |
-| **Register med datum** | En lista där varje sak har ett datum som går ut | Kompetens, leverantörer, utrustning, kemikalier, lokalen |
+| **Register med datum** | En lista där varje sak har ett datum som går ut. Läget är Gäller, Går ut snart, Har gått ut eller tills vidare (`src/core/expiry.ts`) | Kompetens, leverantörer, utrustning, kemikalier, lokalen |
 | **Frågelista** | Frågor med svar, där ett Nej blir en åtgärd eller en risk | Guiden, riskbedömningen, kravlistor, årlig uppföljning |
 | **Årshjul** | Något som återkommer, med intervall och nästa datum | Året, kontrollernas schema, översyn |
 
@@ -42,9 +42,9 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Risker | Riskbedömning med paketets frågor, hög risk kräver åtgärd (docs/risker.md) | Frågelista, Åtgärd | forskola-app, avvikelse-app | 7a, klar |
 | Arbetsmiljö | Policy, uppgiftsfördelning med kvittens, skyddsombud och årlig uppföljning (docs/arbetsmiljo.md) | Dokument, Frågelista, Åtgärd | forskola-app | 7b, klar |
 | Brandskydd | Vem som ansvarar, utrustning, regler, utbildning och utrymningsövningar (docs/brandskydd.md). Kontrollen görs i Kontroller | Dokument, Årshjul, Åtgärd | forskola-app, kok-app | 7c, klar |
-| Kompetens och utbildning | Vem får göra vad, intyg som går ut | Register med datum | kok-app | 8 |
-| Leverantörer | Register, intyg, bedömning per år | Register med datum | kok-app | 8 |
-| Utrustning och kalibrering | Service och kalibrering, spärr när det gått ut | Register med datum, Rapport | ny | 8 |
+| Kompetens | Personalen, kurser och intyg som går ut, och introduktionen (docs/kompetens.md) | Register med datum, Årshjul | kok-app | 8a, klar |
+| Leverantörer | Register, intyg, bedömning per år | Register med datum | kok-app | 8b |
+| Utrustning och kalibrering | Service och kalibrering, spärr när det gått ut | Register med datum, Rapport | ny | 8c |
 | Revision och tillsyn | Krav för krav med underlag, läslänk, revisionsmappen | Frågelista, Export | forskola-app | 9 |
 | Loggar | Temperaturer och andra mätvärden via QR | Logg, Åtgärd | kok-app | 10 |
 | Allergener och leveranser | Branschmodul för kök | Register, Kontroll | kok-app | 10 |
@@ -136,6 +136,7 @@ Det här har ett paket i dag:
 | Risker | Riskbedömningens områden och frågor, med förslag på åtgärd | Frågorna som gås igenom. Utan dem finns bara egna risker |
 | Arbetsmiljö | Policyns delar, uppgifterna att fördela och uppföljningens punkter | Frivilligt: modulen har eget innehåll som gäller alla, och paketet kan byta ut det |
 | Brandskydd | Förslaget på regler och punkterna vid en utrymningsövning | Frivilligt, som för Arbetsmiljö |
+| Kompetens | Förslagen på kompetenser och introduktionens punkter | Frivilligt, som för Arbetsmiljö |
 
 Det här kommer med modulerna som behöver det: **mallarna** till rutiner och planer, **rapportens sorter** på QR-sidan, **orden** (vad en enhet kallas),
 **reglerna om personuppgifter** i branschen och **paketets eget demoföretag** (steg 10 och 11).
@@ -154,7 +155,7 @@ Paketen i dag:
 
 | Paket | Moduler från början | Guiden |
 | --- | --- | --- |
-| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Dokument, Året | 36 frågor i sju områden |
+| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Dokument, Året | 36 frågor i sju områden |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
 Planerade: *Verkstad och tillverkning (ISO 9001)*, *Kök* och *Förskola*.
