@@ -109,4 +109,13 @@ test("ett kök: guiden, kylen med regelns gräns, en checklista varje dag och kr
   await page.goto("/risks");
   await expect(page.getByText("0 av 43 frågor är besvarade. Inga risker än.")).toBeVisible();
   await expect(main).toContainText("Brännskador, knivar och maskiner");
+
+  // Sist: kylen är kall igen, så att åtgärden bockas av. GitHub kör databastesterna på samma databas
+  // efteråt, och en öppen åtgärd som brådskar skulle komma med i deras påminnelser.
+  await page.goto("/logs/log");
+  await page.getByLabel("Kylrum 1 (°C)").fill("3");
+  await page.getByRole("button", { name: "Spara mätvärdena" }).click();
+  await expect(main.getByRole("status")).toContainText("Sparade mätvärden: 1.");
+  await page.goto("/plan");
+  await expect(main.getByRole("listitem").filter({ hasText: "Kontrollera Kylrum 1" })).toHaveCount(0);
 });

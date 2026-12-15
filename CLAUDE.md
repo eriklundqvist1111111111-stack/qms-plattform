@@ -151,6 +151,11 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 
 ## Lärdomar
 
+- GitHub kör databastesterna på samma databas som webbläsartesterna, efter dem. Ett webbläsartest som
+  lämnar något försenat eller en åtgärd som brådskar (t.ex. en mätpunkt utanför gränsen) kommer med i
+  `reminders.db.test` och fäller den. Testet städar sist: bocka av eller logga ett värde inom gränsen.
+  Prova som GitHub: `bash scripts/e2e-local.sh` och sedan `npm run test:db` mot `qms_e2e`.
+
 - Webbläsartesterna körs i bokstavsordning mot samma demo, som bara återställs mellan dator och mobil.
   Ett test som ändrar något (språket, en användare, en modul) ställer tillbaka det.
 - Använd `exact: true` och `level: 1` i Playwright när samma text finns på flera ställen. Fält i
