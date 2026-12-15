@@ -49,9 +49,10 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Loggar | Mätvärden som loggas regelbundet mot en gräns, i appen eller via platsens QR-kod. Utanför gränsen blir en åtgärd som brådskar (docs/loggar.md) | Logg, Åtgärd | kok-app | 10a, klar |
 | Allergener | Rätterna med de 14 allergenerna, kontroll av hela listan, och gästernas sida via QR-kod (docs/allergener.md) | Register, Årshjul | kok-app | 10d, klar |
 | Leveranser | Mottagningskontrollen när en leverans kommer, i appen eller via QR-kod. En anmärkning blir en avvikelse om leverantören (docs/leveranser.md) | Kontroll, Åtgärd | kok-app | 10e, klar |
+| Krisplan | Rutiner steg för steg och telefonlista, som går att öppna utan täckning och skriva ut. Fastställs en gång om året (docs/krisplan.md) | Dokument, Årshjul | forskola-app, kok-app | 11a, klar |
 | Flera enheter | Översikt över alla enheter, samlad lägesrapport | Översikten | forskola-app | 12 |
 
-Senare, när ett paket behöver dem: kemikalier, lokalen, personalenkäten, arbetsplatsträffen, krisplanen,
+Senare, när ett paket behöver dem: kemikalier, lokalen, personalenkäten, arbetsplatsträffen,
 och förskolans egna (kränkande behandling, utflykter, gården).
 
 ## Så beskriver en modul sig själv
@@ -170,8 +171,8 @@ Paketen i dag:
 
 | Paket | Moduler från början | Guiden |
 | --- | --- | --- |
-| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Kompetens, Revision, Dokument, Året | 36 frågor i sju områden, och en till var när Leverantörer och Utrustning slås på |
-| **Kök** (`kitchen`, docs/kok.md) | Avvikelser, Kontroller, Loggar, Leveranser, Allergener, Risker, Arbetsmiljö, Brandskydd, Kompetens, Leverantörer, Revision, Dokument, Året | 41 frågor i sex områden |
+| **Allmänt företag** (`general`, förvalet) | Avvikelser, Kontroller, Risker, Arbetsmiljö, Brandskydd, Krisplan, Kompetens, Revision, Dokument, Året | 37 frågor i sju områden, och en till var när Leverantörer och Utrustning slås på |
+| **Kök** (`kitchen`, docs/kok.md) | Avvikelser, Kontroller, Loggar, Leveranser, Allergener, Risker, Arbetsmiljö, Brandskydd, Krisplan, Kompetens, Leverantörer, Revision, Dokument, Året | 41 frågor i sex områden |
 | **Bara dokumenten** (`documents`) | Dokument | 6 frågor |
 
 Planerade: *Verkstad och tillverkning (ISO 9001)* och *Förskola*.

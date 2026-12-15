@@ -13,6 +13,7 @@ Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelse
 Kontroller och ronder: docs/kontroller.md. Loggar (mätvärden med gränser): docs/loggar.md.
 Paketet Kök (innehållet och källorna): docs/kok.md. Allergener (rätterna, gästernas QR-kod): docs/allergener.md.
 Leveranser (mottagningskontrollen, anmärkningen som blir en avvikelse om leverantören): docs/leveranser.md.
+Krisplan (rutiner, telefonlista, kopian i mobilen utan täckning): docs/krisplan.md.
 Påminnelser med e-post: docs/paminnelser.md.
 Kom igång-guiden och paketens frågor: docs/guiden.md. Risker och riskbedömningens frågor: docs/risker.md.
 Arbetsmiljö (policy, uppgiftsfördelning, skyddsombud, årlig uppföljning): docs/arbetsmiljo.md.
@@ -216,6 +217,11 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - Sifferknapparna i mobilen (`inputMode="decimal"`) har inget minustecken på en iPhone: fält som kan få
   minusgrader öppnar det vanliga tangentbordet (`inputMode="text"`), och värdet läses med `parseValue`.
 - En `<fieldset>` med kortets ram får sin `<legend>` mitt på kanten: lägg kortet (`card`) utanför fältgruppen.
+- En modul som är med från början i ett paket ändrar det som äldre tester räknar hos nya företag och i
+  demon: antalet moduler, guidens frågor (demon svarar Ja på allt i de tre första områdena) och filerna i
+  revisionsmappen. Räkna med att rätta siffrorna i `modules`, `guide` och `folder`.
+- En rutin eller punkt vars rubrik skiljer sig mellan paket ska ha olika nycklar: ändringsloggen slår upp
+  rubriken på nyckeln utan att veta vilket paket företaget har.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

@@ -12,6 +12,7 @@ import { hooks as allergens } from "./allergens/hooks";
 import { hooks as checks } from "./checks/hooks";
 import { hooks as competence } from "./competence/hooks";
 import { hooks as compliance } from "./compliance/hooks";
+import { hooks as crisis } from "./crisis/hooks";
 import { hooks as deliveries } from "./deliveries/hooks";
 import { hooks as documents } from "./documents/hooks";
 import { hooks as equipment } from "./equipment/hooks";
@@ -25,7 +26,7 @@ import { hooks as suppliers } from "./suppliers/hooks";
 import { hooks as workenv } from "./workenv/hooks";
 import { hooks as year } from "./year/hooks";
 
-export const HOOKS: Record<string, ModuleHooks> = { reports, checks, logs, deliveries, allergens, risks, workenv, fire, competence, suppliers, equipment, compliance, documents, year };
+export const HOOKS: Record<string, ModuleHooks> = { reports, checks, logs, deliveries, allergens, risks, workenv, fire, crisis, competence, suppliers, equipment, compliance, documents, year };
 
 /** Krokarna för modulerna som är på för den inloggades företag, i registrets ordning. */
 export function activeHooks(user: Pick<SessionUser, "isDemo" | "modules">): { key: string; hooks: ModuleHooks }[] {

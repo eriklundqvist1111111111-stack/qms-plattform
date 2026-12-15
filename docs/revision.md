@@ -54,6 +54,7 @@ kan ha det på annat sätt, och bedömer det självt.
 | `suppliers.reviewed` | Leverantörer | De viktiga leverantörerna är bedömda det senaste året. |
 | `equipment.checked` | Utrustning | Kalibrering, service och besiktning är i ordning, och inget är spärrat. |
 | `allergens.list` | Allergener | Det finns en allergenlista, och den är kontrollerad och stämmer med menyn. Ingen rätt: brist. Inte kontrollerad, ändrad eller äldre än tre månader: se över. |
+| `crisis.plan` | Krisplan | Krisplanen är fastställd. Inte fastställd: brist. Skulle ha gåtts igenom (mer än ett år): se över. Ingen kravlista pekar på det än. |
 | `deliveries.checked` | Leveranser | Minst en leverans är kontrollerad de senaste trettio dagarna. Annars: se över. |
 | `logs.kept` | Loggar | Det som ska mätas är mätt i tid och inom gränserna. Inte mätt i tid: se över. Utanför gränsen: brist. |
 | `compliance.plan` | (grunden) | Handlingsplanen: öppna åtgärder, och om någon är försenad. Grunden har inga krokar, så modulen svarar för den. |
@@ -213,6 +214,7 @@ utrustning) har inget datum att välja på: det är listan som den är när mapp
 | Risker | Risker, Riskgenomgångar | Riskbedömningen som den är i dag, och genomgångarna under perioden |
 | Arbetsmiljö | Arbetsmiljö | Policyn, skyddsombudet, uppgiftsfördelningarna och de årliga uppföljningarna |
 | Brandskydd | Brandskydd | Ansvaret, utrustningen, återsamlingsplatsen, reglerna och utbildningen som de är i dag, och övningarna under perioden |
+| Krisplan | Krisplan, Krisplanens telefonlista | Rutinerna med stegen som de är i dag, och telefonlistan |
 | Kompetens | Kompetens, Introduktion | Vem som har vilken kurs eller vilket intyg och läget, och introduktionen per person |
 | Leverantörer | Leverantörer, Leverantörernas intyg och avtal, Leverantörsbedömningar | Registret i dag, och bedömningarna under perioden |
 | Utrustning | Utrustning, Utrustning, gjort under perioden | Registret i dag med läge, och det som gjordes under perioden |

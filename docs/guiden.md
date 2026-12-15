@@ -47,6 +47,7 @@ tidigare Nej bockar appen av den, med kommentaren *Appen ser att det är gjort.*
 | `fire.rules` | reglerna för det som kan orsaka brand är skrivna | Brandskydd |
 | `fire.practice` | en utrymningsövning eller utbildning de senaste tre åren | Brandskydd |
 | `competence.intro` | minst en som arbetar här har en klar introduktion | Kompetens |
+| `crisis.adopted` | krisplanen är fastställd eller genomgången det senaste året | Krisplan |
 | `suppliers.reviewed` | de viktiga leverantörerna är bedömda det senaste året | Leverantörer |
 | `equipment.checked` | allt som görs regelbundet med utrustningen är i ordning | Utrustning |
 | `compliance.reviewed` | ledningens genomgång är gjord det senaste året | Revision och tillsyn |
@@ -82,8 +83,8 @@ med. Texten får ändras, nyckeln inte. En fråga som finns i flera paket är sa
 
 ## Frågorna i paketet Allmänt företag
 
-36 frågor i sju områden, och två till som bara ställs när modulerna Leverantörer och Utrustning är på (de
-är inte med från början i paketet). Texterna i appen (`src/packs/general/guide.ts`) gäller om de skiljer sig från
+37 frågor i sju områden, och två till som bara ställs när modulerna Leverantörer och Utrustning är på (de
+är inte med från början i paketet). Frågan om krisplanen ställs bara när modulen Krisplan är på. Texterna i appen (`src/packs/general/guide.ts`) gäller om de skiljer sig från
 tabellerna. Lagtexterna anges kort som stöd; texterna i appen ska vara enkla och inte låta som en jurist.
 
 ### 1. Ansvar
@@ -106,6 +107,7 @@ tabellerna. Lagtexterna anges kort som stöd; texterna i appen ska vara enkla oc
 | Får nyanställda en introduktion i hur de arbetar säkert? | Gör en introduktion | AFS 2023:1: kunskaper om arbetet och riskerna. |
 | Har ni pratat om arbetsbelastning och stress det senaste året? | Ta upp arbetsbelastningen | AFS 2023:2, 2 kap.: organisatorisk och social arbetsmiljö. |
 | Finns utrustning för första hjälpen, och vet alla var? | Se över första hjälpen | AFS 2023:2, 4 kap.: beredskap för första hjälpen och krisstöd på varje arbetsställe. |
+| Finns en krisplan: vad ni gör vid brand, olycka och hot, och vem ni ringer? | Gå igenom krisplanen och fastställ den | AFS 2023:2, 4 kap.: rutiner för första hjälpen och krisstöd, som personalen känner till. |
 
 ### 3. Risker och olyckor
 

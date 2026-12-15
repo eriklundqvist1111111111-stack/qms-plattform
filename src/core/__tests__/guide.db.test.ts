@@ -165,14 +165,14 @@ describe("svaren i guiden", () => {
     const unitId = demo.units[0]!.id;
     expect(await withUnit(unitId, () => prisma.action.count({ where: { source: GUIDE_SOURCE } }))).toBe(0);
     const guide = await withUnit(unitId, async () => loadGuide(areas, [...(await coreFacts()), ...(await moduleFacts(demo))]));
-    // 17 svar från demon, och åtta frågor som appen besvarar själv (dokument, fyra i appen, två om brandskyddet,
-    // och ledningens genomgång).
-    expect(guide.state).toMatchObject({ total: 36, answered: 25, next: "brandskydd" });
+    // 18 svar från demon (ett av dem om krisplanen, som appen också ser själv), och åtta frågor som appen
+    // besvarar själv (dokument, fyra i appen, två om brandskyddet, och ledningens genomgång).
+    expect(guide.state).toMatchObject({ total: 37, answered: 26, next: "brandskydd" });
 
     // Går något fel när den nya demon läggs in händer ingenting: den gamla finns kvar, med allt sitt.
     await expect(resetDemo({ seed: async () => { throw new Error("avbrutet"); } })).rejects.toThrow("avbrutet");
     const after = await prisma.company.findMany({ where: { name: "Lindqvist Mekaniska", isDemo: true } });
     expect(after.map((c) => c.id)).toEqual([demo.id]);
-    expect(await withUnit(unitId, () => prisma.guideAnswer.count())).toBe(17);
+    expect(await withUnit(unitId, () => prisma.guideAnswer.count())).toBe(18);
   });
 });

@@ -90,6 +90,10 @@ Källor till frågorna (från kök-appens genomgång, december 2026):
 - **Imkanalen:** hur ofta den ska rengöras bestämmer kommunen (MSBFS 2014:6). Appen skriver därför *så
   ofta som kommunen har bestämt* och inte en egen siffra.
 - **HLR varje år** (kompetensen): Svenska HLR-rådets rekommendation, som i modulens eget innehåll.
+- **Krisplanen** (docs/krisplan.md): sju rutiner från kök-appen, som förslag. Het olja släcks med lock
+  eller brandfilt, aldrig vatten. Vid misstänkt matförgiftning sparas maten och kommunens
+  livsmedelskontroll kontaktas. Inga namn på gäster i rutinerna eller telefonlistan. Stegen är inte
+  kontrollerade mot en källa var för sig: de är förslag som köket går igenom.
 - **Leveranser** (docs/leveranser.md): kylvaror högst 8 °C (Livsmedelsverkets riktvärde, som för kylen), och
   frysvaror högst −15 °C vid leveransen. Frysvaror ska hålla −18 °C, men en kortvarig höjning till högst
   −15 °C godtas vid transport (LIVSFS 2006:12, 5 §). Frågorna om förpackning och datum kommer från

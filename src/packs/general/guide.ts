@@ -97,6 +97,14 @@ const workEnvironment: GuideArea = {
       action: t("Se över första hjälpen: utrustning, skyltar och vem som kan", "Go through first aid: equipment, signs and who is trained"),
       why: t("Det ska finnas beredskap för första hjälpen och krisstöd på varje arbetsplats.", "Every workplace must be prepared to give first aid and crisis support."),
     },
+    {
+      key: "arbetsmiljo.krisplan", priority: 2, needs: "crisis",
+      text: t("Finns en krisplan: vad ni gör vid brand, en allvarlig olycka och hot, och vem ni ringer?", "Is there a crisis plan: what you do in a fire, a serious accident and threats, and who you call?"),
+      action: t("Gå igenom krisplanen och fastställ den", "Go through the crisis plan and adopt it"),
+      why: t("Det ska finnas rutiner för första hjälpen och krisstöd, och personalen ska känna till dem.", "There must be routines for first aid and crisis support, and the staff must know them."),
+      auto: { fact: "crisis.adopted", text: t("Appen ser att krisplanen är fastställd det senaste året.", "The app can see that the crisis plan has been adopted in the past year.") },
+      link: { href: "/crisis", label: t("Öppna krisplanen", "Open the crisis plan") },
+    },
   ],
 };
 
