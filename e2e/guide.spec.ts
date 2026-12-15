@@ -47,7 +47,7 @@ test("ägaren lägger upp ett företag med paket, och guidens Nej blir åtgärde
   const todo = page.getByRole("region", { name: "Gör det här först" }).getByRole("listitem");
   await expect(todo).toHaveCount(1);
   await expect(todo.first()).toContainText("Börja med Kom igång-guiden");
-  await expect(todo.first()).toContainText("36 frågor kvar.");
+  await expect(todo.first()).toContainText("37 frågor kvar.");
 
   // Guiden: sju områden, inget påbörjat.
   await nav(page).getByRole("link", { name: "Kom igång", exact: true }).click();
@@ -75,7 +75,7 @@ test("ägaren lägger upp ett företag med paket, och guidens Nej blir åtgärde
   // Läget syns i guiden, och svaren finns kvar.
   await page.getByRole("link", { name: "Till guiden" }).click();
   await expect(page.getByRole("heading", { name: "Fortsätt där ni slutade", level: 1 })).toBeVisible();
-  await expect(page.getByText("5 av 36 frågor är besvarade.")).toBeVisible();
+  await expect(page.getByText("5 av 37 frågor är besvarade.")).toBeVisible();
   await expect(areas.first()).toContainText("3 av 5 på plats");
   await expect(areas.first()).toContainText("Lite kvar");
 
@@ -157,7 +157,7 @@ test("demon har guiden halvvägs, och bara den ansvariga svarar", async ({ page 
   await expect(page.getByRole("heading", { name: "Fortsätt där ni slutade", level: 1 })).toBeVisible();
   const areas = page.getByRole("region", { name: "Områden" }).getByRole("listitem");
   await expect(areas).toHaveCount(7);
-  await expect(areas.filter({ hasText: "Arbetsmiljön" })).toContainText("6 av 6 på plats");
+  await expect(areas.filter({ hasText: "Arbetsmiljön" })).toContainText("7 av 7 på plats");
   await expect(areas.filter({ hasText: "Arbetsmiljön" })).toContainText("På plats");
   // Brandskyddet är ifyllt i demon, så appen har besvarat två av frågorna där själv.
   await expect(areas.filter({ hasText: "Brandskyddet" })).toContainText("2 av 5 besvarade");

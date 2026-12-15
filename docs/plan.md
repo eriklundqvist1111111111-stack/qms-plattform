@@ -334,6 +334,21 @@ Steg 10 är därmed klart. Krisplanens rutiner byggs i steg 11, eftersom försko
 
 ### Steg 11 – Paketet Förskola
 
+Steget är delat i delar, som steg 10:
+
+**11a – Krisplanen (klart december 2026).** Hur det fungerar: docs/krisplan.md.
+
+- **Rutiner steg för steg och en telefonlista,** som går att öppna utan täckning och skriva ut.
+- **Fastställs av den ansvariga** och gås igenom med personalen en gång om året.
+- Rutinerna är innehåll: köket har sju, och Allmänt företag tre. Förskolans kommer med paketet.
+
+**Kvar:**
+
+- **11b – Paketet Förskola:** guidens frågor, riskbedömningen, kontrollerna (gården), kravlistan inför
+  tillsyn, krisplanens rutiner, och reglerna om barns uppgifter (rapporter utan namn, spärren mot namn).
+- **11c – Det som bara förskolan har:** kränkande behandling, utflykter, och listan för vikarier och nya
+  (som köket använder som Första passet).
+
 Hämtas från förskoleappen: kränkande behandling, utflykter, gården, spärren mot barns namn, krisplanen
 och vikarierna. Krisplanen blir en modul som köket också använder (kök-appens rutiner för brand,
 allergisk reaktion, matförgiftning, hot och rån, strömavbrott, vatten och återkallade varor).

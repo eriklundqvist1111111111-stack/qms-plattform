@@ -38,7 +38,7 @@ test("revisionsmappen: kravlistan, en fil för varje del som är på, ändringsl
   // Paketet Allmänt har inte leverantörer och utrustning: de filerna finns inte.
   expect(Object.keys(folder.files).sort()).toEqual(
     [
-      "Arbetsmiljö.xlsx", "Avvikelser.xlsx", "Brandskydd.xlsx", "Dokument.xlsx", "Handlingsplan.xlsx", "Introduktion.xlsx", "Kompetens.xlsx", "Kontroller.xlsx", "Ledningens genomgång.xlsx",
+      "Arbetsmiljö.xlsx", "Avvikelser.xlsx", "Brandskydd.xlsx", "Dokument.xlsx", "Handlingsplan.xlsx", "Introduktion.xlsx", "Kompetens.xlsx", "Kontroller.xlsx", "Krisplan.xlsx", "Krisplanens telefonlista.xlsx", "Ledningens genomgång.xlsx",
       "Kravlistor/Systematiskt arbetsmiljöarbete.html", "Läs mig.txt", "Risker.xlsx", "Riskgenomgångar.xlsx", "Året, gjort under perioden.xlsx", "Året.xlsx", "Ändringslogg.xlsx",
     ].sort(),
   );

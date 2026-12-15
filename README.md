@@ -38,7 +38,7 @@ och ledningens genomgång, där dagordningen fylls med siffrorna från appen och
 Paketet Kök (docs/kok.md) är för restauranger, kaféer och bagerier: egenkontrollen med temperaturer och
 checklistor, och allergenlistan som gästerna ser via en QR-kod (docs/allergener.md). Loggarna fungerar
 också utan täckning. Leveranserna kontrolleras när de kommer, i appen eller via QR-kod, och det som inte
-stämmer blir en avvikelse om leverantören (docs/leveranser.md). Nästa del är paketet Förskola
-(docs/plan.md, steg 11).
+stämmer blir en avvikelse om leverantören (docs/leveranser.md). Krisplanen har rutiner steg för steg och en telefonlista, och går att öppna utan
+täckning (docs/krisplan.md). Nästa del är paketet Förskola (docs/plan.md, steg 11).
 
 Next.js, Prisma och PostgreSQL.

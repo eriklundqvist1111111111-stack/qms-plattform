@@ -185,6 +185,8 @@ const workEnvironment: GuideArea = {
       text: t("Finns en rutin för hot och våld från gäster?", "Is there a routine for threats and violence from guests?"),
       action: t("Skriv en rutin för hot och våld", "Write a routine for threats and violence"),
       why: t("Hot och våld ska förebyggas, och personalen ska veta vad de gör.", "Threats and violence are to be prevented, and the staff need to know what to do."),
+      auto: { fact: "crisis.adopted", text: t("Appen ser att krisplanen är fastställd. Rutinen för hot, våld och rån finns i den.", "The app can see that the crisis plan is adopted. The routine for threats, violence and robbery is in it.") },
+      link: { href: "/crisis", label: t("Gå igenom rutinen under Krisplan", "Go through the routine under Crisis plan"), needs: "crisis" },
     },
     {
       key: "kok-miljo.stress", priority: 2,

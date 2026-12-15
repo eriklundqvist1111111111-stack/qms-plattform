@@ -8,6 +8,7 @@ import { DEFAULT_CONTENT as LOGS } from "@/modules/logs/defaults";
 import { t, type AppPack } from "../types";
 import { kitchenChecklists } from "./checks";
 import { foodList } from "./compliance";
+import { kitchenCrisis } from "./crisis";
 import { kitchenGuide } from "./guide";
 import { kitchenRisks } from "./risks";
 
@@ -17,12 +18,13 @@ export const kitchen: AppPack = {
   key: "kitchen",
   name: t("Kök", "Kitchen"),
   short: t("Restaurang, kafé, bageri eller storkök: egenkontrollen med temperaturer och checklistor, arbetsmiljö och brandskydd.", "Restaurant, café, bakery or catering kitchen: food safety self-checks with temperatures and checklists, work environment and fire safety."),
-  modules: ["reports", "checks", "logs", "deliveries", "allergens", "risks", "workenv", "fire", "competence", "suppliers", "compliance", "documents", "year"],
+  modules: ["reports", "checks", "logs", "deliveries", "allergens", "risks", "workenv", "fire", "crisis", "competence", "suppliers", "compliance", "documents", "year"],
   guide: kitchenGuide,
   content: {
     risks: { areas: kitchenRisks },
     checks: { templates: kitchenChecklists },
     compliance: { lists: [foodList] },
+    crisis: kitchenCrisis,
     /**
      * Gränserna är Livsmedelsverkets riktvärden (docs/kok.md): högst +8 °C i kylen, −18 °C i frysen och
      * minst 60 °C vid varmhållning. De är regler i appen: en mätpunkt av de sorterna kan få en strängare

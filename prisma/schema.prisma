@@ -106,6 +106,9 @@ model Unit {
   allergenList          AllergenList?
   deliveries            Delivery[]
   deliveryPlaces        DeliveryPlace[]
+  crisisPlan            CrisisPlan?
+  crisisRoutines        CrisisRoutine[]
+  crisisContacts        CrisisContact[]
   readLinks             ReadLink[]
   emailLog       EmailLog[]
 
@@ -177,6 +180,7 @@ model User {
   logReadings           LogReading[]
   allergenReviews       AllergenList[]
   deliveries            Delivery[]
+  crisisPlansAdopted    CrisisPlan[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -1295,4 +1299,50 @@ model DeliveryPlace {
   createdAt DateTime @default(now())
 
   @@unique([unitId, placeId])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Krisplan (docs/krisplan.md)
+// ---------------------------------------------------------------------------------------------
+
+/// Enhetens krisplan: när den senast fastställdes, och av vem. En rad per enhet.
+model CrisisPlan {
+  id            String    @id @default(cuid())
+  unitId        String    @unique @default("")
+  unit          Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  adoptedAt     DateTime?
+  adoptedById   String?
+  adoptedBy     User?     @relation(fields: [adoptedById], references: [id], onDelete: SetNull)
+  /// Namnet sparas, så att raden går att läsa även när personen är borttagen.
+  adoptedByName String    @default("")
+  createdAt     DateTime  @default(now())
+}
+
+/// En rutin i krisplanen som enheten har skrivit om. Utan rad gäller förslaget i paketet.
+model CrisisRoutine {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Rutinens nyckel i innehållet (src/modules/crisis/content.ts).
+  key       String
+  /// Stegen, ett per rad.
+  steps     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([unitId, key])
+}
+
+/// Ett nummer i krisplanens telefonlista. Aldrig nummer till kunder, gäster eller barns anhöriga.
+model CrisisContact {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Vem numret går till, t.ex. "Ägaren Maria".
+  label     String
+  phone     String
+  sort      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([unitId])
 }

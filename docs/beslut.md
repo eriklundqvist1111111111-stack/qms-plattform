@@ -2,6 +2,25 @@
 
 Nyaste överst.
 
+## December 2026 – krisplanen
+
+- **Steg 11 delas i tre:** krisplanen först (11a), sedan paketet Förskola (11b), och sist det som bara
+  förskolan har (11c). Krisplanen går först eftersom köket redan har sitt paket och får nytta av den direkt.
+- **Krisplanen är en modul, och rutinerna är innehåll.** Förskoleappen och kök-appen hade var sin
+  krisplan med samma kod och olika rutiner. Nu byter ett paket bara rutinerna.
+- **Krisplan är med från början i Allmänt företag och Kök.** Varje arbetsplats ska ha rutiner för första
+  hjälpen och krisstöd (AFS 2023:2, 4 kap.), och utan modulen säger inget i appen till om det.
+- **Planen gås igenom varje år, som policyn.** Det syns i Året och i påminnelserna, i stället för som en
+  åtgärd ett år fram (så gjorde de gamla apparna). Handlingsplanen är för det som ska göras nu.
+- **Bara den ansvariga ändrar rutinerna och numren.** I de gamla apparna fick alla inloggade ändra. En
+  krisplan som vem som helst kan skriva om är inte fastställd.
+- **Sidan sparas i mobilen, med det den behöver för att se ut som vanligt.** En krisplan behövs just när
+  nätet kan vara borta. Kopian tas bort när man loggar ut.
+- **En rutin med annan rubrik får en egen nyckel** (kökets `hot-ran`, inte `hot`): ändringsloggen vet inte
+  vilket paket ett företag hade när raden skrevs.
+- **Inga uppgifter om gäster, kunder eller barns anhöriga i telefonlistan.** Paketet har en rad som säger
+  det på sidan.
+
 ## December 2026 – leveranser
 
 - **Leveranser är en egen modul, med innehållet i paketet.** Mottagningskontrollen är samma sak i ett kök

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Deco } from "@/components/app/deco";
+import { ClearOfflineCopies } from "@/components/clear-offline";
 import { Logo } from "@/components/logo";
 import { getSessionUser } from "@/core/auth";
 import { getT } from "@/core/i18n/server";
@@ -17,6 +18,7 @@ export default async function LoginPage() {
   return (
     <div className="relative min-h-screen overflow-x-clip">
       <Deco />
+      <ClearOfflineCopies />
       <main className="relative mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-5 py-8">
         <Link href="/"><Logo name={m.app.short} /></Link>
         <LoginForm m={m.login} />

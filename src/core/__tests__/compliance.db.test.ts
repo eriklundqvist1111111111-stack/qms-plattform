@@ -175,7 +175,7 @@ describe("revisionsmappen", () => {
     const ctx = { lang: "sv" as const, from: addMonths(today, -12), to: today, warnDays: 30, pack: demo.pack };
     const files = await withUnit(unitId, () => exportsFor(demo, ctx));
     expect(files.map((f) => `${f.module}: ${f.name}`)).toEqual([
-      "reports: Avvikelser", "checks: Kontroller", "logs: Loggar", "logs: Mätvärden under perioden", "deliveries: Leveranser under perioden", "allergens: Allergener", "risks: Risker", "risks: Riskgenomgångar", "workenv: Arbetsmiljö", "fire: Brandskydd",
+      "reports: Avvikelser", "checks: Kontroller", "logs: Loggar", "logs: Mätvärden under perioden", "deliveries: Leveranser under perioden", "allergens: Allergener", "risks: Risker", "risks: Riskgenomgångar", "workenv: Arbetsmiljö", "fire: Brandskydd", "crisis: Krisplan", "crisis: Krisplanens telefonlista",
       "competence: Kompetens", "competence: Introduktion", "suppliers: Leverantörer", "suppliers: Leverantörernas intyg och avtal", "suppliers: Leverantörsbedömningar",
       "equipment: Utrustning", "equipment: Utrustning, gjort under perioden", "compliance: Handlingsplan", "compliance: Ledningens genomgång", "documents: Dokument", "year: Året", "year: Året, gjort under perioden",
     ]);
