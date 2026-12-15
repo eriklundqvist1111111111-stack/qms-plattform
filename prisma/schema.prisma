@@ -82,6 +82,10 @@ model Unit {
   checkRuns      CheckRun[]
   risks          Risk[]
   riskReviews    RiskReview[]
+  workPolicies   WorkPolicy[]
+  safetyReps     SafetyRep[]
+  taskAssignments TaskAssignment[]
+  annualReviews  AnnualReview[]
   emailLog       EmailLog[]
 
   @@index([companyId])
@@ -137,6 +141,9 @@ model User {
   guideAnswers   GuideAnswer[] @relation("guideAnsweredBy")
   risksAnswered  Risk[]
   riskReviews    RiskReview[]
+  policiesAdopted WorkPolicy[]
+  tasksAssigned  TaskAssignment[]
+  annualReviews  AnnualReview[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -640,6 +647,92 @@ model RiskReview {
   high       Int      @default(0)
   medium     Int      @default(0)
   low        Int      @default(0)
+
+  @@index([unitId, doneAt])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modulen Arbetsmiljö (docs/arbetsmiljo.md)
+// ---------------------------------------------------------------------------------------------
+
+/// Enhetens arbetsmiljöpolicy: en rad per enhet. Delarna och förslagen på text kommer från modulen eller
+/// paketet; här sparas texten per del, vilka delar som är klara och när policyn fastställdes.
+model WorkPolicy {
+  id            String    @id @default(cuid())
+  unitId        String    @default("")
+  unit          Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Texten i varje del, nyckel -> text.
+  content       Json      @default("{}")
+  /// Delarna som är klara (nycklar).
+  doneParts     String[]  @default([])
+  adoptedAt     DateTime?
+  adoptedById   String?
+  adoptedBy     User?     @relation(fields: [adoptedById], references: [id], onDelete: SetNull)
+  /// Namnet sparas, så att raden går att läsa även när personen är borttagen.
+  adoptedByName String    @default("")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([unitId])
+}
+
+/// Vem som är skyddsombud: ett eget, ett regionalt, eller inget. En rad per enhet.
+model SafetyRep {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// "own" (eget), "regional" (regionalt) eller "none" (inget).
+  kind      String
+  name      String   @default("")
+  /// Telefon eller e-post, och för ett regionalt skyddsombud vilket förbund.
+  contact   String   @default("")
+  updatedAt DateTime @updatedAt
+
+  @@unique([unitId])
+}
+
+/// En skriftlig fördelning av arbetsmiljöuppgifter till en person. Avslutas, tas aldrig bort.
+model TaskAssignment {
+  id             String    @id @default(cuid())
+  unitId         String    @default("")
+  unit           Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Den som får uppgifterna. Namnet sparas alltid, så att raden går att läsa och skriva ut.
+  assigneeName   String
+  /// Personen i appen, om hen finns där. Hen kvitterar då fördelningen i appen.
+  assigneeId     String?
+  assignee       User?     @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  /// T.ex. "Verkstadschef".
+  assigneeRole   String
+  /// Den som fördelar, t.ex. "Anna Ek, vd".
+  assignedBy     String
+  /// Var uppgifterna gäller, t.ex. "Hela verksamheten" eller "Lagret".
+  area           String
+  /// Valda uppgifter (nycklar ur modulens eller paketets lista).
+  tasks          String[]  @default([])
+  /// Andra uppgifter, med egna ord.
+  otherTasks     String    @default("")
+  validFrom      DateTime  @db.Date
+  /// När personen kvitterade i appen.
+  acknowledgedAt DateTime?
+  /// När fördelningen slutade gälla, t.ex. lämnades tillbaka eller personen slutade.
+  endedAt        DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([unitId, endedAt])
+}
+
+/// En årlig uppföljning av arbetsmiljöarbetet: en rad per gång, med punkterna som de löd då. Ändras aldrig.
+model AnnualReview {
+  id         String   @id @default(cuid())
+  unitId     String   @default("")
+  unit       Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  doneAt     DateTime @default(now())
+  doneById   String?
+  doneBy     User?    @relation(fields: [doneById], references: [id], onDelete: SetNull)
+  doneByName String   @default("")
+  note       String   @default("")
+  /// Rader: punkten som den löd, svaret (ok, issue, na), en anteckning och åtgärden en brist blev.
+  results    Json
 
   @@index([unitId, doneAt])
 }

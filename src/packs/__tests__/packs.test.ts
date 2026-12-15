@@ -7,6 +7,7 @@ import { contentProblems as documents } from "@/modules/documents/content";
 import { HOOKS } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { contentProblems as risks } from "@/modules/risks/content";
+import { contentProblems as workenv } from "@/modules/workenv/content";
 import { contentProblems as year } from "@/modules/year/content";
 import { PACKS, packOf } from "../registry";
 
@@ -18,7 +19,7 @@ describe("branschpaketen", () => {
   it("modulernas delar av paketen går att använda", () => {
     for (const p of PACKS) {
       const c = p.content;
-      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : [])], p.key).toEqual([]);
+      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : [])], p.key).toEqual([]);
     }
   });
 
@@ -64,6 +65,15 @@ describe("branschpaketen", () => {
     expect(q.link?.href).toBe("/risks");
     // Utan modulen ställs frågan ändå, men utan länken.
     expect(activeAreas(p.guide, ["documents"]).flatMap((a) => a.questions).find((x) => x.key === "risker.bedomning")?.link).toBeUndefined();
+  });
+
+  it("Allmänt företag börjar med arbetsmiljön, och fyra av guidens frågor ser den", () => {
+    const p = packOf("general");
+    expect(p.modules).toContain("workenv");
+    const questions = activeAreas(p.guide, p.modules).flatMap((a) => a.questions);
+    const fact = (key: string) => questions.find((q) => q.key === key)?.auto?.fact;
+    expect([fact("arbetsmiljo.policy"), fact("ansvar.uppgiftsfordelning"), fact("ansvar.skyddsombud"), fact("arbetsmiljo.uppfoljning")]).toEqual(["workenv.policy", "workenv.tasks", "workenv.rep", "workenv.review"]);
+    expect(questions.find((q) => q.key === "arbetsmiljo.uppfoljning")?.link?.href).toBe("/workenv/review");
   });
 
   it("Allmänt företag har alla sju områdena när paketets moduler är på", () => {

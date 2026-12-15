@@ -11,7 +11,7 @@ export const general: AppPack = {
   key: "general",
   name: t("Allmänt företag", "General business"),
   short: t("Arbetsmiljö, risker, brandskydd, avvikelser, kontroller och dokument. Passar de flesta.", "Work environment, risks, fire safety, deviations, checks and documents. Suits most businesses."),
-  modules: ["reports", "checks", "risks", "documents", "year"],
+  modules: ["reports", "checks", "risks", "workenv", "documents", "year"],
   guide: generalGuide,
   content: {
     risks: { areas: generalRisks },

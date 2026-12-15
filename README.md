@@ -25,7 +25,8 @@ Byggt hittills: grunden (inloggning, enheter, roller, översikt, handlingsplan, 
 av, kundens eget utseende och logotyp, ändringsloggen), Dokument och rutiner med Excel in och ut, Året,
 och Avvikelser och rapporter via QR-kod (även utan täckning), med kundreklamation och länk till den som
 åtgärdar, Kontroller och ronder med checklistor i mobilen, påminnelser med e-post, och branschpaket med
-Kom igång-guiden (docs/guiden.md), och riskbedömningen (docs/risker.md). Nästa del är arbetsmiljö och
-brandskydd (docs/plan.md, steg 7b och 7c).
+Kom igång-guiden (docs/guiden.md), riskbedömningen (docs/risker.md) och arbetsmiljön med policy,
+uppgiftsfördelning och årlig uppföljning (docs/arbetsmiljo.md). Nästa del är brandskyddet
+(docs/plan.md, steg 7c).
 
 Next.js, Prisma och PostgreSQL.

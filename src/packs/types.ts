@@ -4,10 +4,11 @@ import type { Pack } from "@/core/packs";
 import type { ChecksContent } from "@/modules/checks/content";
 import type { DocumentsContent } from "@/modules/documents/content";
 import type { RisksContent } from "@/modules/risks/content";
+import type { WorkEnvContent } from "@/modules/workenv/content";
 import type { YearContent } from "@/modules/year/content";
 
 /** Modulernas delar av ett paket, per modulens nyckel. Ett paket importerar bara typer från modulerna. */
-export type PackContent = { documents?: DocumentsContent; year?: YearContent; checks?: ChecksContent; risks?: RisksContent };
+export type PackContent = { documents?: DocumentsContent; year?: YearContent; checks?: ChecksContent; risks?: RisksContent; workenv?: WorkEnvContent };
 
 export type AppPack = Pack<PackContent>;
 

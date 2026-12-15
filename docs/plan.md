@@ -193,9 +193,17 @@ Hämtas från förskoleappen och kök-appen. Byggs i tre delar, en modul i taget
 - **Utskriften** är den skriftliga riskbedömningen.
 - Paketet Allmänt företag har 35 frågor i sex områden.
 
-**7b och 7c – kvar:**
+**7b – Arbetsmiljö (klart december 2026).** Hur det fungerar: docs/arbetsmiljo.md.
 
-- **Arbetsmiljö:** policy, uppgiftsfördelning med underskrift, skyddsombud och årlig uppföljning.
+- **Policyn** i fem delar med förslag på text. Den ansvariga fastställer, och den ses över varje år.
+- **Uppgiftsfördelningen:** vem som har fått vilka uppgifter. Personen kvitterar i appen, eller skriver
+  under på en utskrift.
+- **Skyddsombudet:** eget, regionalt eller inget.
+- **Den årliga uppföljningen:** tretton punkter, och en brist blir en åtgärd.
+- Guiden besvarar fyra frågor själv när delarna är på plats.
+
+**7c – kvar:**
+
 - **Brandskydd:** kontroll varje månad, brandövningar och vem som ansvarar för vad.
 - Allvarliga olyckor och tillbud markeras som anmälda till Arbetsmiljöverket.
 

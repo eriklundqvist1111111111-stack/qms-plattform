@@ -2,6 +2,29 @@
 
 Nyaste överst.
 
+## December 2026 – arbetsmiljö
+
+- **Policyn skrivs i appen, med förslag på text,** som i förskoleappen. Den är kort, och det viktiga är
+  att den blir skriven och fastställd. Dokumentregistret är för dokument som ligger hos kunden.
+- **Innehållet är modulens eget, inte paketets.** Reglerna om systematiskt arbetsmiljöarbete gäller
+  alla. Ett paket kan byta ut texterna, men behöver inte.
+- **Den årliga uppföljningen är en egen frågelista i modulen,** inte en checklista i Kontroller. En
+  modul får inte kräva en annan för att fungera.
+- **Kvittens i appen är underskriften** för den som har en inloggning. Den står i ändringsloggen med
+  vem och när. Den som inte finns i appen skriver under på papper.
+- **Bara den som fick uppgifterna kan kvittera dem,** inte den ansvariga åt någon annan.
+- **En fördelning avslutas, tas aldrig bort.** Det ska gå att visa vem som hade uppgifterna förra året.
+- **En fastställd policy är låst.** Den öppnas för ändring och fastställs igen, så att det alltid syns
+  när den text som gäller blev fastställd.
+- **Policyns text står inte i ändringsloggen,** bara att den ändrades, vilka delar som är klara och
+  när den fastställdes.
+- **En brist i uppföljningen ger högst en öppen åtgärd per punkt.** Samma brist två år i rad ska inte
+  ge två åtgärder.
+- **Policyn ses över och uppföljningen görs varje år,** och det visas i Året, inte som åtgärder.
+- **Skyddsombudet är ett namn, inte en inloggning.** Ett regionalt skyddsombud finns inte i appen.
+  Rollen Skyddsombud i appen räknas också.
+- **Anmälan till Arbetsmiljöverket på en avvikelse görs i steg 7c,** tillsammans med brandskyddet.
+
 ## December 2026 – risker
 
 - **Steg 7 byggs i tre delar:** Risker, Arbetsmiljö och Brandskydd, en modul och en PR i taget.
