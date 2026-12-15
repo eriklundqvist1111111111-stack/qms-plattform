@@ -7,9 +7,10 @@ import { findPack } from "@/core/packs";
 import { documentsOnly } from "./documents/pack";
 import { general } from "./general/pack";
 import { kitchen } from "./kitchen/pack";
+import { preschool } from "./preschool/pack";
 import type { AppPack } from "./types";
 
-export const PACKS: AppPack[] = [general, kitchen, documentsOnly];
+export const PACKS: AppPack[] = [general, kitchen, preschool, documentsOnly];
 
 /** Företagets paket (Company.pack). */
 export function packOf(key: string | null | undefined): AppPack {

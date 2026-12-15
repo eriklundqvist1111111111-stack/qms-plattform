@@ -342,10 +342,16 @@ Steget är delat i delar, som steg 10:
 - **Fastställs av den ansvariga** och gås igenom med personalen en gång om året.
 - Rutinerna är innehåll: köket har sju, och Allmänt företag tre. Förskolans kommer med paketet.
 
+**11b – Paketet Förskola (klart december 2026).** Vad det innehåller och källorna: docs/forskola.md.
+
+- **Guidens frågor, riskbedömningen, checklistorna** för brandskyddet och gården, och krisplanens fem
+  rutiner, hämtade från förskoleappen.
+- **Kravlistan Inför tillsyn:** det kommunen, räddningstjänsten och Arbetsmiljöverket frågar efter.
+- **Inga uppgifter om barn:** appen varnar när något i en rapport ser ut som ett barns namn, och byter
+  det mot barn A med ett tryck.
+
 **Kvar:**
 
-- **11b – Paketet Förskola:** guidens frågor, riskbedömningen, kontrollerna (gården), kravlistan inför
-  tillsyn, krisplanens rutiner, och reglerna om barns uppgifter (rapporter utan namn, spärren mot namn).
 - **11c – Det som bara förskolan har:** kränkande behandling, utflykter, och listan för vikarier och nya
   (som köket använder som Första passet).
 

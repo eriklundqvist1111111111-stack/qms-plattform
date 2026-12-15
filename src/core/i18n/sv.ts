@@ -8,6 +8,11 @@ export const sv = {
     short: "QMS",
     description: "Kvalitet, avvikelser och arbetsmiljö för små företag, i moduler.",
   },
+  nameGuard: {
+    found: "{names} ser ut som ett namn.",
+    replace: "Byt till {to}",
+    again: "Det står kvar något som ser ut som ett namn. Ska det stå kvar? Tryck en gång till.",
+  },
   common: {
     save: "Spara",
     cancel: "Avbryt",

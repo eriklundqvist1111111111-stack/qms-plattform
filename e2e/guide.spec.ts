@@ -21,7 +21,7 @@ test("ägaren lägger upp ett företag med paket, och guidens Nej blir åtgärde
   await page.getByRole("button", { name: "Öppna", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Företag", exact: true })).toBeVisible();
   await page.getByText("+ Lägg upp ett nytt företag").click();
-  await expect(page.getByLabel("Paket").locator("option")).toHaveText(["Allmänt företag", "Kök", "Bara dokumenten"]);
+  await expect(page.getByLabel("Paket").locator("option")).toHaveText(["Allmänt företag", "Kök", "Förskola", "Bara dokumenten"]);
   await page.getByLabel("Företagets namn").fill(company);
   await page.getByLabel("Den ansvarigas namn").fill("Gun Guide");
   // En e-postadress som redan används stoppas.

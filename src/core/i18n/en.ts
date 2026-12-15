@@ -7,6 +7,11 @@ export const en: Messages = {
     short: "QMS",
     description: "Quality, deviations and work environment for small companies, in modules.",
   },
+  nameGuard: {
+    found: "{names} looks like a name.",
+    replace: "Change to {to}",
+    again: "Something that looks like a name is still there. Should it stay? Press once more.",
+  },
   common: {
     save: "Save",
     cancel: "Cancel",

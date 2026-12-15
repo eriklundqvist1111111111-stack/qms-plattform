@@ -3,10 +3,12 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { PhotoPicker } from "@/components/app/photo-picker";
+import { NameGuard } from "@/components/name-guard";
 import { fmt } from "@/core/i18n";
 import type { ReportMessages } from "@/modules/reports/messages";
 import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
 import { FIX_LINK_DAYS } from "@/modules/reports/rules";
+import type { PrivacyWords } from "@/packs/privacy-for";
 import { addReportAction, assessSerious, closeReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setSubject, takeReport, type FormState } from "./actions";
 
 type Option = { id: string; name: string };
@@ -52,9 +54,10 @@ function Message({ state }: { state: FormState }) {
 }
 
 /** Ett ärende som läggs in i appen: vad, var och bilder. En kundreklamation har också kund och ordernummer. */
-export function NewReportForm({ m, places, complaint, subjects = [], subject = "" }: { m: ReportMessages; places: Option[]; complaint: boolean; subjects?: SubjectGroup[]; subject?: string }) {
+export function NewReportForm({ m, places, complaint, subjects = [], subject = "", privacy = null, reporter = "" }: { m: ReportMessages; places: Option[]; complaint: boolean; subjects?: SubjectGroup[]; subject?: string; privacy?: PrivacyWords | null; reporter?: string }) {
   const [state, action, pending] = useActionState(createInApp, START);
   const [photos, setPhotos] = useState<Blob[]>([]);
+  const [text, setText] = useState("");
   return (
     <form
       aria-busy={pending}
@@ -82,8 +85,10 @@ export function NewReportForm({ m, places, complaint, subjects = [], subject = "
       )}
       <div>
         <label htmlFor="rep-text" className="label">{complaint ? m.complaintText : m.text}</label>
-        <textarea id="rep-text" name="text" required minLength={3} maxLength={2000} rows={4} className="field" />
-        {!complaint && <p className="pt-1.5 text-[13px] text-muted">{m.textHelp}</p>}
+        <textarea id="rep-text" name="text" value={text} onChange={(e) => setText(e.target.value)} required minLength={3} maxLength={2000} rows={4} className="field" />
+        {!complaint && <p className="pt-1.5 text-[13px] text-muted">{[m.textHelp, privacy?.note].filter(Boolean).join(" ")}</p>}
+        {/* Paketets spärr mot namn (i en förskola: barns namn). Den som rapporterar får stå med sitt namn. */}
+        {privacy?.names && <NameGuard text={text} onReplace={setText} ignore={[reporter]} words={privacy.names} />}
       </div>
       {places.length > 0 && (
         <div className="sm:max-w-xs">

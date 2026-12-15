@@ -90,6 +90,8 @@ Källor till frågorna (från kök-appens genomgång, december 2026):
 - **Imkanalen:** hur ofta den ska rengöras bestämmer kommunen (MSBFS 2014:6). Appen skriver därför *så
   ofta som kommunen har bestämt* och inte en egen siffra.
 - **HLR varje år** (kompetensen): Svenska HLR-rådets rekommendation, som i modulens eget innehåll.
+- **Gäster utan namn:** vid texten när något rapporteras står *Skriv inga namn eller telefonnummer till
+  gäster* (paketets regler om personuppgifter, docs/moduler.md).
 - **Krisplanen** (docs/krisplan.md): sju rutiner från kök-appen, som förslag. Het olja släcks med lock
   eller brandfilt, aldrig vatten. Vid misstänkt matförgiftning sparas maten och kommunens
   livsmedelskontroll kontaktas. Inga namn på gäster i rutinerna eller telefonlistan. Stegen är inte

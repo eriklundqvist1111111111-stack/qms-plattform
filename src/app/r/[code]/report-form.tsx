@@ -2,18 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { PhotoPicker } from "@/components/app/photo-picker";
+import { NameGuard } from "@/components/name-guard";
 import { fmt } from "@/core/i18n";
+import { findNames } from "@/core/name-guard";
 import type { ReportMessages } from "@/modules/reports/messages";
 import { enqueue, flush, queued, send } from "@/modules/reports/offline-queue";
 import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
+import type { PrivacyWords } from "@/packs/privacy-for";
 
 const NAME_KEY = "qms-reporter-name";
 
 /**
  * Rapporten via QR-kod: en mening, bilder om man vill, och skicka. Inget konto och ingen inloggning.
- * Saknas täckning sparas rapporten i mobilen och skickas när nätet är tillbaka.
+ * Saknas täckning sparas rapporten i mobilen och skickas när nätet är tillbaka. `privacy` är paketets regler
+ * om personuppgifter: en rad vid texten, och i en förskola en varning när något ser ut som ett barns namn.
  */
-export function ReportForm({ m, code }: { m: ReportMessages; code: string }) {
+export function ReportForm({ m, code, privacy }: { m: ReportMessages; code: string; privacy: PrivacyWords | null }) {
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [photos, setPhotos] = useState<Blob[]>([]);
@@ -24,6 +28,8 @@ export function ReportForm({ m, code }: { m: ReportMessages; code: string }) {
   const [waiting, setWaiting] = useState(0);
   // Ett id per rapport: skickas samma rapport två gånger blir det ändå bara ett ärende.
   const [clientId, setClientId] = useState("");
+  // Texten som personen redan har fått frågan om: namnet som står kvar får stå (en vuxen), och frågan ställs en gång.
+  const [asked, setAsked] = useState("");
 
   // Skicka det som ligger i kön när sidan öppnas, när nätet kommer tillbaka och var 30:e sekund.
   useEffect(() => {
@@ -46,6 +52,10 @@ export function ReportForm({ m, code }: { m: ReportMessages; code: string }) {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (text.trim().length < 3) return setError(m.errText);
+    if (privacy?.names && asked !== text && findNames(text, [name]).length > 0) {
+      setAsked(text);
+      return setError(privacy.names.again);
+    }
     setError(null);
     setSending(true);
     const report = { clientId, code, fields: { text, reporterName: name, website: String(new FormData(e.currentTarget).get("website") ?? "") }, photos };
@@ -103,7 +113,8 @@ export function ReportForm({ m, code }: { m: ReportMessages; code: string }) {
       <div>
         <label htmlFor="rep-text" className="label">{m.text}</label>
         <textarea id="rep-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={4} autoFocus className="field" />
-        <p className="pt-1.5 text-[13px] text-muted">{m.textHelp}</p>
+        <p className="pt-1.5 text-[13px] text-muted">{[m.textHelp, privacy?.note].filter(Boolean).join(" ")}</p>
+        {privacy?.names && <NameGuard text={text} onReplace={setText} ignore={[name]} words={privacy.names} />}
       </div>
       <PhotoPicker photos={photos} onChange={setPhotos} max={MAX_PHOTOS} maxSide={PHOTO_MAX_SIDE} labels={{ title: m.photos, add: m.photoAdd, remove: m.photoRemove, max: fmt(m.photoMax, { n: MAX_PHOTOS }), errRead: m.errPhoto }} />
       <div>
