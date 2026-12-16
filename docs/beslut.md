@@ -2,6 +2,15 @@
 
 Nyaste överst.
 
+## December 2026 – säkerhetskopior
+
+- **Neons historik är säkerhetskopian,** och den ska vara minst 7 dagar innan riktiga kunder börjar (Neons
+  egen rekommendation för drift). Gratisplanen sparar 6 timmar, vilket inte räcker för ett misstag som
+  upptäcks dagen efter.
+- **Återläsningen provas på en gren,** aldrig på den riktiga databasen, en gång nu och sedan en gång om året.
+- **Ingen egen nattlig kopia byggs nu.** Den skulle innehålla alla kunders uppgifter och behöva skyddas lika
+  väl som databasen. Tas upp igen om en kund kräver kopior hos en annan leverantör.
+
 ## December 2026 – tvåstegsinloggning
 
 - **En kod från en app** (användarens val), inte kod via e-post eller passkey. Det är gratis, fungerar utan
