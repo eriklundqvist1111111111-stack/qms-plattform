@@ -4,6 +4,7 @@ import { NAV_COOKIE, Sidebar, type NavItem } from "@/components/app/sidebar";
 import { unitsFor } from "@/core/accounts";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
+import { DEMOS, demoForPack } from "@/core/demo";
 import { formatDay, isOverdue } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
@@ -55,7 +56,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         initialClosed={closed}
       />
       <div className="relative flex min-w-0 flex-1 flex-col gap-4 md:gap-6 md:px-2 md:pb-6">
-        {user.isDemo && <p className="no-print rounded-2xl bg-info-bg px-5 py-2.5 text-sm font-semibold text-info">{m.nav.demoBanner}</p>}
+        {user.isDemo && (
+          <p className="no-print rounded-2xl bg-info-bg px-5 py-2.5 text-sm font-semibold text-info">
+            {m.nav.demoBanner} {m.nav.demoSwitch}{" "}
+            {/* Vanliga länkar, inte Link: bytet sätter en ny inloggning och ska inte hämtas i förväg. */}
+            {DEMOS.filter((d) => d.key !== demoForPack(user.pack).key).map((d, i) => (
+              <span key={d.key}>{i > 0 && " · "}<a href={`/demo/switch?pack=${d.key}`} className="underline">{m.nav.demoNames[d.key]}</a></span>
+            ))}
+          </p>
+        )}
         {/* Den som är inne med en läslänk får veta hur länge den gäller. Andra läsare får den vanliga raden. */}
         {user.readLinkUntil !== null ? (
           <p className="no-print rounded-2xl bg-surface-2 px-5 py-2.5 text-sm font-semibold text-muted">{fmt(m.nav.readLinkBanner, { day: formatDay(new Date(user.readLinkUntil), new Date(), lang) })}</p>

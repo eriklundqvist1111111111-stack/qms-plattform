@@ -203,6 +203,8 @@ export const sv = {
     expand: "Fäll ut menyn",
     badgeLate: "försenade",
     demoBanner: "Det här är en demo med påhittade uppgifter. Det du ändrar försvinner när demon återställs.",
+    demoSwitch: "Se en annan demo:",
+    demoNames: { general: "Verkstad", kitchen: "Kök", preschool: "Förskola" },
     readLinkBanner: "Du är inne med en läslänk som gäller till {day}. Du kan läsa allt, men inte ändra något.",
     readerBanner: "Du har läsbehörighet: du ser allt men kan inte ändra något.",
     search: "Sök",

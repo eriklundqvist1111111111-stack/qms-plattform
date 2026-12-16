@@ -202,6 +202,8 @@ export const en: Messages = {
     expand: "Expand the menu",
     badgeLate: "overdue",
     demoBanner: "This is a demo with made-up data. What you change disappears when the demo is reset.",
+    demoSwitch: "See another demo:",
+    demoNames: { general: "Workshop", kitchen: "Kitchen", preschool: "Preschool" },
     readLinkBanner: "You are in with a read link that is valid until {day}. You can read everything, but not change anything.",
     readerBanner: "You have read-only access: you see everything but cannot change anything.",
     search: "Search",
