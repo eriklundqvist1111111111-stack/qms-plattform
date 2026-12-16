@@ -13,6 +13,10 @@ import { messages } from "@/modules/documents/messages";
 import { docStatus, monthsLabel, nextVersion } from "@/modules/documents/rules";
 import { warnDaysFor } from "@/modules/documents/store";
 import { requireModule } from "@/modules/guard";
+import { fileSizeText } from "@/core/file-rules";
+import { fileStore, prefixFor } from "@/core/files";
+import { ownerOf } from "@/modules/documents/files";
+import { FileUpload, RemoveFile } from "../file-parts";
 import { DeleteForm, EditDocumentForm, VersionForm } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,7 +33,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const data = await withUnit(user.unitId, async () => {
     const doc = await prisma.document.findFirst({
       where: { id },
-      include: { area: true, type: true, owner: { select: { name: true } }, versions: { orderBy: [{ signedAt: "desc" }, { createdAt: "desc" }], include: { createdBy: { select: { name: true } } } } },
+      include: { area: true, type: true, owner: { select: { name: true } }, versions: { orderBy: [{ signedAt: "desc" }, { createdAt: "desc" }], include: { createdBy: { select: { name: true } }, file: { select: { id: true, name: true, size: true, uploadedByName: true, createdAt: true } } } } },
     });
     if (!doc) return null;
     return {
@@ -45,6 +49,8 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const current = doc.versions.find((v) => !v.obsoleteAt);
   const status = current ? docStatus(toIso(current.reviewAt), false, today, warnDays, m) : null;
   const write = canWrite(user.role);
+  // Uppladdning är ett val per företag. En fil som redan finns visas även när uppladdningen är avstängd.
+  const store = user.fileUpload && !user.isDemo ? fileStore() : null;
   const c = { save: core.common.save, cancel: core.common.cancel, add: core.common.add, remove: core.common.remove, saved: core.settings.saved };
   const facts: [string, string][] = [
     [m.code, doc.code],
@@ -95,6 +101,27 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         )}
       </div>
 
+      {current && (current.file || store) && (
+        <section aria-labelledby="doc-file-title" className="card flex flex-col gap-3 p-6">
+          <h2 id="doc-file-title" className="h2">{m.fileTitle}</h2>
+          {current.file ? (
+            <>
+              <p>{fmt(m.fileLine, { name: current.file.name, size: fileSizeText(current.file.size, user.lang), by: current.file.uploadedByName || "–", day: toIso(current.file.createdAt) })}</p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {/* En vanlig länk: filen laddas ner, och ska inte hämtas i förväg. */}
+                <a href={`/documents/file/${current.file.id}`} className="btn-secondary">{m.fileDownload}</a>
+                {write && <RemoveFile m={m} id={current.file.id} />}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-muted">{m.fileNone}</p>
+              {write && store && <div className="no-print max-w-xl"><FileUpload m={m} versionId={current.id} version={current.version} prefix={prefixFor(user.unitId, ownerOf(current.id))} store={store} /></div>}
+            </>
+          )}
+        </section>
+      )}
+
       {write && current && (
         <section className="no-print card flex flex-col p-6">
           <details>
@@ -118,7 +145,8 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
                 <th className="px-3 py-2.5 font-semibold">{m.signedAt}</th>
                 <th className="px-3 py-2.5 font-semibold">{m.validFor}</th>
                 <th className="px-3 py-2.5 font-semibold">{m.colReview}</th>
-                <th className="rounded-r-xl px-3 py-2.5 font-semibold">{m.colStatus}</th>
+                <th className="px-3 py-2.5 font-semibold">{m.colStatus}</th>
+                <th className="rounded-r-xl px-3 py-2.5 font-semibold">{m.fileOlder}</th>
               </tr>
             </thead>
             <tbody>
@@ -131,6 +159,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
                     <td className="px-3 py-3">{monthsLabel(v.validMonths, m)}</td>
                     <td className="id px-3 py-3">{v.obsoleteAt ? fmt(m.obsoleteSince, { date: toIso(v.obsoleteAt) }) : toIso(v.reviewAt)}</td>
                     <td className="px-3 py-3"><Chip tone={s.tone}>{s.label}</Chip></td>
+                    <td className="px-3 py-3">{v.file ? <a href={`/documents/file/${v.file.id}`} className="font-semibold text-brand-text underline">{v.file.name}</a> : "–"}</td>
                   </tr>
                 );
               })}

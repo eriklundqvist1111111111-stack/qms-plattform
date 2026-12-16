@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – uppladdning av filer till dokument
+
+- **Filerna ligger i Vercel Blob, privat och i Frankfurt** (användarens val, före *i databasen*). Det klarar
+  stora filer och håller databasen liten. Ett filförråd, `qms-dokument`, för alla företag: platsen i
+  förrådet börjar med enheten, och appen lämnar aldrig ut den.
+- **Ett val per företag, avstängt från början,** som bestämdes när registret byggdes. Den ansvariga slår på
+  det själv: det är företagets beslut var deras dokument ska ligga.
+- **En fil per version,** inte lösa bilagor: poängen med registret är att veta vilken fil som gäller.
+- **Högst 25 MB, och bara dokument och bilder.** Inget som går att köra, och inga webbsidor: en uppladdad
+  sida som öppnas i appens namn hade kunnat göra saker som den inloggade.
+- **Filen laddas alltid ner, genom appen.** Ingen direkt länk till lagringen, så att behörigheten gäller
+  varje gång och en länk som sprids inte fungerar.
+- **Demon kan inte ladda upp.** Den delas av alla besökare.
+- **Filerna är inte med i revisionsmappen.** Den ska gå att göra på en gång, och filerna kan vara stora.
+
 ## December 2026 – demoföretag för köket och förskolan
 
 - **Tre demoföretag, ett per paket.** Verkstaden är kvar som den är: testerna räknar på den.

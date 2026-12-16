@@ -84,10 +84,46 @@ demon återställs, så att lägena alltid ser likadana ut.
 Den ansvariga kan läsa in en lista över dokument från Excel, och alla kan ta ut registret till Excel.
 Länkarna står vid listan. Se docs/excel.md.
 
+## Filer (ett val per företag)
+
+Från början säger registret bara **var filen finns** hos företaget. Den ansvariga kan slå på
+**uppladdning av filer** under *Dokument → Områden och typer* (`/documents/settings`). Då kan filen också
+ligga i appen.
+
+- **En fil per version.** Filen hör till versionen, så att det alltid går att se vilken fil som gällde.
+  En ny version får en ny fil, och de äldre versionernas filer ligger kvar i historiken.
+- **Vilka filer:** PDF, Word, Excel, PowerPoint, OpenDocument-text, textfiler och bilder (PNG, JPEG).
+  Högst 25 MB. Inget som går att köra, och inga webbsidor.
+- **Vem får vad:** den som får arbeta i Dokument laddar upp och tar bort. Alla som ser Dokument laddar ner
+  (också en läsare med en läslänk). Bara den ansvariga slår på och av.
+- **Gäller hela företaget,** alla enheter (`Company.fileUpload`).
+- **Stängs uppladdningen av** ligger filerna kvar och går att ladda ner, men inga nya kan laddas upp.
+- **Tas ett dokument eller en fil bort** tas filen också bort ur lagringen. Den går inte att få tillbaka.
+- **Demon** kan inte ladda upp: den delas av alla besökare.
+- Revisionsmappen innehåller inte filerna, bara registret. De hämtas från dokumentens sidor.
+
+### Var filerna ligger
+
+I **Vercel Blob**, i ett privat filförråd i Frankfurt (`qms-dokument`, region `fra1`), samma ort som
+databasen. Aldrig i databasen: där står bara vad filen heter och var den ligger (`DocumentFile`).
+
+- **Filen hämtas alltid genom appen** (`/documents/file/<id>`), som kontrollerar att personen är inloggad,
+  ser Dokument och hör till enheten. Adressen i lagringen lämnas aldrig ut, och står inte i ändringsloggen.
+- **Filen laddas alltid ner** som en bilaga, och öppnas aldrig som en sida i appens namn.
+- **Uppladdningen går direkt från webbläsaren till lagringen,** inte genom appen: Vercel släpper inte
+  igenom mer än cirka 4 MB åt gången den vägen. Appen ger ett tillstånd (`/api/documents/upload`) som bara
+  gäller en plats under den egna enhetens och versionens början, en tillåten sorts fil och högst 25 MB.
+  När filen är uppe kontrollerar servern att den finns där, och kopplar den till versionen.
+- Platsen har en slumpad del som inte går att gissa.
+- **Lokalt och i testerna** finns inte lagringen. Då ligger filerna i en mapp (`FILE_STORE_DIR`), och
+  laddas upp genom `/api/documents/upload-local`, som inte finns i drift.
+- I koden: `src/core/files.ts` (lagringen), `src/core/file-rules.ts` (reglerna), `src/modules/documents/files.ts`
+  och `src/app/(app)/(documents)/documents/file-parts.tsx`. Tester: `src/core/__tests__/file-rules.test.ts`,
+  `document-files.db.test.ts` och `e2e/files.spec.ts`.
+
 ## Inte med än
 
-Kommer senare i steg 2 (docs/plan.md): **uppladdning av filer som ett val per kund**, och en egen
-ändringshistorik på dokumentets sida.
+En egen ändringshistorik på dokumentets sida, och kvittens på att personalen har läst ett dokument.
 
 ## Tester
 

@@ -6,6 +6,8 @@ import { getT } from "@/core/i18n/server";
 import { withUnit } from "@/core/scope";
 import { messages } from "@/modules/documents/messages";
 import { requireModule } from "@/modules/guard";
+import { Chip } from "@/components/app/chip";
+import { UploadSwitch } from "../file-parts";
 import { AddNameForm, NameRow } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -42,6 +44,16 @@ export default async function DocumentSettingsPage() {
           </section>
         ))}
       </div>
+
+      <section aria-labelledby="upload-title" className="card flex flex-col gap-3 p-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="upload-title" className="h2">{m.uploadTitle}</h2>
+          <Chip tone={user.fileUpload ? "ok" : "neutral"}>{user.fileUpload ? m.uploadOn : m.uploadOff}</Chip>
+        </div>
+        <p className="max-w-[75ch] text-muted">{m.uploadLead}</p>
+        {user.fileUpload && <p className="text-sm text-muted">{m.uploadOffNote}</p>}
+        <UploadSwitch m={m} on={user.fileUpload} />
+      </section>
     </>
   );
 }

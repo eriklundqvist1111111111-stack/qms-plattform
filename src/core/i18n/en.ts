@@ -588,6 +588,7 @@ export const en: Messages = {
     fieldName: "Name",
     fieldLanguage: "Language",
     fieldModules: "Modules",
+    fieldFileUpload: "File upload",
     fieldAccess: "Permissions per role",
     accessDefault: "as from the start",
     accessNone: "cannot see",

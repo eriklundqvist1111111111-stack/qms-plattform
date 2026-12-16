@@ -8,6 +8,9 @@ import { addMonths, fromIso, toIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { fmt } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
+import { fileStore } from "@/core/files";
+import { attachFile, detachFile, filesOfDocument } from "@/modules/documents/files";
+import { removeFile } from "@/core/files";
 import { messages } from "@/modules/documents/messages";
 import { compareVersions, documentSchema, firstError, formObject, nameSchema, versionSchema } from "@/modules/documents/rules";
 import { requireModule } from "@/modules/guard";
@@ -144,10 +147,14 @@ export async function deleteDocument(id: string, _prev: FormState, form: FormDat
   const doc = await withUnit(user.unitId, () => prisma.document.findFirst({ where: { id }, select: { code: true } }));
   if (!doc) return { error: m.errNotFound };
   if (String(form.get("confirm") ?? "").trim().toUpperCase() !== doc.code) return { error: fmt(m.errConfirm, { code: doc.code }) };
-  await asUser(user, async (db) => {
+  const files = await asUser(user, async (db) => {
+    // Filerna till dokumentets versioner ska bort ur fillagringen också.
+    const paths = await filesOfDocument(db, id);
     await db.documentVersion.deleteMany({ where: { documentId: id } });
     await db.document.deleteMany({ where: { id } });
+    return paths;
   });
+  await Promise.all(files.map((p) => removeFile(p)));
   revalidatePath("/", "layout");
   redirect("/documents");
 }
@@ -195,4 +202,39 @@ export async function removeName(kind: Kind, id: string): Promise<string | null>
   });
   revalidatePath("/documents", "layout");
   return removed ? null : m.errInUse;
+}
+
+/**
+ * Kopplar en fil som just har laddats upp till en version (docs/dokument.md). Servern kontrollerar att filen
+ * finns i lagringen, på en plats som hör till enheten och versionen. Svarar med en feltext, eller null.
+ */
+export async function attachUploaded(versionId: string, pathname: string, name: string): Promise<string | null> {
+  const { user, m } = await writer();
+  if (!user.fileUpload || user.isDemo || !fileStore()) return m.errFileOff;
+  const res = await asUser(user, (db) => attachFile(db, user.unitId, user, String(versionId).slice(0, 40), String(pathname).slice(0, 400), String(name).slice(0, 110)));
+  if (res !== "ok") {
+    // En fil som inte gick att koppla ska inte ligga kvar i lagringen.
+    if (res !== "missing" && res !== "bad") await removeFile(String(pathname).slice(0, 400));
+    return res === "has-file" ? m.errFileHas : res === "gone" ? m.errNotFound : m.errFileUpload;
+  }
+  revalidatePath("/", "layout");
+  return null;
+}
+
+/** Tar bort filen från en version. Alla som får arbeta i Dokument. */
+export async function removeUploaded(fileId: string): Promise<void> {
+  const { user } = await writer();
+  await asUser(user, (db) => detachFile(db, String(fileId).slice(0, 40)));
+  revalidatePath("/", "layout");
+}
+
+/** Slår på eller av uppladdning av filer för företaget. Bara den ansvariga. */
+export async function setFileUpload(on: boolean): Promise<string | null> {
+  const { user, m } = await writer({ admin: true });
+  if (user.isDemo) return m.uploadDemo;
+  if (on && !fileStore()) return m.uploadNoStore;
+  // Företaget är en gemensam tabell: det pekas ut med den inloggades eget företag.
+  await asUser(user, (db) => db.company.update({ where: { id: user.companyId }, data: { fileUpload: on } }));
+  revalidatePath("/", "layout");
+  return null;
 }

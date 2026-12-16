@@ -34,6 +34,8 @@ export type SessionUser = Pick<User, "id" | "name" | "role" | "unitId" | "accoun
   pack: string;
   /** Behörighet per roll och modul (src/core/access.ts). Tomt = som från början. */
   access: AccessMap;
+  /** Företaget laddar upp dokumentens filer till appen (docs/dokument.md). Avstängt från början. */
+  fileUpload: boolean;
   /** Företagets eget utseende, eller null för standarden. */
   theme: ThemeColors | null;
   /** När logotypen byttes (src/core/logo.ts), eller null när företaget inte har någon. */
@@ -98,7 +100,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const company = unit.company;
   return {
     id, name, role, unitId, accountId, email: account.email, unitName: unit.name, companyId: company.id, companyName: company.name,
-    isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, pack: company.pack, access: accessOf(company.access), theme: themeOf(company.theme), logoAt: company.logoAt?.getTime() ?? null,
+    isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, pack: company.pack, access: accessOf(company.access), fileUpload: company.fileUpload, theme: themeOf(company.theme), logoAt: company.logoAt?.getTime() ?? null,
     readLinkUntil: link ? link.expiresAt.getTime() : null,
   };
 });
