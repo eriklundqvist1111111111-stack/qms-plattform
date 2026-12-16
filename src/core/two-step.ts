@@ -26,7 +26,7 @@ function key(): Buffer | null {
 /** Finns nyckeln som hemligheterna krypteras med? */
 export const twoStepAvailable = () => key() !== null;
 
-function seal(text: string): string {
+export function seal(text: string): string {
   const k = key();
   if (!k) throw new Error("TWO_STEP_KEY saknas.");
   const iv = randomBytes(12);
@@ -35,7 +35,7 @@ function seal(text: string): string {
   return [iv, cipher.getAuthTag(), body].map((b) => b.toString("base64url")).join(".");
 }
 
-function open(sealed: string): string | null {
+export function open(sealed: string): string | null {
   const k = key();
   const [iv, tag, body] = sealed.split(".").map((p) => Buffer.from(p, "base64url"));
   if (!k || !iv || !tag || !body) return null;

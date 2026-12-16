@@ -71,6 +71,7 @@ Det här görs av användaren och Claude ihop, på den riktiga sidan. Stryk det 
 2. **Lägg in nyckeln till tvåstegsinloggningen** i Vercel: `TWO_STEP_KEY`, minst 32 slumpade tecken, för
    Production. Utan den går tvåstegsinloggning inte att slå på. Spara nyckeln på ett säkert ställe: den får
    aldrig bytas (docs/sakerhet.md). Slå sedan på tvåstegsinloggning för det egna kontot och prova att logga in.
+   Slå också på *Andra steg på ägarsidan*, och spara reservkoderna.
 3. **Säkerhetskopiorna** (docs/sakerhet.md, *Säkerhetskopior och återläsning*): se i Neon vilken plan det är
    och hur lång historiken är, och prova att läsa tillbaka till en gren. Gratisplanen sparar bara 6 timmar:
    innan riktiga kunder börjar behövs minst 7 dagar, alltså planen Launch.

@@ -13,7 +13,8 @@ import { demoRequestSchema } from "@/core/demo-requests";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { WINDOW_MINUTES } from "@/core/login-limit";
-import { ownerLogin, ownerLogout, requireOwner } from "@/core/owner";
+import { ownerCodeLogin, ownerLogin, ownerLogout, requireOwner } from "@/core/owner";
+import { beginOwnerSetup, cancelOwnerSetup, checkOwnerCode, confirmOwnerSetup, grantOwnerPass, renewOwnerCodes, turnOffOwnerTwoStep } from "@/core/owner-two-step";
 import { PACKS } from "@/packs/registry";
 import { setUpCompany } from "@/packs/setup";
 
@@ -69,6 +70,55 @@ export async function openOwner(_prev: KeyState, form: FormData): Promise<KeySta
     return {};
   }
   return { error: result === "locked" ? fmt(o.locked, { minutes: WINDOW_MINUTES }) : result === "off" ? o.notSet : o.wrongKey };
+}
+
+/** Andra steget (docs/sakerhet.md): koden från appen, efter nyckeln. */
+export async function openOwnerCode(_prev: KeyState, form: FormData): Promise<KeyState> {
+  const { m } = await getT();
+  const result = await ownerCodeLogin(String(form.get("code") ?? ""));
+  revalidatePath("/owner");
+  if (result === "ok" || result === "closed") return {};
+  return { error: result === "locked" ? fmt(m.owner.locked, { minutes: WINDOW_MINUTES }) : m.login.codeWrong };
+}
+
+export type OwnerStepState = { error?: string; codes?: string[] };
+
+export async function startOwnerTwoStep(): Promise<void> {
+  await requireOwner();
+  await beginOwnerSetup();
+  revalidatePath("/owner");
+}
+
+export async function cancelOwnerTwoStep(): Promise<void> {
+  await requireOwner();
+  await cancelOwnerSetup();
+  revalidatePath("/owner");
+}
+
+/** Bekräftar med en kod från appen. Den här webbläsaren är sedan öppen: den har visat både nyckeln och koden. */
+export async function confirmOwnerTwoStep(_prev: OwnerStepState, form: FormData): Promise<OwnerStepState> {
+  await requireOwner();
+  const codes = await confirmOwnerSetup(String(form.get("code") ?? ""));
+  if (!codes) return { error: (await getT()).m.twoStep.errCode };
+  await grantOwnerPass();
+  revalidatePath("/owner");
+  return { codes };
+}
+
+export async function renewOwnerTwoStepCodes(_prev: OwnerStepState, form: FormData): Promise<OwnerStepState> {
+  await requireOwner();
+  if ((await checkOwnerCode(String(form.get("code") ?? ""))) !== "app") return { error: (await getT()).m.twoStep.errCode };
+  const codes = await renewOwnerCodes();
+  revalidatePath("/owner");
+  return { codes };
+}
+
+export async function turnOffOwnerStep(_prev: OwnerStepState, form: FormData): Promise<OwnerStepState> {
+  await requireOwner();
+  if (!(await checkOwnerCode(String(form.get("code") ?? "")))) return { error: (await getT()).m.twoStep.errCode };
+  await turnOffOwnerTwoStep();
+  revalidatePath("/owner");
+  return {};
 }
 
 export async function lockOwner(): Promise<void> {

@@ -52,6 +52,20 @@ reservkoderna sparas bara avtryck. **Utan `TWO_STEP_KEY` går tvåstegsinloggnin
 säger det. **Nyckeln får aldrig bytas:** då går ingen sparad hemlighet att läsa, och alla som har
 tvåstegsinloggning får logga in med en reservkod och slå på det igen.
 
+### Ägarsidan
+
+Ägarsidan (`/owner`) har ingen användare: den öppnas med nyckeln i `OWNER_KEY`. Den kan få samma andra steg,
+under *Andra steg på ägarsidan*. Då krävs både nyckeln och en kod från appen, och en webbläsare som bara har
+nyckeln ser ingenting av sidan. Det slås på och stängs av på samma sätt som för en användare, med tio
+reservkoder. Fel kod räknas som en felaktig nyckel (5 fel på 15 minuter låser).
+
+**Har ägaren varken mobilen eller en reservkod** tas raden bort i databasen, i Neons *SQL Editor*:
+`DELETE FROM "OwnerTwoStep";` Då räcker nyckeln igen. Den som kommer åt databasen kommer redan åt allt, så
+det öppnar ingen ny väg in.
+
+I koden: `src/core/owner-two-step.ts` och `src/core/owner.ts` (`ownerStage`). Tabeller: `OwnerTwoStep`,
+`OwnerCode`, `OwnerPass`. Tester: `owner-two-step.db.test.ts` och `e2e/owner-two-step.spec.ts`.
+
 I koden: `src/core/totp.ts` (räkningen), `src/core/two-step.ts`, `src/app/login/code`, `src/app/two-step`.
 Tabeller: `TwoStepSecret`, `TwoStepCode`, `TrustedDevice`, `LoginStep`, och fälten `Account.twoStepAt` och
 `Company.requireTwoStep`. Tester: `src/core/__tests__/totp.test.ts` (standardens egna exempel),
@@ -107,8 +121,6 @@ I den ordning det bör göras.
    Resend när e-posten är igång) och en rutin för vad som görs om något händer (anmälan till IMY inom 72
    timmar enligt artikel 33 i dataskyddsförordningen).
 4. **En oberoende granskning** (penetrationstest) innan appen säljs brett.
-5. **Tvåstegsinloggning på ägarsidan.** Den öppnas med en lång nyckel som bara finns i Vercel, men har inget
-   andra steg.
 
 ## Larm
 
