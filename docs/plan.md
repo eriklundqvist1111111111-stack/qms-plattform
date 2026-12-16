@@ -357,9 +357,11 @@ Steget är delat i delar, som steg 10:
 - **Utflykter (klart december 2026):** utflyktsmål med en kort riskbedömning, kontroll före avfärd och
   räkning av barnen vid hemkomst, i appen eller via platsens QR-kod. Hur det fungerar: docs/utflykter.md.
 
+- **Listan för vikarier och nya (klart december 2026):** introduktionens punkter via platsens QR-kod, utan
+  inloggning. En utbyggnad av Kompetens som alla paket kan slå på (docs/kompetens.md).
+
 **Kvar av 11c:**
 
-- **Listan för vikarier och nya,** utan inloggning (som köket använder som Första passet).
 - **Rapportens sorter** (barnolycka med det som ska göras efteråt), och spärren mot namn på fler ställen.
 
 Hämtas från förskoleappen: kränkande behandling, utflykter, gården, spärren mot barns namn, krisplanen

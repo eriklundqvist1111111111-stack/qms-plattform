@@ -75,6 +75,31 @@ Bakgrunden är kravet på kunskaper om arbetet och riskerna i AFS 2023:1 (samma 
 om introduktion, docs/guiden.md). Punkterna är appens förslag på vad en introduktion bör innehålla,
 inte en lista ur föreskrifterna.
 
+## Introduktionen via QR-kod (listan för vikarier och nya)
+
+Den som är ny eller vikarie kan gå igenom introduktionens punkter själv första dagen, via platsens QR-kod
+(*Jag är ny här*, `/i/<kod>`) och utan inloggning. Hämtat från förskoleappens lista för vikarier och
+kök-appens *Första passet*. Det är samma punkter som på personens sida: modulens, och paketets egna.
+
+- **Avstängd från början.** Den ansvariga slår på den under *Introduktion via QR-kod* på sidan Kompetens.
+  Först då finns valet på platsernas QR-koder (kroken `placeAvailable`), och sidan.
+- Personen bockar av **alla** punkter och skriver sitt namn. Annars sparas inget.
+- **Det som sparas:** namnet, dagen, platsen vars kod användes, och punkterna som de stod då. Ingenting
+  annat. Sidan visar aldrig vilka som har gått igenom listan.
+- Arbetsplatsen ser de tjugo senaste på sidan Kompetens. Den ansvariga kan ta bort en rad som lagts in fel.
+- **Raden hamnar inte i personalregistret.** En vikarie som är där en dag ska inte bli en person i
+  registret, och den som skannar en kod ska inte kunna ändra någons introduktion där. Den som börjar på
+  riktigt läggs in i registret som vanligt.
+- Vilka punkter som finns kommer alltid från servern. Mobilen skickar bara vilka som är bockade.
+- Högst 20 per enhet och timme tas emot, som skydd om koden har spridits.
+- **Guiden:** förskolans fråga om vikarier besvaras av appen när introduktionen via QR-kod är påslagen
+  (`competence.qr`).
+- **Revisionsmappen:** filen *Introduktioner via QR-koden* (dag, namn, antal punkter, plats) finns när någon
+  har gått igenom listan under perioden.
+- I koden: `src/modules/competence/intro-qr.ts`, `intro-form.tsx`, sidan `src/app/i/[code]`, adressen
+  `/api/intro`, tabellerna `IntroRun` och `CompetenceSetup`. Tester: `intro-qr.test.ts`,
+  `src/core/__tests__/intro-qr.db.test.ts` och `e2e/intro-qr.spec.ts`.
+
 ## På översikten, i menyn, i Året och i guiden
 
 | Var | Vad |

@@ -253,7 +253,7 @@ describe("paketet Förskola", () => {
     expect(Object.fromEntries(own.filter((q) => q.auto).map((q) => [q.key, q.auto!.fact]))).toEqual({
       "forskola-ansvar.uppgiftsfordelning": "workenv.tasks", "forskola-ansvar.skyddsombud": "workenv.rep", "forskola-ansvar.brand": "fire.responsibility",
       "forskola-miljo.policy": "workenv.policy", "forskola-miljo.uppfoljning": "workenv.review", "forskola-miljo.introduktion": "competence.intro",
-      "forskola-risker.bedomning": "risks.done", "forskola-brand.ljus": "fire.rules", "forskola-trygghet.plan": "abuse.plan", "forskola-trygghet.utflykt": "excursions.sites", "forskola-trygghet.forsvunnet": "crisis.adopted", "forskola-trygghet.krisplan": "crisis.adopted",
+      "forskola-risker.bedomning": "risks.done", "forskola-brand.ljus": "fire.rules", "forskola-trygghet.plan": "abuse.plan", "forskola-trygghet.utflykt": "excursions.sites", "forskola-trygghet.vikarier": "competence.qr", "forskola-trygghet.forsvunnet": "crisis.adopted", "forskola-trygghet.krisplan": "crisis.adopted",
     });
     // Checklistorna som guiden länkar till finns bland förslagen, och utan modulen ställs frågan utan länken.
     const link = (key: string, modules = p.modules) => questions(modules).find((q) => q.key === key)!.link?.href;

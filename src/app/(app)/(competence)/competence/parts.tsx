@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { keepOnError } from "@/components/app/keep-on-error";
 import { fmt } from "@/core/i18n";
 import type { CompetenceMessages } from "@/modules/competence/messages";
-import { addRecord, addSkill, addStaff, deleteRecord, editSkill, editStaff, introPoint, skillActive, staffActive, type FormState } from "./actions";
+import { addRecord, addSkill, addStaff, deleteRecord, editSkill, editStaff, deleteIntroRun, introPoint, introQr, skillActive, staffActive, type FormState } from "./actions";
 
 const START: FormState = { error: null };
 type M = CompetenceMessages;
@@ -231,6 +231,26 @@ export function RemoveRecordButton({ m, id }: { m: M; id: string }) {
       className="min-h-12 self-start text-left text-sm font-semibold text-danger underline"
     >
       {m.removeRecord}
+    </button>
+  );
+}
+
+/** Slår på eller av introduktionen via platsernas QR-koder. */
+export function IntroQrSwitch({ m, on }: { m: M; on: boolean }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => introQr(!on))} className={`${on ? "btn-secondary" : "btn-primary"} self-start`}>
+      {on ? m.qrTurnOff : m.qrTurnOn}
+    </button>
+  );
+}
+
+/** Tar bort en rad bland dem som har gått igenom introduktionen via QR-koden, efter en fråga. */
+export function RemoveIntroRun({ m, id, name }: { m: M; id: string; name: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} className="btn-text" onClick={() => { if (window.confirm(m.qrConfirmRemove)) start(() => deleteIntroRun(id)); }}>
+      {fmt(m.qrRemove, { name })}
     </button>
   );
 }

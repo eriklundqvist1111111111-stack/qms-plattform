@@ -14,7 +14,7 @@ import { DEFAULT_CONTENT } from "./defaults";
 import { messages } from "./messages";
 import { introState } from "./rules";
 import { demo } from "./setup";
-import { expiring, loadCompetence } from "./store";
+import { expiring, introQrOn, introRunsBetween, loadCompetence } from "./store";
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
@@ -73,6 +73,15 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
         show: (field, value) => (field === "takenAt" || field === "expiresAt" ? day(value) : undefined),
       };
     }
+    case "IntroRun":
+      return {
+        title: fmt(op === "DELETE" ? m.auditRunRemoved : m.auditRun, { name: s(r.name) }),
+        labels: { points: m.fieldPoints, placeName: m.fieldPlace },
+        hidden: ["name", "doneAt"],
+        show: (field, value) => (field === "points" && Array.isArray(value) ? String(value.length) : undefined),
+      };
+    case "CompetenceSetup":
+      return { title: n.introQr === true ? m.auditQrOn : m.auditQrOff, labels: {}, hidden: ["introQr"] };
     default:
       return null;
   }
@@ -115,7 +124,13 @@ export const hooks: ModuleHooks = {
 
   /** Guiden kan se att introduktionen används: minst en som arbetar här har en klar introduktion. */
   async facts() {
-    return (await prisma.staff.count({ where: { active: true, introDoneAt: { not: null } } })) > 0 ? ["competence.intro"] : [];
+    const [done, qr] = await Promise.all([prisma.staff.count({ where: { active: true, introDoneAt: { not: null } } }), introQrOn()]);
+    return [...(done > 0 ? ["competence.intro"] : []), ...(qr ? ["competence.qr"] : [])];
+  },
+
+  /** Platsens QR-kod visar "Jag är ny här" bara på de enheter som har slagit på introduktionen via QR-kod. */
+  async placeAvailable(place) {
+    return withUnit(place.unitId, () => introQrOn());
   },
 
   /** Underlaget till kravlistorna: att personalen har de kunskaper som behövs, och en introduktion. */
@@ -138,6 +153,7 @@ export const hooks: ModuleHooks = {
     const words = MESSAGES[ctx.lang].expiry;
     const points = competenceContent(ctx.pack).intro;
     const staff = (await loadCompetence(ctx.warnDays)).people.filter((p) => p.active);
+    const runs = await introRunsBetween(exportRange(ctx));
     return [
       {
         name: m.exFile,
@@ -149,6 +165,8 @@ export const hooks: ModuleHooks = {
         columns: exportColumns(m.exColsIntro, [26, 22, 16, 16, 13]),
         rows: staff.map((p) => [p.name, p.title || null, introState(points, p.introDone).done, points.length, exportDay(p.introDoneAt)]),
       },
+      // Bara när någon har gått igenom listan via QR-koden under perioden.
+      ...(runs.length ? [{ name: m.exFileRuns, columns: exportColumns(m.exColsRuns, [14, 28, 10, 26]), rows: runs.map((r) => [exportDay(r.doneAt), r.name, r.points.length, r.placeName || null]) }] : []),
     ];
   },
 

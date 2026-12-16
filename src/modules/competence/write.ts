@@ -102,3 +102,23 @@ export async function addRecords(db: Db, input: RecordInput): Promise<number | "
 export async function removeRecord(db: Db, id: string): Promise<void> {
   await db.staffSkill.deleteMany({ where: { id } });
 }
+
+// ---- Introduktionen via QR-kod ----
+
+/** Slår på eller av introduktionen via platsernas QR-koder. Samma läge sparas inte om. */
+export async function setIntroQr(db: Db, on: boolean): Promise<void> {
+  const setup = await db.competenceSetup.findFirst();
+  if (!setup) {
+    if (on) await db.competenceSetup.create({ data: { introQr: true } });
+  } else if (setup.introQr !== on) await db.competenceSetup.update({ where: { id: setup.id }, data: { introQr: on } });
+}
+
+/** Någon har gått igenom introduktionen via QR-koden: namnet, punkterna som de stod, och platsen. */
+export async function addIntroRun(db: Db, run: { name: string; points: string[]; placeName: string; now?: Date }): Promise<void> {
+  await db.introRun.create({ data: { name: run.name, points: run.points, placeName: run.placeName, doneAt: run.now ?? new Date() } });
+}
+
+/** Tar bort en rad som lagts in fel eller på skoj. Den står kvar i ändringsloggen. */
+export async function removeIntroRun(db: Db, id: string): Promise<void> {
+  await db.introRun.deleteMany({ where: { id } });
+}

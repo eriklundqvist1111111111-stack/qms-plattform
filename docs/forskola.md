@@ -86,7 +86,6 @@ vid fältet (*Skriv inga namn eller telefonnummer till gäster*), utan spärr.
 
 ## Inte med än
 
-- **Listan för vikarier och nya**: resten av steg 11c. Guiden frågar redan om den.
 - **Barnolycka som egen sort av rapport**, med vad som ska göras efteråt (vårdnadshavarna, försäkringen,
   utskrift att låsa in). I dag rapporteras allt som en avvikelse.
 - **Spärren mot namn på fler ställen:** åtgärder i handlingsplanen, riskernas anteckningar och
