@@ -5,6 +5,7 @@ import { Chip } from "@/components/app/chip";
 import { Deco } from "@/components/app/deco";
 import { Logo } from "@/components/logo";
 import { jobState } from "@/core/alarm-rules";
+import { standingOf } from "@/core/company-status";
 import { alarmMailOn, DAILY_JOB, jobRun, openErrors } from "@/core/alarms";
 import { listCompanies } from "@/core/company-store";
 import { DEMO_PEOPLE, DEMOS } from "@/core/demo";
@@ -20,7 +21,7 @@ import { ownerCodesLeft, ownerTwoStepSince, pendingOwnerSecret } from "@/core/ow
 import { BACKUP_CODES, grouped, otpauthUrl } from "@/core/totp";
 import { twoStepAvailable } from "@/core/two-step";
 import { packOf, PACKS } from "@/packs/registry";
-import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel } from "./forms";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, CompanyStatusForm } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
@@ -124,12 +125,29 @@ export default async function OwnerPage() {
                 <p className="text-muted">{o.companiesEmpty}</p>
               ) : (
                 <ul className="flex flex-col divide-y divide-line">
-                  {companies.map((c) => (
-                    <li key={c.id} className="flex flex-col gap-0.5 py-3">
-                      <span className="font-semibold">{c.name}</span>
-                      <span className="text-[13px] text-muted">{fmt(o.companyMeta, { pack: packOf(c.pack).name[lang], date: formatDay(c.createdAt, now, lang), n: c._count.accounts })}</span>
-                    </li>
-                  ))}
+                  {companies.map((c) => {
+                    const standing = standingOf(c, now);
+                    const words = o as Record<string, string>;
+                    // Ett datum som har gått gör företaget pausat fast läget säger prov eller aktiv.
+                    const label = standing === "paused" ? o.status_PAUSED : words[`status_${c.status}`]!;
+                    const until = c.activeUntil ? toIso(c.activeUntil) : "";
+                    return (
+                      <li key={c.id} className="flex flex-col gap-1 py-3">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-semibold">{c.name}</span>
+                          <Chip tone={standing === "active" ? "ok" : standing === "trial" ? "brand" : standing === "paused" ? "warn" : "danger"}>
+                            {label}{until && standing === "trial" ? `, ${fmt(o.statusUntilChip, { day: until })}` : until && standing === "active" ? `, ${fmt(o.statusWarnChip, { day: until })}` : until && standing === "paused" && c.status !== "PAUSED" ? `, ${fmt(o.statusPausedSince, { day: until })}` : ""}
+                          </Chip>
+                        </div>
+                        <span className="text-[13px] text-muted">{fmt(o.companyMeta, { pack: packOf(c.pack).name[lang], date: formatDay(c.createdAt, now, lang), n: c._count.accounts })}</span>
+                        {c.ownerNote && <span className="text-sm">{c.ownerNote.note}</span>}
+                        <details className="rounded-2xl bg-surface-2 px-4">
+                          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.statusChange}</summary>
+                          <CompanyStatusForm o={o} id={c.id} status={c.status} until={until} note={c.ownerNote?.note ?? ""} />
+                        </details>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               <details className="rounded-2xl bg-surface-2 px-4">

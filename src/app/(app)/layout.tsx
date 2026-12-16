@@ -4,6 +4,7 @@ import { NAV_COOKIE, Sidebar, type NavItem } from "@/components/app/sidebar";
 import { unitsFor } from "@/core/accounts";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
+import { toIso } from "@/core/dates";
 import { DEMOS, demoForPack } from "@/core/demo";
 import { formatDay, isOverdue } from "@/core/format";
 import { fmt } from "@/core/i18n";
@@ -65,8 +66,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             ))}
           </p>
         )}
+        {/* Kundens läge (docs/kunder.md): pausat för alla, provperiod och varning för den ansvariga. */}
+        {user.paused && (
+          <p role="status" className="no-print rounded-2xl bg-warn-bg px-5 py-2.5 text-sm font-semibold text-warn">
+            {m.nav.pausedBanner}
+            {user.pausedAdmin && enabledModules(MODULES, user).some((mod) => mod.key === "compliance") && <> <a href="/compliance/folder" className="underline">{m.nav.pausedExport}</a></>}
+          </p>
+        )}
+        {user.notice && (
+          <p role="status" className={`no-print rounded-2xl px-5 py-2.5 text-sm font-semibold ${user.notice.kind === "warning" ? "bg-warn-bg text-warn" : "bg-info-bg text-info"}`}>
+            {user.notice.until === null ? m.nav.trialOpenBanner : fmt(user.notice.kind === "warning" ? m.nav.warningBanner : m.nav.trialBanner, { day: toIso(new Date(user.notice.until)) })}
+          </p>
+        )}
         {/* Den som är inne med en läslänk får veta hur länge den gäller. Andra läsare får den vanliga raden. */}
-        {user.readLinkUntil !== null ? (
+        {user.paused ? null : user.readLinkUntil !== null ? (
           <p className="no-print rounded-2xl bg-surface-2 px-5 py-2.5 text-sm font-semibold text-muted">{fmt(m.nav.readLinkBanner, { day: formatDay(new Date(user.readLinkUntil), new Date(), lang) })}</p>
         ) : (
           !canWrite(user.role) && <p className="no-print rounded-2xl bg-surface-2 px-5 py-2.5 text-sm font-semibold text-muted">{m.nav.readerBanner}</p>

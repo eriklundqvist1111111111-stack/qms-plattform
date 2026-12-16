@@ -3,6 +3,7 @@
  * Bara en hash av nyckeln sparas. Länken gäller en tid, bara så länge ärendet är öppet, och tas bort
  * när den har använts.
  */
+import { standingOf } from "@/core/company-status";
 import type { Db } from "@/core/audit";
 import { prisma } from "@/core/db";
 import { unscoped } from "@/core/scope";
@@ -29,6 +30,7 @@ export async function reportByFixToken(token: string, now = new Date()) {
     prisma.report.findUnique({ where: { fixTokenHash: hashToken(token) }, include: { unit: { include: { company: true } }, photos: { select: { id: true }, orderBy: { createdAt: "asc" } } } }),
   );
   if (!report || !report.fixLinkUntil || report.fixLinkUntil < now || !(OPEN as readonly string[]).includes(report.status)) return null;
+  if (standingOf(report.unit.company, now) === "closed") return null;
   return report;
 }
 

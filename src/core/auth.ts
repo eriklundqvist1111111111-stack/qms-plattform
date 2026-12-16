@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { accessOf, type AccessMap } from "./access";
+import { noticeOf, standingOf } from "./company-status";
 import { prisma } from "./db";
 import { langOf, type Lang } from "./i18n";
 import { canWrite, isAdmin } from "./roles";
@@ -43,6 +44,14 @@ export type SessionUser = Pick<User, "id" | "name" | "role" | "unitId" | "accoun
   logoAt: number | null;
   /** Inne med en läslänk (src/core/read-links.ts): när länken slutar gälla. Annars null. */
   readLinkUntil: number | null;
+  /**
+   * Företaget är pausat (docs/kunder.md): alla är läsare tills ägaren slår på det igen. `role` är då READER.
+   */
+  paused: boolean;
+  /** Pausat, och personen är egentligen ansvarig: får hämta ut företagets uppgifter (revisionsmappen). */
+  pausedAdmin: boolean;
+  /** Det den ansvariga ska få veta om företagets läge: provperiod eller varning, med sista dagen. Annars null. */
+  notice: { kind: "trial" | "warning"; until: number | null } | null;
   /** Personen har tvåstegsinloggning påslagen (docs/sakerhet.md). */
   twoStep: boolean;
   /** Företaget kräver tvåstegsinloggning av ansvariga, och den här ansvariga har inte slagit på det än. */
@@ -99,16 +108,25 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   // En läslänks användare är avstängd som vanlig användare, och gäller bara så länge länken gäller.
   const link = session.user.readLink;
   if (link ? link.revokedAt !== null || link.expiresAt < new Date() || session.user.role !== "READER" : !session.user.active) return null;
-  const { id, name, role, unitId, unit, accountId, account } = session.user;
+  const { id, name, role: realRole, unitId, unit, accountId, account } = session.user;
   // Enheten och inloggningen ska höra till samma företag.
   if (account.companyId !== unit.companyId) return null;
   const company = unit.company;
+  // Kundens läge (docs/kunder.md): ett avslutat företag kommer ingen in i, och i ett pausat är alla läsare.
+  const now = new Date();
+  const standing = standingOf(company, now);
+  if (standing === "closed") return null;
+  const paused = standing === "paused";
+  const role = paused ? "READER" : realRole;
+  const notice = noticeOf(company, now);
   return {
     id, name, role, unitId, accountId, email: account.email, unitName: unit.name, companyId: company.id, companyName: company.name,
     isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, pack: company.pack, access: accessOf(company.access), fileUpload: company.fileUpload, theme: themeOf(company.theme), logoAt: company.logoAt?.getTime() ?? null,
     readLinkUntil: link ? link.expiresAt.getTime() : null,
+    paused, pausedAdmin: paused && isAdmin(realRole) && !link,
+    notice: notice && notice.kind !== "paused" && isAdmin(realRole) && !link ? { kind: notice.kind, until: notice.until?.getTime() ?? null } : null,
     twoStep: account.twoStepAt !== null,
-    mustTwoStep: company.requireTwoStep && isAdmin(role) && account.twoStepAt === null && !company.isDemo && !link && twoStepAvailable(),
+    mustTwoStep: company.requireTwoStep && isAdmin(realRole) && account.twoStepAt === null && !company.isDemo && !link && twoStepAvailable(),
   };
 });
 
@@ -123,12 +141,13 @@ export async function currentUnitId(): Promise<string> {
  * Kräver inloggning, annars till inloggningen. `admin`: bara ansvariga. `write`: inte läsare (varje
  * åtgärd som ändrar något kräver det).
  */
-export async function requireUser(opts: { admin?: boolean; write?: boolean } = {}): Promise<SessionUser> {
+export async function requireUser(opts: { admin?: boolean; write?: boolean; pausedToo?: boolean } = {}): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
   // Krävs tvåstegsinloggning går inget annat att göra förrän det är påslaget (sidan /two-step kräver inte det här).
   if (user.mustTwoStep) redirect("/two-step");
-  if (opts.admin && !isAdmin(user.role)) redirect("/overview");
+  // `pausedToo`: den ansvariga i ett pausat företag släpps också in. Bara för att hämta ut företagets uppgifter.
+  if (opts.admin && !isAdmin(user.role) && !(opts.pausedToo && user.pausedAdmin)) redirect("/overview");
   if (opts.write && !canWrite(user.role)) redirect("/overview");
   return user;
 }

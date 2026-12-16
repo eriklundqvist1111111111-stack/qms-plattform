@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { userForLogin } from "@/core/accounts";
 import { lastUnitChoice, startSession } from "@/core/auth";
+import { standingOf } from "@/core/company-status";
 import { prisma } from "@/core/db";
 import { fmt, MESSAGES } from "@/core/i18n";
 import { publicLang } from "@/core/i18n/server";
@@ -12,6 +13,11 @@ import { checkCode, endLoginStep, isTrustedDevice, pendingLogin, startLoginStep,
 
 /** En hash att jämföra med när e-posten inte finns, så att svaret tar lika lång tid. */
 let dummyHash: Promise<string> | undefined;
+
+async function isClosed(companyId: string): Promise<boolean> {
+  const company = await prisma.company.findUnique({ where: { id: companyId }, select: { status: true, activeUntil: true, isDemo: true } });
+  return !company || standingOf(company, new Date()) === "closed";
+}
 
 export async function login(_prev: string | null, form: FormData): Promise<string | null> {
   const m = MESSAGES[await publicLang()].login;
@@ -29,6 +35,8 @@ export async function login(_prev: string | null, form: FormData): Promise<strin
     await recordFailure(email);
     return m.wrong;
   }
+  // Ett avslutat företag (docs/kunder.md): rätt lösenord, men ingen kommer in.
+  if (await isClosed(account.companyId)) return m.closed;
   // Tvåstegsinloggning: lösenordet räcker inte, om inte den här webbläsaren är betrodd.
   if (account.twoStepAt && !(await isTrustedDevice(account.id))) {
     await startLoginStep(account.id);

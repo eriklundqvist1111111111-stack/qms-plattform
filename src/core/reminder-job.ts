@@ -25,7 +25,7 @@ export async function runDaily(collect: Collect, now = new Date(), before?: Befo
   const today = todayIso(now);
   const monday = isMonday(now);
   // Demoföretag får aldrig e-post, och hoppas över helt.
-  const units = await unscoped(() => prisma.unit.findMany({ where: { company: { isDemo: false } }, include: { company: true }, orderBy: { createdAt: "asc" } }));
+  const units = await unscoped(() => prisma.unit.findMany({ where: { company: { isDemo: false, status: { not: "CLOSED" } } }, include: { company: true }, orderBy: { createdAt: "asc" } }));
   for (const unit of units) {
     result.units++;
     const lang = langOf(unit.company.language);

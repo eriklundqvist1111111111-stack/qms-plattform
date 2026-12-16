@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { resolveAllErrors, resolveError } from "@/core/alarms";
+import { STATUSES } from "@/core/company-status";
+import { setCompanyStatus } from "@/core/company-store";
+import { fromIso } from "@/core/dates";
 import { audited } from "@/core/audit";
 import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
@@ -38,6 +41,26 @@ export async function resolveAllAlarms(): Promise<void> {
 export async function testAlarm(): Promise<void> {
   await requireOwner();
   throw new Error("Provlarm från ägarsidan");
+}
+
+const StatusInput = z.object({
+  companyId: z.string().min(1).max(60),
+  status: z.enum(STATUSES),
+  until: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+  note: z.string().max(500),
+});
+
+/** Ägaren byter en kunds läge: prov, aktiv, pausad eller avslutad (docs/kunder.md). */
+export async function saveCompanyStatus(_prev: AddState, form: FormData): Promise<AddState> {
+  await requireOwner();
+  const { m } = await getT();
+  const parsed = StatusInput.safeParse({ companyId: form.get("companyId"), status: form.get("status"), until: form.get("until") ?? "", note: form.get("note") ?? "" });
+  if (!parsed.success) return { error: m.owner.statusErr };
+  const d = parsed.data;
+  const ok = await setCompanyStatus({ id: null, name: m.twoStep.ownerActor, email: null }, d.companyId, { status: d.status, activeUntil: d.until ? fromIso(d.until) : null, note: d.note });
+  if (!ok) return { error: m.owner.statusErr };
+  revalidatePath("/owner");
+  return { ok: Date.now() };
 }
 
 export type KeyState = { error?: string };

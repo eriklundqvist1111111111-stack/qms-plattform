@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – kundens läge
+
+- **Läget sköts i appen, fakturorna utanför** (användarens val). Det är appen som släpper in folk, så en paus
+  kan bara gälla där. Fakturering med moms och påminnelser gör ett bokföringsprogram bättre, så länge
+  kunderna är få.
+- **En pausad kund kan läsa och hämta ut sina uppgifter** (användarens val), i stället för att stängas ute.
+  Uppgifterna är kundens, och mycket ska enligt lag gå att visa upp.
+- **QR-sidorna fungerar för en pausad kund** (användarens val): en obetald faktura ska inte göra att en olycka
+  inte rapporteras.
+- **Pausen är att alla blir läsare.** Då gäller samma kontroller som redan finns för läsare på varje sida,
+  i stället för en ny spärr på varje ställe.
+- **Ägarens anteckning ligger i en egen tabell,** så att den inte hamnar i kundens ändringslogg.
+- **Ett datum som har gått pausar av sig självt,** både för prov och som varning. Ägaren behöver inte komma
+  ihåg dagen.
+
 ## December 2026 – migreringarna vid bygget
 
 - **Migreringarna körs över den direkta anslutningen,** inte genom anslutningspoolen. Prismas lås hör till

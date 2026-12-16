@@ -2,6 +2,7 @@
  * Allergenlistan ur databasen. Allt går genom spärren (src/core/db.ts), så bara den aktuella enhetens
  * rätter syns. Gästernas sida slår upp enheten med listans kod.
  */
+import { standingOf } from "@/core/company-status";
 import "server-only";
 import { todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
@@ -39,6 +40,7 @@ export async function guestListByCode(code: string): Promise<GuestList | null> {
   const list = await unscoped(() => prisma.allergenList.findUnique({ where: { code }, include: { unit: { include: { company: true } } } }));
   if (!list) return null;
   const company = list.unit.company;
+  if (standingOf(company, new Date()) === "closed") return null;
   const dishes = (await withUnit(list.unitId, () => loadAllergens())).dishes;
   return { companyName: company.name, lang: langOf(company.language), theme: themeOf(company.theme), company: { isDemo: company.isDemo, modules: company.modules }, dishes };
 }

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Revisionsmappen: välj en period och ladda ner allt som en mapp. Bara den ansvariga. */
 export default async function FolderPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  await requireModule("compliance", { admin: true });
+  await requireModule("compliance", { admin: true, pausedToo: true });
   const { lang } = await getT();
   const m = messages[lang];
   const today = todayIso();
