@@ -70,7 +70,12 @@ Det här görs av användaren och Claude ihop, på den riktiga sidan. Stryk det 
 2. **Lägg in nyckeln till tvåstegsinloggningen** i Vercel: `TWO_STEP_KEY`, minst 32 slumpade tecken, för
    Production. Utan den går tvåstegsinloggning inte att slå på. Spara nyckeln på ett säkert ställe: den får
    aldrig bytas (docs/sakerhet.md). Slå sedan på tvåstegsinloggning för det egna kontot och prova att logga in.
-3. **Sätt upp e-posten** (docs/paminnelser.md): ett konto hos Resend, en avsändardomän (region Irland), och
+3. **Säkerhetskopiorna** (docs/sakerhet.md, *Säkerhetskopior och återläsning*): se i Neon vilken plan det är
+   och hur lång historiken är, och prova att läsa tillbaka till en gren. Gratisplanen sparar bara 6 timmar:
+   innan riktiga kunder börjar behövs minst 7 dagar, alltså planen Launch.
+4. **Egna databaskopior för förhandsversioner** (docs/sakerhet.md, *Förhandsversionerna*): slås på i Vercel,
+   innan riktiga kunder börjar.
+5. **Sätt upp e-posten** (docs/paminnelser.md): ett konto hos Resend, en avsändardomän (region Irland), och
    fyra värden i Vercel: `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` och `APP_URL`. Användaren lägger in
    värdena själv. Sedan provas en inbjudan och en påminnelse.
 

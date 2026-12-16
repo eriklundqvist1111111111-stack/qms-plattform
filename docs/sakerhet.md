@@ -98,10 +98,10 @@ Appen använder få paket. `npm audit` ska visa **0 kända sårbarheter**.
 
 I den ordning det bör göras.
 
-1. **Prova att läsa tillbaka databasen.** Neon sparar historik, men återläsningen är aldrig övad. Skriv ner
-   stegen här när det är gjort.
-2. **Egna kopior av databasen för förhandsversioner** (Neons förhandsgrenar), innan riktiga kunder börjar
-   (docs/drift.md).
+1. **Säkerhetskopiorna:** se till att historiken räcker, och prova att läsa tillbaka. Stegen står under
+   *Säkerhetskopior och återläsning* nedan. Görs av användaren i Neon, tillsammans med Claude.
+2. **Egna kopior av databasen för förhandsversioner,** innan riktiga kunder börjar. Stegen står under
+   *Förhandsversionerna* nedan.
 3. **Papper till kunderna:** personuppgiftsbiträdesavtal, en lista över underleverantörer (Vercel, Neon och
    Resend när e-posten är igång) och en rutin för vad som görs om något händer (anmälan till IMY inom 72
    timmar enligt artikel 33 i dataskyddsförordningen).
@@ -109,6 +109,69 @@ I den ordning det bör göras.
 5. **Larm** när något går fel på den riktiga sidan. I dag syns fel bara i Vercels loggar.
 6. **Tvåstegsinloggning på ägarsidan.** Den öppnas med en lång nyckel som bara finns i Vercel, men har inget
    andra steg.
+
+## Säkerhetskopior och återläsning
+
+Databasen ligger hos Neon. Neon sparar varje ändring en tid bakåt (*history window*), och databasen går att
+läsa tillbaka till vilket ögonblick som helst inom den tiden. Det finns inga andra kopior i dag.
+
+**Hur långt bakåt det går beror på vad man betalar** (Neons dokumentation, *History window*, läst 16
+december 2026):
+
+| Neons plan | Från början | Som mest |
+| --- | --- | --- |
+| Free | 6 timmar | 6 timmar |
+| Launch | 1 dag | 7 dagar |
+| Scale | 1 dag | 30 dagar |
+
+Med gratisplanen går alltså ett misstag som upptäcks nästa morgon inte att rätta. **Innan riktiga kunder
+börjar ska historiken vara minst 7 dagar,** som Neon själva rekommenderar för drift. Det kräver planen
+Launch eller större. Inställningen finns i Neon under *Settings → Postgres → History window*.
+
+Filerna i fillagringen (Vercel Blob) har ingen historik: en fil som tas bort i appen är borta.
+
+### Prova att läsa tillbaka (görs en gång nu, och sedan en gång om året)
+
+Provet rör aldrig den riktiga databasen: det görs på en kopia.
+
+1. Öppna databasen i Neon (från Vercel: projektet → *Storage* → databasen → *Open in Neon*).
+2. Se efter vilken plan det är och hur lång historiken är (*Settings → Postgres → History window*).
+   Skriv upp det här nedanför.
+3. Gör en **gren från en tidigare tidpunkt**, till exempel för en timme sedan (*Branches → Create branch*,
+   och välj en tidpunkt i stället för "nu"). Kalla den `aterlasning-prov`.
+4. Öppna grenen i Neons *SQL Editor* och kör:
+
+   ```sql
+   SELECT (SELECT count(*) FROM "Company") AS foretag,
+          (SELECT count(*) FROM "User") AS anvandare,
+          (SELECT max("at") FROM "AuditLog") AS senaste_andring;
+   ```
+
+   Antalen ska stämma med den riktiga sidan, och den senaste ändringen ska vara från före tidpunkten som
+   valdes.
+5. Ta bort grenen `aterlasning-prov`.
+
+Skulle det hända på riktigt görs samma sak, men i stället för steg 5 läses huvudgrenen tillbaka till
+tidpunkten (*Restore* på huvudgrenen i Neon). Allt som har ändrats efter tidpunkten försvinner då, för alla
+företag, så det är ett beslut för den som driver tjänsten. Gäller det ett enda företags misstag är det
+bättre att hämta uppgifterna ur en gren och lägga tillbaka dem för hand.
+
+**Senaste provet:** inte gjort än. (Skriv datum, plan, historikens längd och hur det gick.)
+
+## Förhandsversionerna
+
+Varje PR får en förhandsversion hos Vercel. **I dag delar förhandsversionerna databas med den riktiga
+sidan,** så en PR med en ny migrering ändrar den riktiga databasen redan innan den är mergad. Det har
+fungerat medan där bara finns påhittade uppgifter, men ska ändras innan riktiga kunder börjar.
+
+Lösningen är Neons egna grenar för förhandsversioner: varje git-gren får en egen kopia av databasen. Det slås
+på i Vercel, i kopplingen mellan projektet och databasen (*Storage* → databasen → projektets koppling →
+*Create database branch for deployment* → **Preview**). Att tänka på:
+
+- Kopian innehåller allt som finns i den riktiga databasen, även kundernas uppgifter. Förhandsversionerna
+  ska därför fortsätta kräva inloggning hos Vercel.
+- Varje gren räknas mot planens gräns för antal grenar, och gamla grenar får tas bort i Neon ibland.
+- Efteråt: gör en PR och se att förhandsversionen bygger och att Neon har fått en gren `preview/…`.
 
 ## Om något händer
 
