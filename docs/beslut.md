@@ -2,6 +2,15 @@
 
 Nyaste överst.
 
+## December 2026 – reglerna för skript
+
+- **Skript körs bara med en nyckel som är ny för varje sidvisning** (nonce), inte med den enklare regeln
+  som tillåter alla inbäddade skript. Den enklare skyddar inte mot det reglerna är till för. Priset är att
+  ingen sida kan ligga färdig i förväg, men det kunde de inte ändå: varje sida läser vem som är inloggad.
+- **Stil direkt på ett element är tillåten.** Kundens färger sätts så, och det går inte att köra kod med stil.
+- **Reglerna gäller direkt,** inte först i ett läge som bara rapporterar: testerna går igenom sidorna, och
+  appen hämtar inget utifrån utom uppladdningen av filer.
+
 ## December 2026 – säkerheten och paketen
 
 - **Kända sårbarheter i paketen rättas genom att tvinga lagade versioner** (`overrides` i `package.json`),

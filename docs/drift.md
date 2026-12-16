@@ -64,7 +64,8 @@ Det här görs av användaren och Claude ihop, på den riktiga sidan. Stryk det 
 
 1. **Prova uppladdningen av filer på riktigt.** Testerna lägger filerna i en mapp på datorn, så vägen till
    den riktiga fillagringen (Vercel Blob) är inte provad. Gör så här: slå på uppladdning under *Dokument →
-   Områden och typer*, ladda upp en PDF till ett dokument, ladda ner den igen och ta bort den.
+   Områden och typer*, ladda upp en PDF till ett dokument, ladda ner den igen och ta bort den. Det
+   provar också att reglerna för skript (docs/sakerhet.md) släpper igenom uppladdningen.
 2. **Sätt upp e-posten** (docs/paminnelser.md): ett konto hos Resend, en avsändardomän (region Irland), och
    fyra värden i Vercel: `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` och `APP_URL`. Användaren lägger in
    värdena själv. Sedan provas en inbjudan och en påminnelse.

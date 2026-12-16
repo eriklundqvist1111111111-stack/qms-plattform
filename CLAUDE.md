@@ -97,6 +97,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - **Filer ligger kvar hos kunden, om inte kunden har slagit på uppladdning** (docs/dokument.md): ett val per
   kund, avstängt från början. Uppladdade filer ligger i fillagringen (`src/core/files.ts`), aldrig i
   databasen, hämtas alltid genom appen, och platsen i lagringen lämnas aldrig ut eller loggas.
+- **Inget hämtas utifrån utan att stå i reglerna för skript** (`src/core/csp.ts`, docs/sakerhet.md): ett nytt
+  skript, en bild eller ett anrop till en annan tjänst läggs till där, annars stoppar webbläsaren det tyst.
+  Inga inbäddade skript (`<script>`, `onclick="…"`) i sidorna.
 - **Sidor utan inloggning får enheten från platsens kod** (`placeByCode`, docs/platser.md), aldrig från
   det mobilen skickar, och kontrollerar själva att modulen är på (`isModuleOn`). QR-kodens adress
   (`/p/<kod>`) och koden byts aldrig.
