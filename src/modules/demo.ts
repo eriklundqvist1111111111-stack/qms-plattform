@@ -22,9 +22,9 @@ import { demo as year } from "./year/setup";
 
 /**
  * Modulerna som är på i demon: alla utom dem som bara hör hemma i ett kök eller en förskola. Demoföretaget
- * är en verkstad, och har varken allergenlista eller ärenden om kränkande behandling.
+ * är en verkstad, och har varken allergenlista, ärenden om kränkande behandling eller utflykter.
  */
-export const DEMO_MODULES: string[] = MODULES.map((m) => m.key).filter((k) => k !== "allergens" && k !== "abuse");
+export const DEMO_MODULES: string[] = MODULES.map((m) => m.key).filter((k) => k !== "allergens" && k !== "abuse" && k !== "excursions");
 
 export async function seedModuleDemos(db: Db, ids: DemoIds): Promise<void> {
   // Leverantörerna och utrustningen först: två av demons avvikelser gäller en leverantör och en maskin.

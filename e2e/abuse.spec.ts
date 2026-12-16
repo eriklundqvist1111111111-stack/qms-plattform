@@ -178,8 +178,10 @@ test("kränkande behandling: rapporten via QR-koden, anmälan till huvudmannen, 
   }
   expect((await phone.goto(`/t/${code}`))?.status()).toBe(404);
   expect((await phone.request.post("/api/abuse", { multipart: { code, text: "Barn A blev retad.", name: "Kim Kollega", clientId: "aaaaaaaa-0000-4000-8000-000000000000" } })).status()).toBe(404);
+  // Platsens kod har kvar de andra valen (avvikelsen och utflykten), men inte kränkningen.
   await phone.goto(address);
-  await expect(phone).toHaveURL(new RegExp(`/r/${code}$`));
+  await expect(phone.getByRole("link", { name: "Rapportera en avvikelse" })).toBeVisible();
+  await expect(phone.getByRole("link", { name: "Ett barn har blivit kränkt" })).toHaveCount(0);
   // Slås modulen på igen ligger ärendena kvar.
   await page.goto("/settings/modules");
   await page.getByRole("switch", { name: "Slå på Kränkande behandling" }).click();

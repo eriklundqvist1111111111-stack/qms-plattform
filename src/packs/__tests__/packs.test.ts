@@ -3,6 +3,7 @@ import { activeAreas } from "@/core/guide";
 import { CORE_FACTS } from "@/core/guide-store";
 import { findPack, packProblems } from "@/core/packs";
 import { contentProblems as abuse } from "@/modules/abuse/content";
+import { contentProblems as excursions } from "@/modules/excursions/content";
 import { contentProblems as checks } from "@/modules/checks/content";
 import { contentProblems as documents } from "@/modules/documents/content";
 import { contentProblems as competence } from "@/modules/competence/content";
@@ -30,7 +31,7 @@ describe("branschpaketen", () => {
   it("modulernas delar av paketen går att använda", () => {
     for (const p of PACKS) {
       const c = p.content;
-      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : []), ...(c.suppliers ? suppliers(c.suppliers) : []), ...(c.equipment ? equipment(c.equipment) : []), ...(c.logs ? logs(c.logs) : []), ...(c.deliveries ? deliveries(c.deliveries) : []), ...(c.crisis ? crisis(c.crisis) : []), ...(c.abuse ? abuse(c.abuse) : []), ...(c.compliance ? compliance(c.compliance, new Set(MODULES.flatMap((m) => m.evidence ?? []))) : [])], p.key).toEqual([]);
+      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : []), ...(c.suppliers ? suppliers(c.suppliers) : []), ...(c.equipment ? equipment(c.equipment) : []), ...(c.logs ? logs(c.logs) : []), ...(c.deliveries ? deliveries(c.deliveries) : []), ...(c.crisis ? crisis(c.crisis) : []), ...(c.abuse ? abuse(c.abuse) : []), ...(c.excursions ? excursions(c.excursions) : []), ...(c.compliance ? compliance(c.compliance, new Set(MODULES.flatMap((m) => m.evidence ?? []))) : [])], p.key).toEqual([]);
     }
   });
 
@@ -241,7 +242,7 @@ describe("paketet Förskola", () => {
 
   it("står som tredje val, och börjar utan kökets och verkstadens moduler", () => {
     expect([p.name.sv, p.name.en]).toEqual(["Förskola", "Preschool"]);
-    expect(p.modules).toEqual(["reports", "abuse", "checks", "risks", "workenv", "fire", "crisis", "competence", "compliance", "documents", "year"]);
+    expect(p.modules).toEqual(["reports", "abuse", "excursions", "checks", "risks", "workenv", "fire", "crisis", "competence", "compliance", "documents", "year"]);
   });
 
   it("guiden har sju områden med 32 egna frågor, och appen besvarar det den ser", () => {
@@ -252,7 +253,7 @@ describe("paketet Förskola", () => {
     expect(Object.fromEntries(own.filter((q) => q.auto).map((q) => [q.key, q.auto!.fact]))).toEqual({
       "forskola-ansvar.uppgiftsfordelning": "workenv.tasks", "forskola-ansvar.skyddsombud": "workenv.rep", "forskola-ansvar.brand": "fire.responsibility",
       "forskola-miljo.policy": "workenv.policy", "forskola-miljo.uppfoljning": "workenv.review", "forskola-miljo.introduktion": "competence.intro",
-      "forskola-risker.bedomning": "risks.done", "forskola-brand.ljus": "fire.rules", "forskola-trygghet.plan": "abuse.plan", "forskola-trygghet.forsvunnet": "crisis.adopted", "forskola-trygghet.krisplan": "crisis.adopted",
+      "forskola-risker.bedomning": "risks.done", "forskola-brand.ljus": "fire.rules", "forskola-trygghet.plan": "abuse.plan", "forskola-trygghet.utflykt": "excursions.sites", "forskola-trygghet.forsvunnet": "crisis.adopted", "forskola-trygghet.krisplan": "crisis.adopted",
     });
     // Checklistorna som guiden länkar till finns bland förslagen, och utan modulen ställs frågan utan länken.
     const link = (key: string, modules = p.modules) => questions(modules).find((q) => q.key === key)!.link?.href;
@@ -288,14 +289,15 @@ describe("paketet Förskola", () => {
     expect(c.routines[0]!.steps.at(-1)!.sv).toContain("utan barnets namn");
   });
 
-  it("kravlistan inför tillsyn har 19 krav, och pekar bara på underlag som finns", () => {
+  it("kravlistan inför tillsyn har 20 krav, och pekar bara på underlag som finns", () => {
     const list = p.content.compliance!.lists[0]!;
     const reqs = list.groups.flatMap((g) => g.items);
-    expect([list.key, list.name.sv, list.optional ?? false, reqs.length]).toEqual(["forskola", "Inför tillsyn", false, 19]);
+    expect([list.key, list.name.sv, list.optional ?? false, reqs.length]).toEqual(["forskola", "Inför tillsyn", false, 20]);
     expect(reqs.every((r) => r.key.startsWith("forskola."))).toBe(true);
     for (const r of reqs) for (const e of r.evidence ?? []) expect(known.has(e), e).toBe(true);
     expect(reqs.find((r) => r.key === "forskola.krisplan")!.evidence).toEqual(["crisis.plan"]);
     expect([reqs.find((r) => r.key === "forskola.plan")!.evidence, reqs.find((r) => r.key === "forskola.krankning")!.evidence]).toEqual([["abuse.plan"], ["abuse.handling"]]);
+    expect(reqs.find((r) => r.key === "forskola.utflykt")).toMatchObject({ ref: "Skollagen 8 kap. 2 §", evidence: ["excursions.routine"] });
     // Det som är kontrollerat mot källan står med var det står.
     expect(Object.fromEntries(["plan", "krankning", "ovk"].map((k) => [k, reqs.find((r) => r.key === `forskola.${k}`)!.ref]))).toEqual({ plan: "Skollagen 6 kap. 8 §", krankning: "Skollagen 6 kap. 10 och 10 a §§", ovk: "OVK, vart tredje år" });
     // Besiktningen av lekredskapen är en rekommendation, och appen säger det.

@@ -54,6 +54,7 @@ kan ha det på annat sätt, och bedömer det självt.
 | `suppliers.reviewed` | Leverantörer | De viktiga leverantörerna är bedömda det senaste året. |
 | `equipment.checked` | Utrustning | Kalibrering, service och besiktning är i ordning, och inget är spärrat. |
 | `allergens.list` | Allergener | Det finns en allergenlista, och den är kontrollerad och stämmer med menyn. Ingen rätt: brist. Inte kontrollerad, ändrad eller äldre än tre månader: se över. |
+| `excursions.routine` | Utflykter | Det finns utflyktsmål med riskerna genomgångna. Inga mål: brist. En utflykt som inte är avslutad sedan en tidigare dag: se över. |
 | `abuse.plan`, `abuse.handling` | Kränkande behandling | Årets plan är fastställd, och det som har rapporterats tas om hand i tid. Ett försenat ärende: brist. Inget rapporterat det senaste året: se över. |
 | `crisis.plan` | Krisplan | Krisplanen är fastställd. Inte fastställd: brist. Skulle ha gåtts igenom (mer än ett år): se över. Ingen kravlista pekar på det än. |
 | `deliveries.checked` | Leveranser | Minst en leverans är kontrollerad de senaste trettio dagarna. Annars: se över. |
@@ -215,6 +216,7 @@ utrustning) har inget datum att välja på: det är listan som den är när mapp
 | Risker | Risker, Riskgenomgångar | Riskbedömningen som den är i dag, och genomgångarna under perioden |
 | Arbetsmiljö | Arbetsmiljö | Policyn, skyddsombudet, uppgiftsfördelningarna och de årliga uppföljningarna |
 | Brandskydd | Brandskydd | Ansvaret, utrustningen, återsamlingsplatsen, reglerna och utbildningen som de är i dag, och övningarna under perioden |
+| Utflykter | Utflykter, Utflyktsmål | Utflykterna under perioden med antal barn och vuxna, inräknade barn och förklaringen, och målen som de är i dag |
 | Kränkande behandling | Kränkande behandling, Plan mot kränkande behandling | Ärendena under perioden som datum och lägen, utan någon text om vad som har hänt, och planen som den är i dag |
 | Krisplan | Krisplan, Krisplanens telefonlista | Rutinerna med stegen som de är i dag, och telefonlistan |
 | Kompetens | Kompetens, Introduktion | Vem som har vilken kurs eller vilket intyg och läget, och introduktionen per person |

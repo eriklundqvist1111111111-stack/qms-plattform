@@ -69,6 +69,11 @@ export const inspectionList: RequirementList = {
           key: "forskola.krankning", ref: "Skollagen 6 kap. 10 och 10 a §§", evidence: ["abuse.handling"],
           text: t("Kränkningar tas om hand. Rektorn får veta när det är allvarligt, har hänt flera gånger eller när någon i personalen är inblandad, och anmäler då till huvudmannen, som utreder skyndsamt.", "Degrading treatment is dealt with. The head teacher is told when it is serious, has happened several times or when a member of staff is involved, and then reports to the governing body, which investigates promptly."),
         },
+        {
+          key: "forskola.utflykt", ref: "Skollagen 8 kap. 2 §", evidence: ["excursions.routine"],
+          text: t("Utflykterna är trygga: riskerna där ni går är genomgångna, och barnen räknas före avfärd och vid hemkomst.", "The excursions are safe: the risks where you go have been gone through, and the children are counted before leaving and on return."),
+          help: t("Lagen säger att förskolan ska erbjuda barnen en trygg omsorg. Hur ni gör på utflykter bestämmer ni själva.", "The law says that the preschool must offer the children safe care. How you handle excursions is for you to decide."),
+        },
         { key: "forskola.gard", ref: "Kommunens tillsyn", evidence: ["checks.done"], text: t("Gården och lekredskapen kontrolleras regelbundet.", "The yard and the play equipment are checked regularly.") },
         {
           key: "forskola.besiktning", ref: "Rekommendation",

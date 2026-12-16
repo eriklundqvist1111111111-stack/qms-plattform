@@ -48,7 +48,7 @@ describe("modulens kravlistor", () => {
 
   it("varje moduls underlag börjar med modulens nyckel, och det som listorna pekar på finns", () => {
     for (const mod of MODULES) for (const e of mod.evidence ?? []) expect(e.startsWith(`${mod.key}.`), e).toBe(true);
-    expect([...known].sort()).toEqual(["abuse.handling", "abuse.plan", "allergens.list", "checks.done", "competence.intro", "competence.records", "compliance.plan", "compliance.review", "crisis.plan", "deliveries.checked", "documents.register", "equipment.checked", "fire.practice", "fire.responsibility", "fire.rules", "logs.kept", "reports.complaints", "reports.handling", "risks.assessment", "suppliers.reviewed", "workenv.policy", "workenv.rep", "workenv.review", "workenv.tasks", "year.activities"]);
+    expect([...known].sort()).toEqual(["abuse.handling", "abuse.plan", "allergens.list", "checks.done", "competence.intro", "competence.records", "compliance.plan", "compliance.review", "crisis.plan", "deliveries.checked", "documents.register", "equipment.checked", "excursions.routine", "fire.practice", "fire.responsibility", "fire.rules", "logs.kept", "reports.complaints", "reports.handling", "risks.assessment", "suppliers.reviewed", "workenv.policy", "workenv.rep", "workenv.review", "workenv.tasks", "year.activities"]);
   });
 
   it("hittar dubbla nycklar, saknad text och underlag som inte finns", () => {
