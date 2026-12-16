@@ -2,6 +2,18 @@
 
 Nyaste överst.
 
+## December 2026 – alla enheter på en sida (steg 12b)
+
+- **Ingen ny roll för hela företaget.** Sidan visar enheterna där personen har en roll, räknade med rollen
+  där. Den som ska se alla enheter har en roll på alla, vilket den som lade till dem redan har. En roll
+  över enheterna hade varit en väg förbi spärren mellan enheter.
+- **Samma mått som enhetens egen översikt,** så att sidan och enheten aldrig säger olika saker.
+- **Behöver hjälp = något brådskar.** Många öppna åtgärder är inget fel: det kan vara en enhet som arbetar.
+- **Raderna är inte länkar.** Man arbetar på en enhet i taget, och en länk till en annan enhets sida hade
+  öppnat den egna enhetens.
+- **Lägesrapporten skrivs ut,** och skickas inte med e-post än: e-posten är inte uppsatt, och vem som ska
+  få den bestäms då.
+
 ## December 2026 – flera enheter (steg 12a)
 
 - **Steg 12 delas i fyra,** och enheterna byggs före behörigheten per roll (användarens val).
