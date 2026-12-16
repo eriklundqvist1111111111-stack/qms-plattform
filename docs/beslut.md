@@ -2,6 +2,13 @@
 
 Nyaste överst.
 
+## December 2026 – migreringarna vid bygget
+
+- **Migreringarna körs över den direkta anslutningen,** inte genom anslutningspoolen. Prismas lås hör till
+  anslutningen, och poolen lämnar inte tillbaka den. Appen själv fortsätter använda poolen.
+- **Ett kvarglömt lås släpps av bygget självt,** i stället för att någon ska gå in i Neon och göra det för
+  hand. Bara anslutningar som har stått stilla i 30 sekunder avslutas, så en migrering som pågår rörs inte.
+
 ## December 2026 – larm
 
 - **Inbyggt i appen** (användarens val), inte en färdig tjänst som Sentry. Inga uppgifter lämnar oss, ingen

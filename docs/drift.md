@@ -104,6 +104,13 @@ Som för de andra apparna: ett eget projekt på Vercel och en egen databas hos N
   inbjudningslänkarna blir rätt. Utan den används adressen i förfrågan.
 - Adresserna på `vercel.app` kan kräva inloggning i Vercel (projektets skydd, *Deployment Protection*).
   Det passar medan appen byggs och ändras i projektets inställningar när andra ska kunna prova.
+- **Migreringarna körs av `scripts/vercel-migrate.sh`** vid varje bygge, över den direkta anslutningen till
+  databasen (`DATABASE_URL_UNPOOLED`, som Neon lägger in) och inte genom Neons anslutningspool. Prisma tar ett
+  lås medan migreringarna körs och släpper det när anslutningen stängs. Genom poolen stängs den inte på
+  riktigt, så låset kunde bli kvar och stoppa nästa bygge med *Timed out trying to acquire a postgres
+  advisory lock* (hände 16 december 2026, när sidan användes samtidigt som den byggdes om). Skriptet släpper
+  också ett lås som har blivit kvar: det avslutar anslutningar som håller låset men har stått stilla i 30
+  sekunder. Bygget skriver ut vilken anslutning som används och om ett lås släpptes.
 - **Förhandsversionerna delar databas med den riktiga sidan.** En gren med en ny migrering kör den mot
   samma databas när Vercel bygger grenen. Det gör inget så länge där bara finns demon. Innan riktiga
   kunder börjar: slå på Neons förhandsgrenar, så att varje förhandsversion får en egen kopia.
