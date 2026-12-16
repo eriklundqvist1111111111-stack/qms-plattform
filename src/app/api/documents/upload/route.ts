@@ -24,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
       request,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const user = await getSessionUser();
-        if (!user || user.isDemo || !user.fileUpload || !isModuleOn(MODULES, user, "documents") || levelFor(user.role, "documents", user.access) !== "write") throw new Error("Inte tillåtet.");
+        if (!user || user.mustTwoStep || user.isDemo || !user.fileUpload || !isModuleOn(MODULES, user, "documents") || levelFor(user.role, "documents", user.access) !== "write") throw new Error("Inte tillåtet.");
         const versionId = String(clientPayload ?? "").slice(0, 40);
         const version = await withUnit(user.unitId, () => versionForUpload(versionId));
         if (typeof version === "string") throw new Error("Versionen finns inte, eller har redan en fil.");

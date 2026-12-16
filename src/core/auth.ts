@@ -14,6 +14,7 @@ import { canWrite, isAdmin } from "./roles";
 import { ScopeError, unscoped } from "./scope";
 import { themeOf, type ThemeColors } from "./theme";
 import { hashToken, newToken } from "./tokens";
+import { twoStepAvailable } from "./two-step";
 
 export const SESSION_COOKIE = "qms_session";
 const SESSION_HOURS = 12;
@@ -42,6 +43,10 @@ export type SessionUser = Pick<User, "id" | "name" | "role" | "unitId" | "accoun
   logoAt: number | null;
   /** Inne med en läslänk (src/core/read-links.ts): när länken slutar gälla. Annars null. */
   readLinkUntil: number | null;
+  /** Personen har tvåstegsinloggning påslagen (docs/sakerhet.md). */
+  twoStep: boolean;
+  /** Företaget kräver tvåstegsinloggning av ansvariga, och den här ansvariga har inte slagit på det än. */
+  mustTwoStep: boolean;
 };
 
 /** Skapar en session för användaren och sätter kakan. `until`: sessionen gäller inte längre än så (en läslänk). */
@@ -102,6 +107,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     id, name, role, unitId, accountId, email: account.email, unitName: unit.name, companyId: company.id, companyName: company.name,
     isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, pack: company.pack, access: accessOf(company.access), fileUpload: company.fileUpload, theme: themeOf(company.theme), logoAt: company.logoAt?.getTime() ?? null,
     readLinkUntil: link ? link.expiresAt.getTime() : null,
+    twoStep: account.twoStepAt !== null,
+    mustTwoStep: company.requireTwoStep && isAdmin(role) && account.twoStepAt === null && !company.isDemo && !link && twoStepAvailable(),
   };
 });
 
@@ -119,6 +126,8 @@ export async function currentUnitId(): Promise<string> {
 export async function requireUser(opts: { admin?: boolean; write?: boolean } = {}): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+  // Krävs tvåstegsinloggning går inget annat att göra förrän det är påslaget (sidan /two-step kräver inte det här).
+  if (user.mustTwoStep) redirect("/two-step");
   if (opts.admin && !isAdmin(user.role)) redirect("/overview");
   if (opts.write && !canWrite(user.role)) redirect("/overview");
   return user;

@@ -7,6 +7,8 @@ PGURL=${PGURL:-postgresql://postgres:postgres@localhost:5432}
 export DATABASE_URL="$PGURL/qms_e2e"
 # Ägarsidans nyckel i testerna (e2e/demo.spec.ts). Påhittad, används bara här.
 export OWNER_KEY="e2e-agarnyckel-0123456789"
+# Nyckeln som tvåstegsinloggningens hemligheter krypteras med (docs/sakerhet.md).
+export TWO_STEP_KEY="e2e-tvastegsnyckel-0123456789-abcdefgh"
 # Nyckeln till morgonkörningen (e2e/mail.spec.ts). Påhittad. Ingen e-posttjänst är kopplad i testerna:
 # det som skulle ha skickats loggas som "inte skickat".
 export CRON_SECRET="e2e-morgonkorning-0123456789"

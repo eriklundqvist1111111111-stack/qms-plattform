@@ -14,7 +14,7 @@ import { MODULES } from "@/modules/registry";
 export async function POST(request: Request): Promise<Response> {
   if (fileStore() !== "local") return new Response(null, { status: 404 });
   const user = await getSessionUser();
-  if (!user || user.isDemo || !user.fileUpload || !isModuleOn(MODULES, user, "documents") || levelFor(user.role, "documents", user.access) !== "write") return new Response(null, { status: 403 });
+  if (!user || user.mustTwoStep || user.isDemo || !user.fileUpload || !isModuleOn(MODULES, user, "documents") || levelFor(user.role, "documents", user.access) !== "write") return new Response(null, { status: 403 });
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   const versionId = String(form?.get("versionId") ?? "").slice(0, 40);

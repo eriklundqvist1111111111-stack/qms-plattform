@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – tvåstegsinloggning
+
+- **En kod från en app** (användarens val), inte kod via e-post eller passkey. Det är gratis, fungerar utan
+  täckning och är det kunder och revisorer känner igen. Passkey kan läggas till senare.
+- **Frivilligt, och företaget kan kräva det av sina ansvariga** (användarens val). De ansvariga kan ändra
+  allt, så det är deras inloggning som är värd mest. Personal och läsare väljer själva.
+- **Egen kod för räkningen i stället för ett paket.** Standarden (RFC 6238) är kort, och testerna räknar mot
+  standardens egna exempel. Det håller beroendena få.
+- **Hemligheten krypteras med en egen nyckel** (`TWO_STEP_KEY`), inte med någon av de andra nycklarna: de
+  ska gå att byta utan att tvåstegsinloggningen slutar fungera.
+- **Återställning görs av en människa som känner personen:** en annan ansvarig, eller ägaren av tjänsten.
+  Ingen återställning via e-post, eftersom den som har kommit över mejlen då har båda stegen.
+- **Ägarsidan har inget andra steg än.** Den har ingen användare att knyta koden till. Står under *Det som
+  saknas* i docs/sakerhet.md.
+
 ## December 2026 – reglerna för skript
 
 - **Skript körs bara med en nyckel som är ny för varje sidvisning** (nonce), inte med den enklare regeln

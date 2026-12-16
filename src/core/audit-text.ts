@@ -160,6 +160,8 @@ export function title(entry: AuditEntry, w: AuditWords): string {
       const email = s(r.email);
       if (op === "INSERT") return fmt(m.accountCreated, { email });
       if (op === "DELETE") return fmt(m.accountRemoved, { email });
+      if (!o.twoStepAt && n.twoStepAt) return fmt(m.twoStepOn, { email });
+      if (o.twoStepAt && !n.twoStepAt) return fmt(m.twoStepOff, { email });
       return fmt(n.password === "changed" ? m.passwordChosen : m.accountChanged, { email });
     }
     case "User": {
