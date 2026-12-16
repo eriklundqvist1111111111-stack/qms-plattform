@@ -12,6 +12,7 @@ import { preschoolChecklists } from "./checks";
 import { inspectionList } from "./compliance";
 import { preschoolCrisis } from "./crisis";
 import { preschoolGuide } from "./guide";
+import { reports } from "./reports";
 import { preschoolRisks } from "./risks";
 
 const skill = (key: string) => COMPETENCE.skills.find((s) => s.key === key)!;
@@ -33,6 +34,7 @@ export const preschool: AppPack = {
     },
   },
   content: {
+    reports,
     risks: { areas: preschoolRisks },
     checks: { templates: preschoolChecklists },
     compliance: { lists: [inspectionList] },

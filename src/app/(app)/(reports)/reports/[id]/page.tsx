@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
+import { PrintButton } from "@/components/app/print-button";
 import { fromIso, toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { dayKey, formatDay, formatStamp } from "@/core/format";
@@ -14,10 +15,12 @@ import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
 import { subjectsFor } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
+import { sortByKey } from "@/modules/reports/content-for";
 import { messages } from "@/modules/reports/messages";
-import { AV_NEEDS, avState, excerpt, kindLabel, statusLabel, statusTone, stepsFrom, type Status } from "@/modules/reports/rules";
+import { AV_NEEDS, avState, excerpt, kindLabel, statusLabel, statusTone, stepsFrom, todoState, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
-import { ActionForm, AvReportForm, CloseForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, SubjectForm, TakeForm } from "../forms";
+import { privacyFor } from "@/packs/privacy-for";
+import { ActionForm, AvReportForm, CloseForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, SubjectForm, TakeForm, TodoList } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -54,9 +57,16 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const status = report.status as Status;
   const steps = canWrite(user.role) ? stepsFrom(status) : [];
   // Arbetsmiljöverket: bara för avvikelser, och bara när modulen Arbetsmiljö är på.
-  const av = isModuleOn(MODULES, user, AV_NEEDS) ? avState(report) : "none";
+  // Paketets sort, om ärendet har en: namnet, det som ska göras efteråt, och om Arbetsmiljöverket gäller.
+  const sort = sortByKey(report.kind);
+  // Paketets spärr mot namn (i en förskola: barns namn) gäller också det som skrivs när ärendet åtgärdas.
+  const privacy = privacyFor(user.pack, user.lang);
+  const todo = (sort?.todo ?? []).map((t) => ({ key: t.key, label: t.label[user.lang], hint: t.hint?.[user.lang] ?? "" }));
+  const todoNow = todoState(todo, report.todoDone);
+  const av = isModuleOn(MODULES, user, AV_NEEDS) ? avState(report, sort?.av ?? true) : "none";
   const facts: [string, string][] = [
     ...(report.kind === "complaint" ? ([[m.fieldKind, kindLabel(report.kind, m)], [m.customer, report.customer], [m.orderNo, report.orderNo || "–"]] as [string, string][]) : []),
+    ...(sort ? ([[m.sortField, sort.short[user.lang]]] as [string, string][]) : []),
     [m.colPlace, report.placeName || m.noPlace],
     ...(subjectGroup && report.subjectName ? ([[subjectGroup.label, report.subjectName]] as [string, string][]) : []),
     [m.reportedBy, report.reporterName || m.unknownReporter],
@@ -68,6 +78,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     <>
       <Hero eyebrow={m.eyebrow} title={fmt(m.caseNo, { n: report.number })} summary={excerpt(report.text, 140)}>
         <Link href="/reports" className="btn-on-fade">{m.back}</Link>
+        {sort?.paper && <PrintButton label={m.print} />}
       </Hero>
 
       <div className="flex flex-wrap items-start gap-6">
@@ -114,6 +125,25 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           {report.closedAt && <p className="text-sm text-muted">{fmt(m.closedBy, { name: report.closedBy?.name ?? m.someone, date: dayKey(report.closedAt) })}</p>}
         </section>
       </div>
+
+      {todo.length > 0 && (
+        <section aria-labelledby="rep-todo-title" className="no-print card flex flex-col gap-2 p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="rep-todo-title" className="h2">{m.todoTitle}</h2>
+            <Chip tone={todoNow.complete ? "ok" : "warn"}>{fmt(m.todoCount, { done: todoNow.done, total: todoNow.total })}</Chip>
+          </div>
+          <p className="text-sm text-muted">{m.todoLead}</p>
+          <TodoList id={report.id} items={todo} done={report.todoDone} canEdit={canWrite(user.role)} />
+        </section>
+      )}
+
+      {/* Bara på pappret: rader för det som aldrig skrivs i appen. */}
+      {sort?.paper && (
+        <section aria-hidden="true" className="hidden flex-col gap-4 pt-6 print:flex">
+          <p className="font-semibold">{m.printNames}</p>
+          {[m.printName, m.printId, m.printGuardian].map((line) => <p key={line} className="border-b border-line pb-6">{line}</p>)}
+        </section>
+      )}
 
       {av !== "none" && (
         <section aria-labelledby="rep-av-title" className={`flex flex-col gap-3 rounded-2xl p-6 ${av === "serious" ? "bg-danger-bg" : "card"}`}>
@@ -175,7 +205,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             <h2 id="rep-fix-title" className="h2">{m.markFixed}</h2>
             <p className="text-sm text-muted">{m.fixHelp}</p>
           </div>
-          <FixForm m={m} id={report.id} cause={report.cause} fix={report.fix} />
+          <FixForm m={m} id={report.id} cause={report.cause} fix={report.fix} privacy={privacy} />
           <details className="border-t border-line pt-1">
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.changeResponsible}</summary>
             <TakeForm m={m} id={report.id} people={people} me={user.id} current={report.responsibleId} />
@@ -193,7 +223,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             <h2 id="rep-close-title" className="h2">{m.verifyTitle}</h2>
             <p className="text-sm text-muted">{m.verifyHelp}</p>
           </div>
-          {mustBeOther ? <p className="rounded-2xl bg-info-bg px-4 py-3 font-semibold text-info">{m.otherMustClose}</p> : <CloseForm m={m} id={report.id} needsCause={!report.cause} />}
+          {mustBeOther ? <p className="rounded-2xl bg-info-bg px-4 py-3 font-semibold text-info">{m.otherMustClose}</p> : <CloseForm m={m} id={report.id} needsCause={!report.cause} privacy={privacy} />}
         </section>
       )}
 
@@ -218,7 +248,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         {canWrite(user.role) && (
           <details className="no-print rounded-2xl bg-surface-2 px-4">
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {m.actionAdd}</summary>
-            <ActionForm m={m} id={report.id} people={people} />
+            <ActionForm m={m} id={report.id} people={people} privacy={privacy} />
           </details>
         )}
       </section>

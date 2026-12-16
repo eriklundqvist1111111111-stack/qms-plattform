@@ -209,6 +209,20 @@ const sv = {
   fieldAvReference: "Arbetsmiljöverkets ärendenummer",
   yes: "Ja",
   no: "Nej",
+  sortLabel: "Vad gäller det?",
+  sortOther: "Något annat",
+  sortField: "Sort",
+  errSort: "Välj vad det gäller.",
+  todoTitle: "Att göra",
+  todoLead: "Bocka av allt eftersom. Allt ska vara avbockat innan ärendet stängs.",
+  todoCount: "Att göra: {done} av {total}",
+  errTodo: "Bocka av allt under Att göra innan ärendet stängs.",
+  fieldTodo: "Att göra",
+  print: "Skriv ut",
+  printNames: "Fylls i med penna. Pappret förvaras inlåst.",
+  printName: "Barnets namn:",
+  printId: "Personnummer:",
+  printGuardian: "Vårdnadshavare som har fått veta, och när:",
 };
 
 export type ReportMessages = typeof sv;
@@ -421,6 +435,20 @@ const en: ReportMessages = {
   fieldAvReference: "The authority's case number",
   yes: "Yes",
   no: "No",
+  sortLabel: "What is it about?",
+  sortOther: "Something else",
+  sortField: "Kind",
+  errSort: "Choose what it is about.",
+  todoTitle: "To do",
+  todoLead: "Tick things off as you go. Everything must be ticked before the case is closed.",
+  todoCount: "To do: {done} of {total}",
+  errTodo: "Tick everything under To do before the case is closed.",
+  fieldTodo: "To do",
+  print: "Print",
+  printNames: "Filled in by pen. The paper is kept locked away.",
+  printName: "The child's name:",
+  printId: "Personal identity number:",
+  printGuardian: "Guardian who has been told, and when:",
 };
 
 export const messages: Record<Lang, ReportMessages> = { sv, en };

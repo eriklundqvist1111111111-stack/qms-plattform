@@ -30,6 +30,29 @@ namnet kommer från registret, inte från webbläsaren. Namnet sparas på ärend
 sak. Är bara en av modulerna på heter fältet som den (*Leverantör* eller *Utrustning*). Är båda på är det
 ett fält, *Gäller*, med leverantörerna och utrustningen i var sin grupp.
 
+### Sorter
+
+Ett paket kan ha egna **sorter** av rapporter (`content.reports`, `src/modules/reports/content.ts`).
+Förskolan har tre: *Ett barn har skadat sig*, *Jag eller en kollega har skadat sig* och *Något är trasigt
+eller farligt* (docs/forskola.md). Paket utan sorter har formuläret som det alltid har varit.
+
+- Den som rapporterar väljer sort först, via QR-koden och i appen. *Något annat* ger en vanlig avvikelse.
+  Via QR-koden måste något väljas.
+- En sort kan vara **utan bilder** (ett barns olycka). Då visas inte bildväljaren, och servern tar inte emot
+  några bilder.
+- En sort kan vara **utan Arbetsmiljöverket**: ett barns olycka anmäls inte dit, så frågan ställs inte.
+- **Att göra:** varje sort har en kort lista över det som ska göras efteråt, på ärendets sida. Punkterna
+  bockas av allt eftersom, av alla som kan skriva. **Ärendet går inte att stänga förrän allt är avbockat.**
+- En sort kan **skrivas ut** med rader som fylls i med penna (barnets namn), för det som aldrig skrivs i
+  appen.
+- Sortens nyckel sparas på ärendet (`Report.kind`), och det avbockade i `Report.todoDone`. Nyckeln är unik
+  bland alla paket, så ärendet behåller sin sort i listan, ändringsloggen och revisionsmappen även om
+  paketet byts. Servern tar bara emot en sort som finns i företagets paket.
+- Kundreklamationen är inte en sort ur ett paket: den finns för alla, i appen.
+
+Tester: `src/modules/reports/__tests__/sorts.test.ts`, `src/core/__tests__/report-sorts.db.test.ts` och
+`e2e/report-sorts.spec.ts`.
+
 ### Utan täckning
 
 Går rapporten via QR-kod inte att skicka sparas den **i mobilen** och skickas av sig själv när nätet

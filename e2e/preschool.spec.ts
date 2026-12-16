@@ -80,6 +80,8 @@ test("en förskola: guiden, gårdskontrollen, krisplanen, kravlistan inför till
   await expect(phone.getByRole("link", { name: "Ett barn har blivit kränkt" })).toBeVisible();
   await phone.getByRole("link", { name: "Rapportera en avvikelse" }).click();
   const form = phone.getByRole("main");
+  // Förskolan har egna sorter av rapporter (e2e/report-sorts.spec.ts).
+  await form.getByText("Ett barn har skadat sig", { exact: true }).click();
   await expect(form).toContainText("Skriv inga namn på barn och ta inga bilder på barn. Skriv barn A och barn B.");
   const text = phone.getByLabel("Vad har hänt?");
   const guard = form.getByRole("status");

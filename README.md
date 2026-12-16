@@ -43,7 +43,7 @@ täckning (docs/krisplan.md). Paketet Förskola (docs/forskola.md) är för små
 kommunen frågar efter vid tillsyn, utan uppgifter om barn. Kränkande behandling har en egen del: rapporten, det
 som anmäls till huvudmannen och utreds, och årets plan (docs/krankande-behandling.md). Utflykterna har
 utflyktsmål med risker, en kontroll före avfärd och räkning av barnen vid hemkomst (docs/utflykter.md). Nya
-och vikarier kan gå igenom introduktionen via en QR-kod (docs/kompetens.md). Kvar av steg 11c: rapportens
-sorter (docs/plan.md).
+och vikarier kan gå igenom introduktionen via en QR-kod (docs/kompetens.md). Förskolans rapporter har
+egna sorter, till exempel barnolycka, med det som ska göras efteråt (docs/avvikelser.md).
 
 Next.js, Prisma och PostgreSQL.

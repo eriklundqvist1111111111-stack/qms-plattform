@@ -6,6 +6,7 @@ import { getT } from "@/core/i18n/server";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
 import { subjectsFor } from "@/modules/hook-registry";
+import { reportSorts } from "@/modules/reports/content-for";
 import { messages } from "@/modules/reports/messages";
 import { privacyFor } from "@/packs/privacy-for";
 import { NewReportForm } from "../forms";
@@ -34,7 +35,7 @@ export default async function NewReportPage({ searchParams }: { searchParams: Pr
         <Link href="/reports" className="btn-on-fade">{m.back}</Link>
       </Hero>
       <section className="card p-6">
-        <NewReportForm m={m} places={places} complaint={complaint} subjects={subjects} subject={subject} privacy={privacyFor(user.pack, user.lang)} reporter={user.name} />
+        <NewReportForm m={m} places={places} complaint={complaint} subjects={subjects} subject={subject} privacy={privacyFor(user.pack, user.lang)} reporter={user.name} sorts={complaint ? [] : reportSorts(user.pack).map((s) => ({ key: s.key, label: s.label[user.lang], hint: s.hint[user.lang], photos: s.photos }))} />
       </section>
     </>
   );

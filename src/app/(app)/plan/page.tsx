@@ -13,6 +13,7 @@ import { actionSource } from "@/core/modules";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
+import { privacyFor } from "@/packs/privacy-for";
 import { ActionForm, CompleteBox, DeleteButton, ReopenButton } from "./parts";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,6 +30,8 @@ export default async function ActionPlanPage({ searchParams }: Props) {
   const user = await requireUser();
   const { m, lang } = await getT();
   const p = m.plan;
+  // Paketets spärr mot namn (i en förskola: barns namn). Åtgärdernas titlar står i påminnelserna via e-post.
+  const names = privacyFor(user.pack, lang)?.names ?? null;
   const w = { ...p, cancel: m.common.cancel, save: m.common.save, add: m.common.add, undo: m.common.undo, remove: m.common.remove, saveFailed: m.common.saveFailed };
   const { show, new: openNew } = await searchParams;
   const filter: Filter = FILTERS.includes(show as Filter) ? (show as Filter) : "open";
@@ -87,7 +90,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
                     <Check size={16} strokeWidth={3} aria-hidden="true" />
                   </span>
                 ) : write ? (
-                  <CompleteBox id={a.id} label={fmt(p.markDoneFor, { title: a.title })} w={w} />
+                  <CompleteBox names={names} id={a.id} label={fmt(p.markDoneFor, { title: a.title })} w={w} />
                 ) : (
                   <span aria-hidden="true" className="size-[26px] shrink-0 rounded-lg border-2 border-line bg-surface-2" />
                 )}
@@ -117,7 +120,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
                       ) : (
                         <details className="w-full">
                           <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-brand-text">{m.common.change}</summary>
-                          <ActionForm people={people} w={w} action={{ id: a.id, title: a.title, responsibleId: a.responsibleId, dueDate: a.dueDate ? dayKey(a.dueDate) : "" }} />
+                          <ActionForm people={people} w={w} names={names} action={{ id: a.id, title: a.title, responsibleId: a.responsibleId, dueDate: a.dueDate ? dayKey(a.dueDate) : "" }} />
                           {a.source === "manual" && isAdmin(user.role) && <DeleteButton id={a.id} label={m.common.remove} confirmText={p.confirmRemove} />}
                         </details>
                       )}
@@ -133,7 +136,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
       {write && (
         <details id="new" open={openNew === "1"} className="no-print card scroll-mt-6 p-4">
           <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {p.addTitle}</summary>
-          <ActionForm people={people} w={w} />
+          <ActionForm people={people} w={w} names={names} />
         </details>
       )}
     </>

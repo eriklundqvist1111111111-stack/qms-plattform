@@ -9,6 +9,7 @@ import { isModuleOn } from "@/core/modules";
 import { withUnit } from "@/core/scope";
 import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { MODULES } from "../registry";
+import { sortByKey } from "./content-for";
 import { messages } from "./messages";
 import { createReport } from "./report-write";
 import { AV_NEEDS, excerpt, kindLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
@@ -44,7 +45,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
     title,
     labels: {
       text: m.text, placeName: m.colPlace, reporterName: m.reportedBy, status: m.colStatus, source: m.fieldSource, responsible: m.responsible,
-      kind: m.fieldKind, customer: m.customer, orderNo: m.orderNo, fixedByName: m.fieldFixedByName, fixLink: m.fieldFixLink, fixLinkUntil: m.fieldFixLinkUntil,
+      kind: m.fieldKind, todoDone: m.fieldTodo, customer: m.customer, orderNo: m.orderNo, fixedByName: m.fieldFixedByName, fixLink: m.fieldFixLink, fixLinkUntil: m.fieldFixLinkUntil,
       cause: m.cause, fix: m.fix, verifyNote: m.verifyNote, fixedBy: m.fieldFixedBy, fixedAt: m.fieldFixedAt, closedBy: m.fieldClosedBy, closedAt: m.fieldClosedAt,
       serious: m.fieldSerious, avReportedAt: m.fieldAvReportedAt, avReference: m.fieldAvReference, subjectName: m.fieldSubject,
     },
@@ -55,7 +56,8 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
     show: (field, value) => {
       if (field === "status" && (STATUSES as readonly string[]).includes(s(value))) return statusLabel(value as Status, m);
       if (field === "source" && value) return value === "qr" ? m.viaQr : m.viaApp;
-      if (field === "kind" && value) return kindLabel(s(value), m);
+      if (field === "kind" && value) return kindLabel(s(value), m, sortByKey(s(value))?.short[lang]);
+      if (field === "todoDone" && Array.isArray(value)) return value.map((k) => sortByKey(s(r.kind))?.todo.find((t) => t.key === k)?.label[lang] ?? s(k)).join("; ") || "–";
       if (field === "fixLink" && typeof value === "boolean") return value ? m.yes : m.no;
       if (field === "avReportedAt" && typeof value === "string") return value.slice(0, 10);
       return undefined;
@@ -183,7 +185,7 @@ export const hooks: ModuleHooks = {
       name: m.exFile,
       columns: exportColumns(m.exCols, [8, 13, 18, 22, 18, 60, 16, 22, 40, 40, 40, 13, 28, 12, 18]),
       rows: rows.map((r) => [
-        r.number, exportDay(r.createdAt), kindLabel(r.kind, m), r.customer || null, r.placeName || null, r.text, statusLabel(r.status as Status, m), r.responsible?.name ?? null,
+        r.number, exportDay(r.createdAt), kindLabel(r.kind, m, sortByKey(r.kind)?.short[ctx.lang]), r.customer || null, r.placeName || null, r.text, statusLabel(r.status as Status, m), r.responsible?.name ?? null,
         r.cause || null, r.fix || null, r.verifyNote || null, exportDay(r.closedAt), r.subjectName || null, r.serious === null ? null : r.serious ? m.yes : m.no, r.avReportedAt,
       ]),
     }];

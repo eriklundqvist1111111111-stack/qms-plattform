@@ -5,6 +5,7 @@ import { isModuleOn } from "@/core/modules";
 import { placeByCode } from "@/core/place-store";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
+import { reportSorts } from "@/modules/reports/content-for";
 import { messages } from "@/modules/reports/messages";
 import { notifyNewReport } from "@/modules/reports/notify";
 import { createReport, readPhotos, withRetry } from "@/modules/reports/report-write";
@@ -27,17 +28,20 @@ export async function POST(req: Request) {
   const place = await placeByCode(String(form.get("code") ?? ""));
   if (!place || !isModuleOn(MODULES, place.company, "reports")) return json({ error: messages.sv.errGone }, 404);
   const m = messages[place.lang];
-  const parsed = reportSchema.safeParse({ text: form.get("text"), reporterName: form.get("reporterName") ?? "", clientId: form.get("clientId") ?? undefined });
+  const parsed = reportSchema.safeParse({ text: form.get("text"), reporterName: form.get("reporterName") ?? "", clientId: form.get("clientId") ?? undefined, sort: form.get("sort") ?? "" });
   if (!parsed.success) return json({ error: firstError(parsed.error, m) }, 400);
   // Fältet "website" syns inte för människor. En robot som fyller i det får ett vanligt svar, men inget sparas.
   if (String(form.get("website") ?? "") !== "") return json({ number: 0 }, 200);
-  const photos = await readPhotos(form.getAll("photo"));
-  if (typeof photos === "string") return json({ error: m[photos] }, 400);
   const { text, reporterName, clientId } = parsed.data;
+  // Sorten måste finnas i företagets paket. En sort utan bilder (ett barns olycka) tar inte emot några.
+  const sort = parsed.data.sort ? reportSorts(place.company.pack).find((s) => s.key === parsed.data.sort) : undefined;
+  if (parsed.data.sort && !sort) return json({ error: m.errSort }, 400);
+  const photos = sort && !sort.photos ? [] : await readPhotos(form.getAll("photo"));
+  if (typeof photos === "string") return json({ error: m[photos] }, 400);
   const result = await withUnit(place.unitId, async () => {
     if (await tooManyQrReports()) return null;
     const actor = { id: null, name: reporterName ? fmt(m.qrActorNamed, { name: reporterName }) : m.qrActor, email: null };
-    return withRetry(() => audited(actor, (db) => createReport(db, { text, reporterName, clientId, source: "qr", place: { id: place.id, name: place.name }, photos })));
+    return withRetry(() => audited(actor, (db) => createReport(db, { text, reporterName, clientId, kind: sort?.key, source: "qr", place: { id: place.id, name: place.name }, photos })));
   });
   if (!result) return json({ error: m.errBusy }, 429);
   // Mejlet skickas efter svaret, så att den som rapporterar inte får vänta. Går det inte att skicka påverkar det inte rapporten.

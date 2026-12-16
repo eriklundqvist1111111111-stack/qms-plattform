@@ -3,13 +3,15 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { PhotoPicker } from "@/components/app/photo-picker";
+import { GuardedField } from "@/components/guarded-field";
 import { NameGuard } from "@/components/name-guard";
 import { fmt } from "@/core/i18n";
 import type { ReportMessages } from "@/modules/reports/messages";
 import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
 import { FIX_LINK_DAYS } from "@/modules/reports/rules";
+import { OTHER, SortPicker, type SortView } from "@/modules/reports/sort-picker";
 import type { PrivacyWords } from "@/packs/privacy-for";
-import { addReportAction, assessSerious, closeReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setSubject, takeReport, type FormState } from "./actions";
+import { addReportAction, assessSerious, closeReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setSubject, takeReport, toggleTodo, type FormState } from "./actions";
 
 type Option = { id: string; name: string };
 /** Det ett ärende kan gälla i en annan påslagen modul, t.ex. leverantörerna. */
@@ -54,16 +56,20 @@ function Message({ state }: { state: FormState }) {
 }
 
 /** Ett ärende som läggs in i appen: vad, var och bilder. En kundreklamation har också kund och ordernummer. */
-export function NewReportForm({ m, places, complaint, subjects = [], subject = "", privacy = null, reporter = "" }: { m: ReportMessages; places: Option[]; complaint: boolean; subjects?: SubjectGroup[]; subject?: string; privacy?: PrivacyWords | null; reporter?: string }) {
+export function NewReportForm({ m, places, complaint, subjects = [], subject = "", privacy = null, reporter = "", sorts = [] }: { m: ReportMessages; places: Option[]; complaint: boolean; subjects?: SubjectGroup[]; subject?: string; privacy?: PrivacyWords | null; reporter?: string; sorts?: SortView[] }) {
   const [state, action, pending] = useActionState(createInApp, START);
   const [photos, setPhotos] = useState<Blob[]>([]);
   const [text, setText] = useState("");
+  // Paketets sort. Från början "Något annat": en vanlig avvikelse.
+  const [sort, setSort] = useState(OTHER);
+  const noPhotos = sorts.find((x) => x.key === sort)?.photos === false;
   return (
     <form
       aria-busy={pending}
       className="flex flex-col gap-4"
       onSubmit={keepOnError((form) => {
-        photos.forEach((p, i) => form.append("photo", p, `bild-${i + 1}.jpg`));
+        if (!noPhotos) photos.forEach((p, i) => form.append("photo", p, `bild-${i + 1}.jpg`));
+        form.set("sort", sort === OTHER ? "" : sort);
         action(form);
       })}
     >
@@ -83,6 +89,7 @@ export function NewReportForm({ m, places, complaint, subjects = [], subject = "
           <p className="-mt-2 text-[13px] text-muted">{m.orderHelp}</p>
         </>
       )}
+      {sorts.length > 0 && <div className="sm:max-w-md"><SortPicker label={m.sortLabel} other={m.sortOther} sorts={sorts} value={sort} onChange={setSort} /></div>}
       <div>
         <label htmlFor="rep-text" className="label">{complaint ? m.complaintText : m.text}</label>
         <textarea id="rep-text" name="text" value={text} onChange={(e) => setText(e.target.value)} required minLength={3} maxLength={2000} rows={4} className="field" />
@@ -100,7 +107,7 @@ export function NewReportForm({ m, places, complaint, subjects = [], subject = "
         </div>
       )}
       <SubjectField m={m} groups={subjects} chosen={subject} id="rep-subject" />
-      <PhotoPicker photos={photos} onChange={setPhotos} max={MAX_PHOTOS} maxSide={PHOTO_MAX_SIDE} labels={{ title: m.photos, add: m.photoAdd, remove: m.photoRemove, max: fmt(m.photoMax, { n: MAX_PHOTOS }), errRead: m.errPhoto }} />
+      {!noPhotos && <PhotoPicker photos={photos} onChange={setPhotos} max={MAX_PHOTOS} maxSide={PHOTO_MAX_SIDE} labels={{ title: m.photos, add: m.photoAdd, remove: m.photoRemove, max: fmt(m.photoMax, { n: MAX_PHOTOS }), errRead: m.errPhoto }} />}
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn-primary self-start">{m.createInApp}</button>
     </form>
@@ -127,18 +134,18 @@ export function TakeForm({ m, id, people, me, current }: { m: ReportMessages; id
 }
 
 /** Åtgärdat: varför det hände och vad som gjordes. */
-export function FixForm({ m, id, cause, fix }: { m: ReportMessages; id: string; cause: string; fix: string }) {
+export function FixForm({ m, id, cause, fix, privacy = null }: { m: ReportMessages; id: string; cause: string; fix: string; privacy?: PrivacyWords | null }) {
   const [state, action, pending] = useActionState(fixReport.bind(null, id), START);
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
       <div>
         <label htmlFor="fix-cause" className="label">{m.cause}</label>
-        <textarea id="fix-cause" name="cause" defaultValue={cause} required maxLength={2000} rows={2} className="field" />
+        <GuardedField id="fix-cause" name="cause" initial={cause} required max={2000} rows={2} names={privacy?.names} />
         <p className="pt-1.5 text-[13px] text-muted">{m.causeHelp}</p>
       </div>
       <div>
         <label htmlFor="fix-what" className="label">{m.fix}</label>
-        <textarea id="fix-what" name="fix" defaultValue={fix} required maxLength={2000} rows={2} className="field" />
+        <GuardedField id="fix-what" name="fix" initial={fix} required max={2000} rows={2} names={privacy?.names} />
       </div>
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn-primary self-start">{m.markFixed}</button>
@@ -147,20 +154,20 @@ export function FixForm({ m, id, cause, fix }: { m: ReportMessages; id: string; 
 }
 
 /** Kontrollera och stäng. Saknas grundorsaken (när någon åtgärdade via en länk) skrivs den här. */
-export function CloseForm({ m, id, needsCause }: { m: ReportMessages; id: string; needsCause: boolean }) {
+export function CloseForm({ m, id, needsCause, privacy = null }: { m: ReportMessages; id: string; needsCause: boolean; privacy?: PrivacyWords | null }) {
   const [state, action, pending] = useActionState(closeReport.bind(null, id), START);
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
       {needsCause && (
         <div>
           <label htmlFor="close-cause" className="label">{m.cause}</label>
-          <textarea id="close-cause" name="cause" required maxLength={2000} rows={2} className="field" />
+          <GuardedField id="close-cause" name="cause" required max={2000} rows={2} names={privacy?.names} />
           <p className="pt-1.5 text-[13px] text-muted">{m.causeHelp}</p>
         </div>
       )}
       <div>
         <label htmlFor="close-note" className="label">{m.verifyNote}</label>
-        <textarea id="close-note" name="verifyNote" maxLength={2000} rows={2} className="field" />
+        <GuardedField id="close-note" name="verifyNote" max={2000} rows={2} names={privacy?.names} />
       </div>
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn-primary self-start">{m.close}</button>
@@ -181,7 +188,7 @@ export function ReopenButton({ m, id }: { m: ReportMessages; id: string }) {
 }
 
 /** En åtgärd i handlingsplanen, kopplad till ärendet. */
-export function ActionForm({ m, id, people }: { m: ReportMessages; id: string; people: Option[] }) {
+export function ActionForm({ m, id, people, privacy = null }: { m: ReportMessages; id: string; people: Option[]; privacy?: PrivacyWords | null }) {
   const [state, action, pending] = useActionState(addReportAction.bind(null, id), START);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -194,7 +201,7 @@ export function ActionForm({ m, id, people }: { m: ReportMessages; id: string; p
     <form ref={ref} onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
       <div>
         <label htmlFor="act-title" className="label">{m.actionWhat}</label>
-        <input id="act-title" name="title" required maxLength={200} className="field" />
+        <GuardedField id="act-title" name="title" required max={200} names={privacy?.names} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -303,5 +310,34 @@ export function AvReportForm({ m, id, today }: { m: ReportMessages; id: string; 
       {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       <button type="submit" disabled={pending} className="btn-primary self-start">{m.avMark}</button>
     </form>
+  );
+}
+
+/** Att göra på ärendets sida: sortens punkter, som bockas av allt eftersom. Varje bock sparas direkt. */
+export function TodoList({ id, items, done, canEdit }: { id: string; items: { key: string; label: string; hint: string }[]; done: string[]; canEdit: boolean }) {
+  const [pending, start] = useTransition();
+  // Bocken syns direkt, och rättas efter servern när sidan har lästs om.
+  const [ticked, setTicked] = useState(done);
+  useEffect(() => setTicked(done), [done]);
+  return (
+    <ul aria-busy={pending} className="flex flex-col">
+      {items.map((t) => (
+        <li key={t.key} className="flex flex-col py-1">
+          <label className="flex min-h-12 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox" checked={ticked.includes(t.key)} disabled={!canEdit} aria-describedby={t.hint ? `todo-${t.key}-hint` : undefined}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setTicked((d) => (on ? [...d, t.key] : d.filter((k) => k !== t.key)));
+                start(() => toggleTodo(id, t.key, on));
+              }}
+              className="size-5 shrink-0 accent-[var(--color-brand)]"
+            />
+            <span className="font-semibold">{t.label}</span>
+          </label>
+          {t.hint && <p id={`todo-${t.key}-hint`} className="pb-1 pl-8 text-sm text-muted">{t.hint}</p>}
+        </li>
+      ))}
+    </ul>
   );
 }
