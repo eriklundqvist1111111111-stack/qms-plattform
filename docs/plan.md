@@ -378,8 +378,8 @@ Fyra delar, som byggs var för sig (bestämt december 2026: enheterna först, be
 
 - **12a – Flera enheter (klart december 2026):** den ansvariga lägger till en enhet och byter mellan sina
   enheter. Varje enhet har sina egna uppgifter. Hur det fungerar: docs/grunden.md.
-- **12b – Alla enheter på en sida:** en rad per enhet, de som behöver hjälp först, och en samlad
-  lägesrapport.
+- **12b – Alla enheter på en sida (klart december 2026):** läget på varje enhet, de som behöver hjälp
+  först, och en samlad lägesrapport att skriva ut. Hur det fungerar: docs/grunden.md.
 - **12c – Gemensamma underlag** som skickas ut till enheterna (policy, dokument, egna punkter i
   kontrollerna).
 - **12d – Behörighet per roll:** vad varje roll får se och göra i varje modul.

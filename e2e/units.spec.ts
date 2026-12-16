@@ -68,13 +68,43 @@ test("en enhet till: lägga till, byta, och enheterna har var sin handlingsplan"
   await expect(page.getByText("Skapade enheten Förskolan Linden", { exact: true }).first()).toBeVisible();
 
   // Byt tillbaka: sidan Byt enhet visar bådas namn och rollen, och den första enheten har sin egen plan.
+  // En försenad åtgärd på Linden: den enheten behöver hjälp, och står först bland enheterna.
+  await page.goto("/plan");
+  await page.getByText("+ Lägg till en åtgärd").click();
+  await page.locator("#new-title").fill("Byt batteri i brandvarnaren");
+  await page.locator("#new-due").fill("2026-01-10");
+  await page.getByRole("button", { name: "Lägg till", exact: true }).click();
+  await expect(main).toContainText("Byt batteri i brandvarnaren");
   await unitLink.click();
-  await expect(page.getByRole("heading", { name: "Byt enhet", level: 1 })).toBeVisible();
-  const mine = main.getByRole("listitem");
+  await expect(page.getByRole("heading", { name: "Alla enheter", level: 1 })).toBeVisible();
+  await expect(page.getByText("2 enheter. Behöver hjälp: 1. Försenade åtgärder: 1.")).toBeVisible();
+  const mine = page.getByRole("region", { name: "Företagets enheter" }).locator("> ul > li");
   await expect(mine).toHaveCount(2);
-  await expect(mine.filter({ hasText: "Förskolan Linden" })).toContainText("Du är här");
+  await expect(mine.first()).toContainText("Förskolan Linden");
+  await expect(mine.first()).toContainText("Behöver hjälp");
+  await expect(mine.first()).toContainText("Du är här");
+  await expect(mine.first()).toContainText("Brådskar: 1. Försenade åtgärder: 1. Öppna åtgärder: 2.");
+  await expect(mine.first()).toContainText("Byt batteri i brandvarnaren (brådskar)");
+  await expect(mine.last()).toContainText("Inget brådskar");
+  await expect(mine.last()).toContainText("Din roll: Ansvarig.");
+  // Den samlade lägesrapporten har samma siffror, på en sida att skriva ut.
+  await page.getByRole("link", { name: "Samlad lägesrapport" }).click();
+  await expect(page.getByRole("heading", { name: "Samlad lägesrapport", level: 1 })).toBeVisible();
+  const report = page.getByRole("region", { name: company });
+  await expect(report).toContainText("Enheter: 2. Behöver hjälp: 1. Brådskar: 1. Försenade åtgärder: 1.");
+  await expect(report.getByRole("heading", { level: 3 }).first()).toHaveText("Förskolan Linden: behöver hjälp");
+  await expect(page.getByRole("button", { name: "Skriv ut" })).toBeVisible();
+  await page.getByRole("link", { name: "Till enheterna" }).click();
+  // Åtgärden bockas av, så att den inte står som försenad i andra testers påminnelser.
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Markera som klar: Byt batteri i brandvarnaren" }).click();
+  await page.getByRole("button", { name: "Markera som klar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Markera som klar: Byt batteri i brandvarnaren" })).toHaveCount(0);
+  await page.goto("/units");
+  await expect(page.getByText("2 enheter. Behöver hjälp: 0. Försenade åtgärder: 0.")).toBeVisible();
   await main.getByRole("button", { name: `Byt till ${company}` }).click();
   await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByRole("link", { name: new RegExp(`${company}\\. Byt enhet`) })).toBeVisible();
   await page.goto("/plan");
   await expect(main).toContainText("Laga grinden på första enheten");
   await expect(main).not.toContainText("Köp västar till Linden");

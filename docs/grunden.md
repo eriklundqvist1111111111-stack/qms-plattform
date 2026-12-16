@@ -39,7 +39,26 @@ Ett företag med flera arbetsplatser (två förskolor, ett kök till) ger var oc
   `moveSession` i `src/core/auth.ts`. Tester: `src/core/__tests__/add-unit.db.test.ts`,
   `src/core/__tests__/units.db.test.ts` och `e2e/units.spec.ts`.
 
-Kvar av steg 12 (docs/plan.md): alla enheter på en sida, gemensamma underlag och behörighet per roll.
+### Alla enheter på en sida
+
+Sidan *Alla enheter* (`/units`, dit enhetens namn i menyn leder) visar läget på var och en av personens
+enheter, **de som behöver hjälp först**.
+
+- **Det som visas per enhet:** hur mycket som brådskar, försenade och öppna åtgärder, hur långt guiden har
+  kommit, och de högst tre saker som står överst på enhetens egen översikt. En enhet *behöver hjälp* när
+  något brådskar där: en försenad åtgärd, eller något en modul säger brådskar.
+- **Ordningen:** mest som brådskar, sedan flest öppna åtgärder, sedan namnet.
+- **Bara enheter där personen har en roll** visas, och varje enhet räknas med rollen personen har där. Det
+  finns ingen särskild roll för hela företaget: den som ska se alla enheter har en roll på alla.
+- Raderna är text, inte länkar: man byter till enheten för att arbeta där.
+- **Samlad lägesrapport** (`/units/report`): samma uppgifter på en sida att skriva ut eller spara som PDF,
+  till exempel till en styrelse. Bara antal och rubriker, aldrig vad som står i ett ärende. Den skickas
+  inte med e-post än.
+- I koden: `src/core/units-overview.ts` (ordningen och summan) och `src/packs/unit-status.ts` (läget på en
+  enhet, som frågar modulerna och guiden). Tester: `src/core/__tests__/units-overview.test.ts`,
+  `add-unit.db.test.ts` och `e2e/units.spec.ts`.
+
+Kvar av steg 12 (docs/plan.md): gemensamma underlag och behörighet per roll.
 
 ## Roller
 
