@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { resolveAllErrors, resolveError } from "@/core/alarms";
 import { audited } from "@/core/audit";
 import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
@@ -15,6 +16,28 @@ import { WINDOW_MINUTES } from "@/core/login-limit";
 import { ownerLogin, ownerLogout, requireOwner } from "@/core/owner";
 import { PACKS } from "@/packs/registry";
 import { setUpCompany } from "@/packs/setup";
+
+/** Markerar ett fel i larmen som åtgärdat (docs/sakerhet.md). Händer det igen kommer det tillbaka. */
+export async function resolveAlarm(id: string): Promise<void> {
+  await requireOwner();
+  await resolveError(id);
+  revalidatePath("/owner");
+}
+
+export async function resolveAllAlarms(): Promise<void> {
+  await requireOwner();
+  await resolveAllErrors();
+  revalidatePath("/owner");
+}
+
+/**
+ * Provlarmet: ett fel med flit, så att ägaren ser att felsidan visas och att felet hamnar i listan. Felet
+ * kastas på riktigt och fångas samma väg som alla andra fel.
+ */
+export async function testAlarm(): Promise<void> {
+  await requireOwner();
+  throw new Error("Provlarm från ägarsidan");
+}
 
 export type KeyState = { error?: string };
 export type ResetState = { error?: string; done?: string };

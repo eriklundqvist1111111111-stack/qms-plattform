@@ -57,6 +57,7 @@ Bra att veta om webbläsartesterna:
 | `BLOB_READ_WRITE_TOKEN` | Nyckeln till fillagringen (Vercel Blob, förrådet `qms-dokument` i Frankfurt). Vercel lägger in den när förrådet kopplas till projektet. Utan den går det inte att slå på uppladdning av filer (docs/dokument.md) |
 | `FILE_STORE_DIR` | Bara lokalt och i tester: en mapp där uppladdade filer läggs när fillagringen inte finns. Sätts aldrig i Vercel |
 | `TWO_STEP_KEY` | Nyckeln som tvåstegsinloggningens hemligheter krypteras med, minst 32 tecken. Utan den går tvåstegsinloggning inte att slå på. Får aldrig bytas (docs/sakerhet.md) |
+| `ALERT_EMAIL` | Dit mejl om nya fel skickas (docs/sakerhet.md, *Larm*). Utan den, eller utan e-posten, visas felen bara på ägarsidan |
 | `OWNER_KEY` | Nyckeln till ägarsidan (`/owner`), minst 16 tecken. Utan den är sidan avstängd (docs/demo.md) |
 
 ## Kvar att göra tillsammans
@@ -75,7 +76,9 @@ Det här görs av användaren och Claude ihop, på den riktiga sidan. Stryk det 
    innan riktiga kunder börjar behövs minst 7 dagar, alltså planen Launch.
 4. **Egna databaskopior för förhandsversioner** (docs/sakerhet.md, *Förhandsversionerna*): slås på i Vercel,
    innan riktiga kunder börjar.
-5. **Sätt upp e-posten** (docs/paminnelser.md): ett konto hos Resend, en avsändardomän (region Irland), och
+5. **Prova larmet:** öppna ägarsidan, *Larm → Prova larmet → Gör ett provfel*, och se att felet står i
+   listan efteråt. När e-posten är igång: lägg in `ALERT_EMAIL` i Vercel och prova igen, så kommer ett mejl.
+6. **Sätt upp e-posten** (docs/paminnelser.md): ett konto hos Resend, en avsändardomän (region Irland), och
    fyra värden i Vercel: `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` och `APP_URL`. Användaren lägger in
    värdena själv. Sedan provas en inbjudan och en påminnelse.
 

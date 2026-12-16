@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner } from "./actions";
+import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, resolveAlarm, resolveAllAlarms, testAlarm } from "./actions";
 
 type O = Messages["owner"];
 
@@ -22,6 +22,23 @@ export function KeyForm({ o }: { o: O }) {
       <button type="submit" disabled={pending} className="btn-primary">{o.open}</button>
     </form>
   );
+}
+
+type A = Messages["alarms"];
+
+export function ResolveAlarmButton({ a, id }: { a: A; id: string }) {
+  const [pending, start] = useTransition();
+  return <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => resolveAlarm(id))} className="btn-text text-sm">{a.resolve}</button>;
+}
+
+export function ResolveAllAlarmsButton({ a }: { a: A }) {
+  const [pending, start] = useTransition();
+  return <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => resolveAllAlarms())} className="btn-secondary">{a.resolveAll}</button>;
+}
+
+export function TestAlarmButton({ a }: { a: A }) {
+  const [pending, start] = useTransition();
+  return <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => testAlarm())} className="btn-secondary">{a.test}</button>;
 }
 
 export function ResetTwoStepForm({ t }: { t: Messages["twoStep"] }) {

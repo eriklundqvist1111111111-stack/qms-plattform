@@ -1,3 +1,4 @@
+import { DAILY_JOB, jobFailed, jobOk } from "@/core/alarms";
 import { runDaily } from "@/core/reminder-job";
 import { dueItems } from "@/modules/hook-registry";
 import { syncUnitGuide } from "@/packs/guide-for";
@@ -15,5 +16,13 @@ export async function GET(request: Request) {
   if (!secret || secret.length < 16 || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return Response.json({ error: "Inte tillåtet." }, { status: 401 });
   }
-  return Response.json(await runDaily(dueItems, new Date(), (unit, lang) => syncUnitGuide(unit.company, lang)));
+  // Larmen (docs/sakerhet.md): ägarsidan visar när körningen senast gick bra, och ett fel sparas.
+  try {
+    const result = await runDaily(dueItems, new Date(), (unit, lang) => syncUnitGuide(unit.company, lang));
+    await jobOk(DAILY_JOB);
+    return Response.json(result);
+  } catch (e) {
+    await jobFailed(DAILY_JOB, e);
+    return Response.json({ error: "Körningen gick fel." }, { status: 500 });
+  }
 }

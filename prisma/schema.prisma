@@ -278,6 +278,37 @@ model LoginStep {
   createdAt DateTime @default(now())
 }
 
+/// Larmen (docs/sakerhet.md): ett fel som hände för en användare på sidan, eller i en körning. Samma fel
+/// räknas upp i stället för att sparas en gång till. Hör inte till något företag, och visas bara på ägarsidan.
+model ErrorEvent {
+  id          String    @id @default(cuid())
+  /// Avtryck av sort, plats och meddelande, så att samma fel känns igen.
+  fingerprint String    @unique
+  /// render, route, action, proxy, client, job eller test.
+  kind        String
+  /// Sidan eller körningen där det hände, som mönster (t.ex. /documents/[id]), aldrig med en kunds id.
+  place       String
+  message     String
+  stack       String    @default("")
+  count       Int       @default(1)
+  firstAt     DateTime  @default(now())
+  lastAt      DateTime  @default(now())
+  /// När ägaren fick mejl om felet. Tomt = inget mejl skickat (än).
+  mailedAt    DateTime?
+  /// När ägaren markerade felet som åtgärdat. Händer det igen öppnas det på nytt.
+  resolvedAt  DateTime?
+
+  @@index([resolvedAt, lastAt])
+}
+
+/// När en schemalagd körning senast gick bra, och senast gick fel (docs/sakerhet.md).
+model JobRun {
+  name       String    @id
+  lastOkAt   DateTime?
+  lastFailAt DateTime?
+  lastError  String    @default("")
+}
+
 /// Misslyckade inloggningar, för att stoppa gissning av lösenord.
 model LoginFailure {
   id        String   @id @default(cuid())
