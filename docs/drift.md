@@ -65,13 +65,13 @@ Bra att veta om webbläsartesterna:
 Det här görs av användaren och Claude ihop, på den riktiga sidan. Stryk det som är klart.
 
 1. **Prova uppladdningen av filer på riktigt.** Testerna lägger filerna i en mapp på datorn, så vägen till
-   den riktiga fillagringen (Vercel Blob) är inte provad. Gör så här: slå på uppladdning under *Dokument →
+   den riktiga fillagringen (Vercel Blob) är inte provad. Byt gärna nyckeln till fillagringen först (Vercel
+   varnar för att den går att läsa: *Rotate Blob Credentials*, och bygg om). Gör sedan så här: slå på uppladdning under *Dokument →
    Områden och typer*, ladda upp en PDF till ett dokument, ladda ner den igen och ta bort den. Det
    provar också att reglerna för skript (docs/sakerhet.md) släpper igenom uppladdningen.
-2. **Lägg in nyckeln till tvåstegsinloggningen** i Vercel: `TWO_STEP_KEY`, minst 32 slumpade tecken, för
-   Production. Utan den går tvåstegsinloggning inte att slå på. Spara nyckeln på ett säkert ställe: den får
-   aldrig bytas (docs/sakerhet.md). Slå sedan på tvåstegsinloggning för det egna kontot och prova att logga in.
-   Slå också på *Andra steg på ägarsidan*, och spara reservkoderna.
+2. **Slå på *Andra steg på ägarsidan*** (docs/sakerhet.md), och spara reservkoderna på papper. Nyckeln
+   `TWO_STEP_KEY` ligger i Vercel sedan 16 december 2026, och tvåstegsinloggningen är provad med en riktig
+   mobil. Nyckeln får aldrig bytas.
 3. **Säkerhetskopiorna** (docs/sakerhet.md, *Säkerhetskopior och återläsning*): se i Neon vilken plan det är
    och hur lång historiken är, och prova att läsa tillbaka till en gren. Gratisplanen sparar bara 6 timmar:
    innan riktiga kunder börjar behövs minst 7 dagar, alltså planen Launch.

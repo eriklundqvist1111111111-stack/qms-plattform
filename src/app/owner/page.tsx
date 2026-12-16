@@ -7,6 +7,7 @@ import { Logo } from "@/components/logo";
 import { jobState } from "@/core/alarm-rules";
 import { alarmMailOn, DAILY_JOB, jobRun, openErrors } from "@/core/alarms";
 import { listCompanies } from "@/core/company-store";
+import { DEMO_PEOPLE, DEMOS } from "@/core/demo";
 import { listDemoRequests } from "@/core/demo-request-store";
 import { requestStatus } from "@/core/demo-requests";
 import { formatDay, formatStamp } from "@/core/format";
@@ -96,6 +97,26 @@ export default async function OwnerPage() {
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.addTitle}</summary>
                 <AddForm o={o} s={m.start} add={m.common.add} />
               </details>
+            </section>
+            <section aria-labelledby="demos" className="card flex flex-col gap-3 p-6">
+              <h2 id="demos" className="h2">{o.demosTitle}</h2>
+              <p className="max-w-[65ch] text-muted">{o.demosLead}</p>
+              <ul className="flex flex-col divide-y divide-line">
+                {DEMOS.map((d) => (
+                  <li key={d.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                    <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+                      <span className="font-semibold">{d.name}</span>
+                      <span className="text-[13px] text-muted">
+                        {packOf(d.pack).name[lang]} · {o.demoAs}{" "}
+                        {(["staff", "safety", "reader"] as const).map((r, i) => (
+                          <span key={r}>{i > 0 && ", "}<a href={`/owner/demo?pack=${d.key}&role=${r}`} className="text-brand-text underline">{m.roles[DEMO_PEOPLE[r].role]}</a></span>
+                        ))}
+                      </span>
+                    </div>
+                    <a href={`/owner/demo?pack=${d.key}`} className="btn-secondary">{fmt(o.demoOpen, { name: d.name })}</a>
+                  </li>
+                ))}
+              </ul>
             </section>
             <section aria-labelledby="companies" className="card flex flex-col gap-3 p-6">
               <h2 id="companies" className="h2">{o.companiesTitle}</h2>
