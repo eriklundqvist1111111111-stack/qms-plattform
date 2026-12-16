@@ -374,9 +374,15 @@ allergisk reaktion, matförgiftning, hot och rån, strömavbrott, vatten och åt
 
 Hämtas från förskoleappen (flera förskolor). Behörighet per roll och modul är en idé från AeroClean.
 
-- En översikt med en rad per enhet, de som behöver hjälp först, och en samlad lägesrapport.
-- Gemensamma underlag som skickas ut till enheterna (policy, dokument, egna punkter i kontrollerna).
-- Vad varje roll får se och göra i varje modul.
+Fyra delar, som byggs var för sig (bestämt december 2026: enheterna först, behörigheten sist):
+
+- **12a – Flera enheter (klart december 2026):** den ansvariga lägger till en enhet och byter mellan sina
+  enheter. Varje enhet har sina egna uppgifter. Hur det fungerar: docs/grunden.md.
+- **12b – Alla enheter på en sida:** en rad per enhet, de som behöver hjälp först, och en samlad
+  lägesrapport.
+- **12c – Gemensamma underlag** som skickas ut till enheterna (policy, dokument, egna punkter i
+  kontrollerna).
+- **12d – Behörighet per roll:** vad varje roll får se och göra i varje modul.
 
 ## Senare
 
@@ -412,4 +418,5 @@ berörs inte alls.
    det Gemini beskrev)? Planen ovan bygger verkstadens moduler först och hämtar Kök i steg 10.
 4. ~~**Dokumenten:**~~ Bestämt: registret är grunden och filerna ligger kvar hos kunden. Uppladdning
    blir ett val per kund (steg 2d).
-5. **Moduler per företag eller per enhet?** Planen börjar med per företag och tar ställning i steg 12.
+5. ~~**Moduler per företag eller per enhet?**~~ Bestämt i steg 12a: per företag. Alla enheter har samma
+   moduler.

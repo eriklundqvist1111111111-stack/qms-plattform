@@ -2,6 +2,24 @@
 
 Nyaste överst.
 
+## December 2026 – flera enheter (steg 12a)
+
+- **Steg 12 delas i fyra,** och enheterna byggs före behörigheten per roll (användarens val).
+- **Modulerna, paketet, språket och utseendet är företagets,** inte enhetens. Alla enheter har samma
+  moduler. Det är enklast att förstå, och det är så priset är tänkt. Behöver en kund olika moduler på olika
+  enheter får det bli en egen fråga.
+- **En ny enhet börjar tom.** Att kopiera underlag mellan enheter är en egen del (12c), där den ansvariga
+  väljer vad som ska med.
+- **Den som lägger till enheten blir ansvarig där.** Annars finns ingen som kan bjuda in de andra.
+- **Byta enhet flyttar sessionen** till personens rad på den andra enheten. Ingen ny inloggning, och
+  rollen på den enheten gäller direkt.
+- **Enheten man senast valde ligger i en kaka i webbläsaren,** inte i databasen: inloggningen är en loggad
+  tabell, och varje byte skulle annars bli en rad i ändringsloggen.
+- **En enhet går inte att ta bort i appen.** Allt som är sparat där skulle försvinna, också det en revisor
+  frågar efter.
+- **En ansvarig på en enhet ser inte de andra enheternas uppgifter** utan en roll där. Sidan med alla
+  enheter (12b) visar bara antal, inte innehåll.
+
 ## December 2026 – rapportens sorter
 
 - **Sorterna är innehåll i paketet, inte kod i modulen.** Förskolan har tre. Ett annat paket kan få egna

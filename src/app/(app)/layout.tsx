@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { Deco } from "@/components/app/deco";
 import { NAV_COOKIE, Sidebar, type NavItem } from "@/components/app/sidebar";
+import { unitsFor } from "@/core/accounts";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { formatDay, isOverdue } from "@/core/format";
@@ -32,6 +33,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...moduleMenu(MODULES, user, lang).map((it) => ({ ...it, badge: badges[it.href] })),
     { href: "/settings", label: m.nav.settings, icon: "settings" },
   ];
+  // Den som har fler än en enhet ser enhetens namn som en länk till Byt enhet. Inte med en läslänk.
+  const many = user.readLinkUntil === null && (await unitsFor(user.accountId)).length > 1;
   const initials = user.name.split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
   const closed = (await cookies()).get(NAV_COOKIE)?.value === "closed";
   return (
@@ -41,7 +44,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         appName={m.app.short}
         company={user.companyName}
         logo={logoUrl(user.logoAt)}
-        unit={user.unitName === user.companyName ? null : user.unitName}
+        unit={user.unitName === user.companyName && !many ? null : user.unitName}
+        switchUnit={many ? m.units.switchNav : null}
         items={items}
         search={searchable ? { action: `/${searchable.key}`, label: searchable.search![lang] } : null}
         user={{ name: user.name, role: m.roles[user.role], initials }}

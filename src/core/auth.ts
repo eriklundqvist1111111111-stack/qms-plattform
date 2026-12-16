@@ -16,6 +16,8 @@ import { hashToken, newToken } from "./tokens";
 
 export const SESSION_COOKIE = "qms_session";
 const SESSION_HOURS = 12;
+/** Enheten personen senast arbetade på (radens id), så att samma enhet öppnas vid nästa inloggning. Ingen hemlighet. */
+export const UNIT_COOKIE = "qms_unit";
 
 export type SessionUser = Pick<User, "id" | "name" | "role" | "unitId" | "accountId"> & {
   email: string;
@@ -50,6 +52,23 @@ export async function startSession(userId: string, until?: Date): Promise<void> 
     path: "/",
     expires: expiresAt,
   });
+}
+
+/**
+ * Byter raden (enheten) i den inloggades session, utan ny inloggning. Sessionen gäller lika länge som förut.
+ * Den som anropar har kontrollerat att raden är personens egen (`switchTo` i accounts.ts).
+ */
+export async function moveSession(userId: string): Promise<void> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return;
+  await prisma.session.updateMany({ where: { id: hashToken(token) }, data: { userId } });
+  store.set(UNIT_COOKIE, userId, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 365 * 86_400 });
+}
+
+/** Raden som valdes senast i den här webbläsaren, till inloggningen. */
+export async function lastUnitChoice(): Promise<string | null> {
+  return (await cookies()).get(UNIT_COOKIE)?.value ?? null;
 }
 
 export async function endSession(): Promise<void> {

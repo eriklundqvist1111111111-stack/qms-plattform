@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { userForLogin } from "@/core/accounts";
-import { startSession } from "@/core/auth";
+import { lastUnitChoice, startSession } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { fmt, MESSAGES } from "@/core/i18n";
 import { publicLang } from "@/core/i18n/server";
@@ -23,7 +23,7 @@ export async function login(_prev: string | null, form: FormData): Promise<strin
   const hash = account?.passwordHash || (await (dummyHash ??= hashPassword("ingen-anvandare-finns")));
   const ok = await verifyPassword(hash, password);
   // Ingen aktiv roll kvar = som fel lösenord.
-  const userId = account && ok ? await userForLogin(account.id) : null;
+  const userId = account && ok ? await userForLogin(account.id, await lastUnitChoice()) : null;
   if (!account || !ok || !userId) {
     await recordFailure(email);
     return m.wrong;

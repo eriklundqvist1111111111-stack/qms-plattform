@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
+import { companyUnits } from "@/core/accounts";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
 import { emailConfigured, recentEmails } from "@/core/email";
@@ -38,6 +39,7 @@ export default async function SettingsPage() {
   // Platser med QR-kod finns när någon påslagen modul har något att göra på en plats.
   const usesPlaces = admin && enabledModules(MODULES, user).some((mod) => mod.place);
   const placeCount = usesPlaces ? await withUnit(user.unitId, () => prisma.place.count({ where: { active: true } })) : 0;
+  const unitCount = admin ? (await companyUnits(user.companyId)).length : 1;
   const prefs = await withUnit(user.unitId, () => prisma.user.findFirstOrThrow({ where: { id: user.id }, select: { notifyReminders: true, notifyWeekly: true, notifyReports: true } }));
   const emails = admin ? await withUnit(user.unitId, () => recentEmails()) : [];
   const viaLink = user.readLinkUntil !== null;
@@ -123,6 +125,13 @@ export default async function SettingsPage() {
             <h2 id="modules" className="h2">{s.modules}</h2>
             <p className="text-muted">{available ? fmt(s.modulesText, { n: on, total: available }) : s.modulesNone}</p>
             <Link href="/settings/modules" className="btn-secondary mt-auto">{s.openModules}</Link>
+          </section>
+        )}
+        {admin && (
+          <section aria-labelledby="units" className="card flex flex-col items-start gap-3 p-6">
+            <h2 id="units" className="h2">{m.units.card}</h2>
+            <p className="text-muted">{unitCount > 1 ? fmt(m.units.cardMany, { n: unitCount }) : m.units.cardOne}</p>
+            <Link href="/settings/units" className="btn-secondary mt-auto">{m.units.open}</Link>
           </section>
         )}
         {usesPlaces && (
