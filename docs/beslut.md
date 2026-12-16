@@ -2,6 +2,16 @@
 
 Nyaste överst.
 
+## December 2026 – larm
+
+- **Inbyggt i appen** (användarens val), inte en färdig tjänst som Sentry. Inga uppgifter lämnar oss, ingen
+  ny underleverantör och inget konto att sköta. Priset är färre finesser.
+- **Inget som pekar ut en kund sparas:** inte vem som råkade ut för felet, och e-postadresser, id:n och långa
+  nummer tas bort ur texten. Ett fel går nästan alltid att hitta med platsen och texten ändå.
+- **Mejlet säger bara var och hur ofta.** Felets text kan komma från databasen, så den stannar på ägarsidan
+  (samma regel som att e-post aldrig innehåller fritext).
+- **Larmen visas bara för ägaren,** inte för kundens ansvariga: felen är våra att rätta.
+
 ## December 2026 – säkerhetskopior
 
 - **Neons historik är säkerhetskopian,** och den ska vara minst 7 dagar innan riktiga kunder börjar (Neons

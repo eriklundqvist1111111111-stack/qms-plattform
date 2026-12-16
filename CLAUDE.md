@@ -99,6 +99,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   databasen, hämtas alltid genom appen, och platsen i lagringen lämnas aldrig ut eller loggas.
 - **Sidor för inloggade börjar med `requireUser`** (eller `requireModule`), inte `getSessionUser`: det är där
   kravet på tvåstegsinloggning gäller (docs/sakerhet.md). Bara `/two-step` är undantagen. `TWO_STEP_KEY` byts aldrig.
+- **Fel fångas av larmen** (`src/core/alarms.ts`, docs/sakerhet.md): svälj inte ett oväntat fel med en tom
+  `catch`. Låt det kastas, eller spara det med `recordThrown`. Inget som pekar ut en kund sparas i larmen.
 - **Inget hämtas utifrån utan att stå i reglerna för skript** (`src/core/csp.ts`, docs/sakerhet.md): ett nytt
   skript, en bild eller ett anrop till en annan tjänst läggs till där, annars stoppar webbläsaren det tyst.
   Inga inbäddade skript (`<script>`, `onclick="…"`) i sidorna.

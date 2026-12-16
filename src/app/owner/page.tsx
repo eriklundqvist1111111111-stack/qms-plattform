@@ -3,16 +3,18 @@ import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import { Deco } from "@/components/app/deco";
 import { Logo } from "@/components/logo";
+import { jobState } from "@/core/alarm-rules";
+import { alarmMailOn, DAILY_JOB, jobRun, openErrors } from "@/core/alarms";
 import { listCompanies } from "@/core/company-store";
 import { listDemoRequests } from "@/core/demo-request-store";
 import { requestStatus } from "@/core/demo-requests";
-import { formatDay } from "@/core/format";
+import { formatDay, formatStamp } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { INVITE_DAYS } from "@/core/invitations";
 import { isOwner, ownerKey } from "@/core/owner";
 import { packOf, PACKS } from "@/packs/registry";
-import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm } from "./forms";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
@@ -26,6 +28,10 @@ export default async function OwnerPage() {
   const now = new Date();
   const requests = open ? await listDemoRequests() : [];
   const companies = open ? await listCompanies() : [];
+  const a = m.alarms;
+  const alarms = open ? await openErrors() : [];
+  const run = open ? await jobRun(DAILY_JOB) : null;
+  const job = jobState(run, now);
   return (
     <div className="relative min-h-screen overflow-x-clip">
       <Deco />
@@ -94,6 +100,50 @@ export default async function OwnerPage() {
               <details className="rounded-2xl bg-surface-2 px-4">
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.newCompany}</summary>
                 <CompanyForm o={o} app={m.app.short} packs={PACKS.map((p) => ({ key: p.key, name: p.name[lang], short: p.short[lang] }))} languages={{ sv: m.settings.langSv, en: m.settings.langEn }} days={INVITE_DAYS} />
+              </details>
+            </section>
+            <section aria-labelledby="alarms" className="card flex flex-col gap-3 p-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 id="alarms" className="h2">{a.title}</h2>
+                <Chip tone={alarms.length === 0 ? "ok" : "danger"}>{alarms.length === 0 ? a.none : fmt(a.open, { n: alarms.length })}</Chip>
+              </div>
+              <p className="max-w-[65ch] text-muted">{a.lead}</p>
+              <p className="text-sm text-muted">{alarmMailOn() ? a.mailOn : a.mailOff}</p>
+              <p className={job === "ok" || job === "never" ? "text-sm text-muted" : "text-sm font-semibold text-danger"}>
+                <span className="font-semibold">{a.jobTitle}:</span>{" "}
+                {job === "never" ? a.job_never : job === "failed" ? fmt(a.job_failed, { day: formatStamp(run!.lastFailAt!), error: run!.lastError }) : fmt(job === "late" ? a.job_late : a.job_ok, { day: formatStamp(run!.lastOkAt!) })}
+              </p>
+              {alarms.length > 0 && (
+                <>
+                  <ul aria-label={a.title} className="flex flex-col divide-y divide-line">
+                    {alarms.map((e) => (
+                      <li key={e.id} className="flex flex-col gap-1 py-3">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="id font-semibold break-all">{e.place}</span>
+                          <Chip tone="neutral">{(a as Record<string, string>)[`kind_${e.kind}`] ?? e.kind}</Chip>
+                          <Chip tone={e.count > 1 ? "warn" : "neutral"}>{e.count === 1 ? a.once : fmt(a.count, { n: e.count })}</Chip>
+                          <span className="ml-auto"><ResolveAlarmButton a={a} id={e.id} /></span>
+                        </div>
+                        <p className="break-words">{e.message}</p>
+                        <p className="text-[13px] text-muted">{fmt(a.first, { day: formatStamp(e.firstAt) })} · {fmt(a.last, { day: formatStamp(e.lastAt) })}</p>
+                        {e.stack && (
+                          <details>
+                            <summary className="cursor-pointer text-sm text-brand-text">{a.details}</summary>
+                            <pre className="id mt-1 overflow-x-auto rounded-xl bg-surface-2 p-3 text-xs whitespace-pre-wrap">{e.stack}</pre>
+                          </details>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <div><ResolveAllAlarmsButton a={a} /></div>
+                </>
+              )}
+              <details className="rounded-2xl bg-surface-2 px-4">
+                <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {a.testTitle}</summary>
+                <div className="flex flex-col items-start gap-3 pb-4">
+                  <p className="max-w-[65ch] text-muted">{a.testLead}</p>
+                  <TestAlarmButton a={a} />
+                </div>
               </details>
             </section>
             <section aria-labelledby="owner-two-step" className="card flex flex-col gap-3 p-6">

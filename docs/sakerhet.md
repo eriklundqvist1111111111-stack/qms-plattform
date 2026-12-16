@@ -20,6 +20,7 @@ oberoende granskning.
 | Filer | Ligger privat i Frankfurt, hämtas bara genom appen av den som är inloggad och laddas alltid ner som bilaga. Bara vissa sorters filer tas emot, högst 25 MB. | docs/dokument.md |
 | Webbläsaren | Sidan får inte bäddas in på andra webbplatser, tvingar krypterad anslutning och lämnar inte ut adresser till andra sajter. Kamera, mikrofon och plats är avstängda. | `next.config.ts` |
 | Skript på sidan | Webbläsaren kör bara skript som bär en slumpad nyckel som är ny för varje sidvisning. Se *Reglerna för skript* nedan. | `src/core/csp.ts`, `src/proxy.ts` |
+| Larm | Fel som händer för en användare sparas och visas på ägarsidan, utan kunduppgifter. Se nedan. | `src/core/alarms.ts` |
 | Barn | I en förskola sparas inga uppgifter om barn, och en spärr varnar för namn i fritext. | docs/forskola.md |
 | E-post | Innehåller aldrig fritext från en rapport. | docs/paminnelser.md |
 | Demon | Påhittade uppgifter, bara via personlig länk, och den skickar aldrig riktig e-post. | docs/demo.md |
@@ -106,9 +107,38 @@ I den ordning det bör göras.
    Resend när e-posten är igång) och en rutin för vad som görs om något händer (anmälan till IMY inom 72
    timmar enligt artikel 33 i dataskyddsförordningen).
 4. **En oberoende granskning** (penetrationstest) innan appen säljs brett.
-5. **Larm** när något går fel på den riktiga sidan. I dag syns fel bara i Vercels loggar.
-6. **Tvåstegsinloggning på ägarsidan.** Den öppnas med en lång nyckel som bara finns i Vercel, men har inget
+5. **Tvåstegsinloggning på ägarsidan.** Den öppnas med en lång nyckel som bara finns i Vercel, men har inget
    andra steg.
+
+## Larm
+
+Fel som händer för någon som använder appen sparas, så att den som driver tjänsten ser dem utan att någon
+behöver höra av sig. De visas på ägarsidan (`/owner`), under **Larm**.
+
+- **Vad som fångas:** fel på en sida, när något sparas, i en adress under `/api`, i morgonkörningen, och fel
+  som händer i webbläsaren.
+- **Vad användaren ser:** en vänlig sida, *Något gick fel*, med knappen *Försök igen*, i stället för en tom
+  eller obegriplig sida.
+- **Samma fel räknas upp** i stället för att sparas en gång till. Listan visar var det hände (som mönster,
+  till exempel `/documents/[id]`), vad felet säger, hur många gånger, första och senaste gången.
+- **Åtgärdat:** raden tas ur listan. Händer felet igen kommer den tillbaka. Åtgärdade fel sparas i 90 dagar.
+- **Morgonkörningen:** ägarsidan visar när den senast gick bra, och varnar om den inte har gått på 26 timmar
+  eller gick fel.
+- **Mejl:** med `ALERT_EMAIL` i Vercel och e-posten igång skickas ett mejl när ett nytt fel dyker upp, högst
+  10 om dygnet. Mejlet säger bara var och hur ofta. Vad felet säger står bara på ägarsidan.
+- **Prova larmet:** knappen *Gör ett provfel* på ägarsidan kastar ett fel på riktigt.
+
+**Inga kunduppgifter i larmen.** E-postadresser, id:n och långa nummer tas bort ur felets text innan den
+sparas, platsen sparas utan kundens id, och det sparas inte vem som råkade ut för felet. Texten kortas till
+500 tecken. Larmen hör inte till något företag och syns bara för ägaren.
+
+Adressen som tar emot fel från webbläsare (`/api/errors`) är öppen, eftersom fel också händer på sidor utan
+inloggning. Den tar bara emot från appens egna sidor, och högst 30 olika fel om dygnet.
+
+I koden: `src/instrumentation.ts` (ramverket anropar den vid fel), `src/core/alarms.ts`,
+`src/core/alarm-rules.ts`, `src/components/app/error-screen.tsx` och felsidorna `error.tsx`. Tabeller:
+`ErrorEvent` och `JobRun`. Tester: `src/core/__tests__/alarm-rules.test.ts`, `alarms.db.test.ts` och
+`e2e/alarms.spec.ts`.
 
 ## Säkerhetskopior och återläsning
 
