@@ -159,6 +159,8 @@ const sv = {
   importDoneSkipped: "{n} dokument är inlästa. {skipped} fanns redan och hoppades över.",
   importChanged: "Filen stämmer inte längre med registret. Ladda upp den igen.",
   toRegister: "Öppna registret",
+  shareLabel: "Dokumentregistret",
+  shareDetail: "{n} dokument, med gällande version och var filen finns. Ägaren väljs på varje enhet.",
 };
 
 export type DocMessages = typeof sv;
@@ -321,6 +323,8 @@ const en: DocMessages = {
   importDoneSkipped: "{n} documents have been imported. {skipped} were already there and were skipped.",
   importChanged: "The file no longer matches the register. Upload it again.",
   toRegister: "Open the register",
+  shareLabel: "The document register",
+  shareDetail: "{n} documents, with the current version and where the file is. The owner is chosen in each unit.",
 };
 
 export const messages: Record<Lang, DocMessages> = { sv, en };

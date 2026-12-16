@@ -130,6 +130,15 @@ export type ModuleHooks = {
    * det en revisor frågar efter. Körs inom enheten.
    */
   exports?: (ctx: ExportContext) => Promise<ExportFile[]>;
+  /**
+   * Det modulen kan kopiera till företagets andra enheter (docs/grunden.md, Gemensamma underlag). `read`
+   * körs inom enheten det kopieras från, och `write` i en ändring på enheten det kopieras till. Det som
+   * redan finns där skrivs aldrig över: `write` svarar med hur mycket som lades till och hur mycket som fanns.
+   */
+  share?: {
+    read: (lang: Lang) => Promise<{ label: string; detail: string; data: unknown } | null>;
+    write: (db: Db, data: unknown, by: { id: string; name: string }, lang: Lang) => Promise<{ added: number; skipped: number }>;
+  };
   /** Modulens exempel i demoföretaget. */
   demo?: (db: Db, ids: DemoIds) => Promise<void>;
 };

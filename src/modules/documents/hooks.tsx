@@ -8,7 +8,8 @@ import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
-import { fieldTitle, TEMPLATE_FIELDS } from "./import";
+import { fieldTitle, TEMPLATE_FIELDS, type ImportRow } from "./import";
+import { saveImport } from "./import-store";
 import { messages } from "./messages";
 import { monthsLabel } from "./rules";
 import { demo, onEnable } from "./setup";
@@ -166,6 +167,28 @@ export const hooks: ModuleHooks = {
       columns: [...TEMPLATE_FIELDS.map((f) => ({ title: fieldTitle(f, m), width: widths[f] })), { title: m.colReview, width: 16 }, { title: m.colStatus, width: 16 }],
       rows: [...rows].sort((a, b) => a.code.localeCompare(b.code)).map((r) => [r.code, r.title, r.area, r.type, r.version, fromIso(r.signedAt), r.validMonths, r.owner, r.location, fromIso(r.reviewAt), r.status.label]),
     }];
+  },
+
+  /**
+   * Gemensamma underlag: registrets dokument med sin gällande version. På den andra enheten läggs de som
+   * saknas (efter ID-nummer) in, med områden och typer som behövs. Ägaren väljs där.
+   */
+  share: {
+    async read(lang) {
+      const docs = await prisma.document.findMany({
+        orderBy: { code: "asc" },
+        select: { code: true, title: true, location: true, area: { select: { name: true } }, type: { select: { name: true } }, versions: { where: { obsoleteAt: null }, orderBy: { signedAt: "desc" }, take: 1, select: { version: true, signedAt: true, validMonths: true } } },
+      });
+      const rows: ImportRow[] = docs.flatMap((d, i) => {
+        const v = d.versions[0];
+        return v ? [{ line: i + 2, code: d.code, title: d.title, area: d.area.name, type: d.type.name, version: v.version, signedAt: toIso(v.signedAt), validMonths: v.validMonths, owner: "", location: d.location }] : [];
+      });
+      return rows.length ? { label: messages[lang].shareLabel, detail: fmt(messages[lang].shareDetail, { n: rows.length }), data: rows } : null;
+    },
+    async write(db, data, by) {
+      const res = await saveImport(db, data as ImportRow[], by.id);
+      return { added: res.imported, skipped: res.skipped };
+    },
   },
 
   demo,

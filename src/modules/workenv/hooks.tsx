@@ -193,5 +193,31 @@ export const hooks: ModuleHooks = {
     }];
   },
 
+  /**
+   * Gemensamma underlag: policyns text. På den andra enheten läggs texten in i de delar som är tomma, och
+   * ingen del markeras som klar: enheten går igenom policyn och fastställer den själv. En policy som redan
+   * är fastställd där rörs inte.
+   */
+  share: {
+    async read(lang) {
+      const policy = await prisma.workPolicy.findFirst({ select: { content: true } });
+      const parts = Object.entries((policy?.content ?? {}) as Record<string, string>).filter(([, text]) => typeof text === "string" && text.trim() !== "");
+      return parts.length ? { label: messages[lang].shareLabel, detail: fmt(messages[lang].shareDetail, { n: parts.length }), data: Object.fromEntries(parts) } : null;
+    },
+    async write(db, data) {
+      const texts = data as Record<string, string>;
+      const policy = await db.workPolicy.findFirst();
+      const keys = Object.keys(texts);
+      if (policy?.adoptedAt) return { added: 0, skipped: keys.length };
+      const before = (policy?.content ?? {}) as Record<string, string>;
+      const fresh = keys.filter((k) => !(before[k] ?? "").trim());
+      if (fresh.length === 0) return { added: 0, skipped: keys.length };
+      const content = { ...before, ...Object.fromEntries(fresh.map((k) => [k, texts[k]!])) };
+      if (policy) await db.workPolicy.update({ where: { id: policy.id }, data: { content } });
+      else await db.workPolicy.create({ data: { content } });
+      return { added: fresh.length, skipped: keys.length - fresh.length };
+    },
+  },
+
   demo,
 };

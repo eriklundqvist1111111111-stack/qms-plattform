@@ -117,6 +117,7 @@ De här krokarna kopplar ihop moduler utan att de känner till varandra:
 | `linked` | Modulens rader som gäller något i en annan modul. Med `words` byter modulen orden när raderna inte är öppna eller klara | Avvikelserna om leverantörer och utrustning, leveranserna från en leverantör (med eller utan anmärkning) |
 | `evidence` | Underlaget modulen kan visa för ett krav i en kravlista: läget, en mening och var det finns (docs/revision.md) | Att policyn är fastställd, att kontrollerna görs i tid |
 | `exports` | Modulens filer till revisionsmappen, som rubriker och rader: registren som de är i dag, och det som har hänt under perioden (docs/revision.md) | Avvikelserna under perioden, leverantörsregistret |
+| `share` | Det modulen kan kopiera till företagets andra enheter, utan att skriva över något där (docs/grunden.md, Gemensamma underlag) | Checklistorna, dokumentregistret, policyns text |
 
 **Det en rad gäller.** En avvikelse kan gälla något i en annan modul. Avvikelserna frågar de andra
 påslagna modulerna vad som finns att välja (`subjectsFor`), och sparar modulens nyckel, radens id och

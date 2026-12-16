@@ -2,6 +2,20 @@
 
 Nyaste överst.
 
+## December 2026 – gemensamma underlag (steg 12c)
+
+- **En kopia, inte en koppling.** Underlaget kopieras till den andra enheten, som sedan äger sitt eget. En
+  koppling där en ändring slår igenom överallt hade krävt regler för vem som får ändra vad, och gjort att
+  en enhets fastställda policy kunde ändras utifrån.
+- **Inget skrivs över.** Det som redan finns på den andra enheten lämnas som det är. Det gör att det
+  alltid är ofarligt att kopiera, också en gång till.
+- **Policyn fastställs av varje enhet.** Texten kopieras, men ingen del markeras som klar: arbetsgivaren på
+  platsen ska ha gått igenom den.
+- **Tre saker från början:** checklistor, dokumentregistret och arbetsmiljöpolicyn (de planen nämner).
+  Fler moduler kan lägga till sitt med kroken `share`, till exempel krisplanens rutiner.
+- **Från enheten man står på, till enheter där man är ansvarig.** Ingen kan lägga in något på en enhet
+  där hen inte redan får ändra.
+
 ## December 2026 – alla enheter på en sida (steg 12b)
 
 - **Ingen ny roll för hela företaget.** Sidan visar enheterna där personen har en roll, räknade med rollen

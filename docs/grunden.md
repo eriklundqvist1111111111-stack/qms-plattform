@@ -58,7 +58,31 @@ enheter, **de som behöver hjälp först**.
   enhet, som frågar modulerna och guiden). Tester: `src/core/__tests__/units-overview.test.ts`,
   `add-unit.db.test.ts` och `e2e/units.spec.ts`.
 
-Kvar av steg 12 (docs/plan.md): gemensamma underlag och behörighet per roll.
+### Gemensamma underlag
+
+Sidan *Gemensamma underlag* (`/units/share`, från *Alla enheter*) kopierar underlag **från enheten man står
+på** till andra enheter, så att alla börjar från samma grund. Bara för den som är ansvarig, och bara till
+enheter där hen också är ansvarig.
+
+| Vad | Vad som kopieras | Vad som väljs på varje enhet |
+|---|---|---|
+| **Checklistor** (Kontroller) | Namn, beskrivning, punkter och hur ofta. De som används. | Ansvarig, plats och om den görs via QR. Nästa tillfälle räknas från dagen då den kopierades. |
+| **Dokumentregistret** (Dokument) | ID-nummer, titel, område, typ, var filen finns och den gällande versionen. | Ägaren. |
+| **Arbetsmiljöpolicyn** (Arbetsmiljö) | Texten i varje del. | Att gå igenom delarna och fastställa policyn. |
+
+- **Inget skrivs över.** En checklista med samma namn, ett dokument med samma ID-nummer eller en del av
+  policyn som redan har text lämnas som den är. Är policyn fastställd på den andra enheten ändras ingenting
+  där. Efteråt står det hur mycket som lades till och hur mycket som fanns.
+- **Det är en kopia, inte en koppling.** Ändras underlaget sedan på en enhet följer de andra inte med. Att
+  kopiera igen lägger bara till det som saknas.
+- Det som har hänt på en enhet (gjorda kontroller, ärenden, äldre versioner) kopieras aldrig.
+- Ändringsloggen på den andra enheten visar vad som lades in, och av vem.
+- **Vad som går att kopiera bestämmer modulerna,** med kroken `share` (docs/moduler.md): `read` körs på
+  enheten det kopieras från, och `write` i en ändring på enheten det kopieras till. En modul som är
+  avstängd erbjuder inget.
+- Tester: `src/core/__tests__/share.db.test.ts` och `e2e/share.spec.ts`.
+
+Kvar av steg 12 (docs/plan.md): behörighet per roll.
 
 ## Roller
 

@@ -6,6 +6,7 @@ import { unitsFor } from "@/core/accounts";
 import { requireUser } from "@/core/auth";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { isAdmin } from "@/core/roles";
 import { needsHelp, sortUnits, totals } from "@/core/units-overview";
 import { unitStatus } from "@/packs/unit-status";
 import { SwitchButton } from "./parts";
@@ -31,6 +32,7 @@ export default async function UnitsPage() {
     <>
       <Hero eyebrow={user.companyName} title={units.length > 1 ? u.allTitle : u.switchTitle} summary={units.length > 1 ? fmt(u.allSummary, sum) : u.switchLead}>
         {units.length > 1 && <Link href="/units/report" className="btn-on-fade">{u.reportOpen}</Link>}
+        {units.length > 1 && isAdmin(user.role) && <Link href="/units/share" className="btn-on-fade">{u.shareOpen}</Link>}
       </Hero>
       <section aria-labelledby="units-title" className="flex flex-col gap-4">
         <h2 id="units-title" className="sr-only">{u.listTitle}</h2>
