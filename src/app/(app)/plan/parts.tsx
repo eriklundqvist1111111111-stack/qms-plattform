@@ -3,6 +3,8 @@
 import { Check, Undo2 } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
+import { GuardedField } from "@/components/guarded-field";
+import { NameGuard, type NameGuardWords } from "@/components/name-guard";
 import type { Messages } from "@/core/i18n";
 import { completeAction, createAction, deleteAction, reopenAction, updateAction, type FormState } from "./actions";
 
@@ -10,7 +12,7 @@ type Person = { id: string; name: string };
 type Words = Messages["plan"] & { cancel: string; save: string; add: string; undo: string; remove: string; saveFailed: string };
 
 /** Rutan för att bocka av: frågar hur det blev (frivilligt) och sparar. */
-export function CompleteBox({ id, label, w }: { id: string; label: string; w: Words }) {
+export function CompleteBox({ id, label, w, names = null }: { id: string; label: string; w: Words; names?: NameGuardWords | null }) {
   const [open, setOpen] = useState(false);
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +26,7 @@ export function CompleteBox({ id, label, w }: { id: string; label: string; w: Wo
         <div aria-busy={pending} className="order-last flex w-full flex-col gap-2 border-t border-line pt-3">
           <label htmlFor={`c-${id}`} className="label">{w.howDidItGo}</label>
           <textarea id={`c-${id}`} value={comment} onChange={(e) => setComment(e.target.value)} rows={2} maxLength={1000} className="field py-2.5" />
+          {names && <NameGuard text={comment} onReplace={setComment} words={names} />}
           {error && <p role="alert" className="font-semibold text-danger">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button
@@ -73,7 +76,7 @@ export function DeleteButton({ id, label, confirmText }: { id: string; label: st
 }
 
 /** Formuläret för en ny eller ändrad åtgärd. */
-export function ActionForm({ people, action, w }: { people: Person[]; action?: { id: string; title: string; responsibleId: string | null; dueDate: string }; w: Words }) {
+export function ActionForm({ people, action, w, names = null }: { people: Person[]; action?: { id: string; title: string; responsibleId: string | null; dueDate: string }; w: Words; names?: NameGuardWords | null }) {
   const [state, submit, pending] = useActionState<FormState, FormData>(action ? updateAction : createAction, { error: null });
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -86,7 +89,7 @@ export function ActionForm({ people, action, w }: { people: Person[]; action?: {
       {action && <input type="hidden" name="id" value={action.id} />}
       <div>
         <label htmlFor={`${p}-title`} className="label">{w.what}</label>
-        <input id={`${p}-title`} name="title" defaultValue={action?.title} required maxLength={200} className="field" />
+        <GuardedField id={`${p}-title`} name="title" initial={action?.title} required max={200} names={names} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>

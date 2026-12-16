@@ -236,6 +236,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   fortsätta på utan inloggning knyts till mobilen med en nyckel som bara finns där, och bara hashen sparas.
 - Ett fält som bara finns i formuläret ibland (förklaringen när antalet inte stämmer) måste få saknas i
   schemat (`.default("")`): annars går det vanliga fallet inte att spara, och bara webbläsartestet ser det.
+- En ruta som sparas direkt (Att göra på ett ärende) ska byta läge i webbläsaren genast, och rättas efter
+  servern efteråt: annars känns den seg, och Playwrights `check()` ser ingen ändring.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

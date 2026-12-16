@@ -10,7 +10,8 @@ export type NewReport = {
   text: string;
   reporterName: string;
   source: "qr" | "app";
-  kind?: "deviation" | "complaint";
+  /** "deviation", "complaint" eller nyckeln för en av paketets sorter. */
+  kind?: string;
   customer?: string;
   orderNo?: string;
   place: { id: string; name: string } | null;
@@ -68,6 +69,22 @@ async function nextNumber(db: Db): Promise<number> {
   // Första ärendet i enheten (eller en enhet från före räkneverket): börja efter det högsta som finns.
   const highest = await db.report.findFirst({ select: { number: true }, orderBy: { number: "desc" } });
   return (await db.reportCounter.create({ data: { last: (highest?.number ?? 0) + 1 }, select: { last: true } })).last;
+}
+
+/**
+ * Bockar av eller ur en punkt under Att göra. Punkten måste finnas i sortens lista (`keys`). Samma läge
+ * sparas inte om.
+ */
+export async function setTodo(db: Db, id: string, keys: string[], key: string, done: boolean): Promise<boolean> {
+  if (!keys.includes(key)) return false;
+  const row = await db.report.findFirst({ where: { id }, select: { todoDone: true } });
+  if (!row) return false;
+  const set = new Set(row.todoDone);
+  if (done) set.add(key);
+  else set.delete(key);
+  const todoDone = keys.filter((k) => set.has(k));
+  if (todoDone.join() !== row.todoDone.join()) await db.report.update({ where: { id }, data: { todoDone } });
+  return true;
 }
 
 /** Försöker igen om två rapporter samtidigt råkade bli enhetens första (src/core/retry.ts). */

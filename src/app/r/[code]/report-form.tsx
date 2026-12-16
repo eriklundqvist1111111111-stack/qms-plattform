@@ -8,6 +8,7 @@ import { findNames } from "@/core/name-guard";
 import type { ReportMessages } from "@/modules/reports/messages";
 import { enqueue, flush, queued, send } from "@/modules/reports/offline-queue";
 import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
+import { OTHER, SortPicker, type SortView } from "@/modules/reports/sort-picker";
 import type { PrivacyWords } from "@/packs/privacy-for";
 
 const NAME_KEY = "qms-reporter-name";
@@ -17,8 +18,11 @@ const NAME_KEY = "qms-reporter-name";
  * Saknas täckning sparas rapporten i mobilen och skickas när nätet är tillbaka. `privacy` är paketets regler
  * om personuppgifter: en rad vid texten, och i en förskola en varning när något ser ut som ett barns namn.
  */
-export function ReportForm({ m, code, privacy }: { m: ReportMessages; code: string; privacy: PrivacyWords | null }) {
+export function ReportForm({ m, code, privacy, sorts = [] }: { m: ReportMessages; code: string; privacy: PrivacyWords | null; sorts?: SortView[] }) {
   const [text, setText] = useState("");
+  // Paketets sort, "other" för något annat, eller tomt när inget är valt än.
+  const [sort, setSort] = useState("");
+  const noPhotos = sorts.find((s) => s.key === sort)?.photos === false;
   const [name, setName] = useState("");
   const [photos, setPhotos] = useState<Blob[]>([]);
   const [sending, setSending] = useState(false);
@@ -51,6 +55,7 @@ export function ReportForm({ m, code, privacy }: { m: ReportMessages; code: stri
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (sorts.length > 0 && !sort) return setError(m.errSort);
     if (text.trim().length < 3) return setError(m.errText);
     if (privacy?.names && asked !== text && findNames(text, [name]).length > 0) {
       setAsked(text);
@@ -58,7 +63,7 @@ export function ReportForm({ m, code, privacy }: { m: ReportMessages; code: stri
     }
     setError(null);
     setSending(true);
-    const report = { clientId, code, fields: { text, reporterName: name, website: String(new FormData(e.currentTarget).get("website") ?? "") }, photos };
+    const report = { clientId, code, fields: { text, reporterName: name, sort: sort === OTHER ? "" : sort, website: String(new FormData(e.currentTarget).get("website") ?? "") }, photos: noPhotos ? [] : photos };
     const result = await send(report);
     if (result.ok) {
       setSent({ number: result.number });
@@ -96,6 +101,7 @@ export function ReportForm({ m, code, privacy }: { m: ReportMessages; code: stri
           className="btn-secondary"
           onClick={() => {
             setText("");
+            setSort("");
             setPhotos([]);
             setClientId(crypto.randomUUID());
             setSent(null);
@@ -110,13 +116,14 @@ export function ReportForm({ m, code, privacy }: { m: ReportMessages; code: stri
   return (
     <form onSubmit={submit} aria-busy={sending} noValidate className="flex flex-col gap-4">
       {waitingLine}
+      {sorts.length > 0 && <SortPicker label={m.sortLabel} other={m.sortOther} sorts={sorts} value={sort} onChange={setSort} />}
       <div>
         <label htmlFor="rep-text" className="label">{m.text}</label>
-        <textarea id="rep-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={4} autoFocus className="field" />
+        <textarea id="rep-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={4} autoFocus={sorts.length === 0} className="field" />
         <p className="pt-1.5 text-[13px] text-muted">{[m.textHelp, privacy?.note].filter(Boolean).join(" ")}</p>
         {privacy?.names && <NameGuard text={text} onReplace={setText} ignore={[name]} words={privacy.names} />}
       </div>
-      <PhotoPicker photos={photos} onChange={setPhotos} max={MAX_PHOTOS} maxSide={PHOTO_MAX_SIDE} labels={{ title: m.photos, add: m.photoAdd, remove: m.photoRemove, max: fmt(m.photoMax, { n: MAX_PHOTOS }), errRead: m.errPhoto }} />
+      {!noPhotos && <PhotoPicker photos={photos} onChange={setPhotos} max={MAX_PHOTOS} maxSide={PHOTO_MAX_SIDE} labels={{ title: m.photos, add: m.photoAdd, remove: m.photoRemove, max: fmt(m.photoMax, { n: MAX_PHOTOS }), errRead: m.errPhoto }} />}
       <div>
         <label htmlFor="rep-name" className="label">{m.reporterName}</label>
         <input id="rep-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" className="field" />

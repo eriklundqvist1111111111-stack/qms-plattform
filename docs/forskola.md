@@ -64,6 +64,26 @@ Inte kontrollerat mot en källa, och därför skrivet utan siffror eller som rek
 - **Hur ofta första hjälpen ska repeteras:** frågan säger *regelbundet*.
 - Checklistornas punkter och krisplanens steg är förslag från förskoleappen, som förskolan går igenom.
 
+## Rapportens sorter
+
+Den som rapporterar väljer vad det gäller (docs/avvikelser.md, *Sorter*). Förskolan har tre sorter, från
+förskoleappen (`src/packs/preschool/reports.ts`), och *Något annat*:
+
+| Sort | Bilder | Arbetsmiljöverket | Att göra |
+|---|---|---|---|
+| **Ett barn har skadat sig** (Barnolycka) | nej | nej | Vårdnadshavarna har fått veta. Utskriven och inlåst. Anmäld till försäkringsbolaget. |
+| **Jag eller en kollega har skadat sig** (Personalolycka) | ja | ja | Arbetsskadan är anmäld till Försäkringskassan. Anmäld till AFA Försäkring. |
+| **Något är trasigt eller farligt** | ja | ja | Det farliga är borttaget eller avspärrat. |
+
+- En barnolycka skrivs ut: barnets namn, personnummer och vilken vårdnadshavare som har fått veta fylls i
+  med penna, och pappret låses in.
+- Punkterna bockas av också när de inte behövs (ingen vård, ingen skada): då står det att någon har tänkt på
+  det.
+- **Källa:** arbetsgivaren ska anmäla en arbetsskada till Försäkringskassan (socialförsäkringsbalken 42 kap.
+  10 §, kontrollerat mot riksdagen.se december 2026). Övriga punkter är god praxis från förskoleappen, inte
+  regler ur en lag. Ett barns olycka anmäls inte till Arbetsmiljöverket: barn i förskolan räknas inte dit.
+- Kränkande behandling är ingen sort: den har en egen modul, med egna steg.
+
 ## Spärren mot namn
 
 En byggkloss i grunden (`src/core/name-guard.ts`, `src/components/name-guard.tsx`), hämtad från
@@ -81,15 +101,17 @@ förskoleappen. Ett paket slår på den med `privacy` (docs/moduler.md).
 - **Den som rapporterar** får stå med sitt eget namn utan varning.
 - Varningen visas när personen har slutat skriva en kort stund.
 
-Var den finns i dag: rapporten via QR-koden (`/r/<kod>`) och rapporten i appen. Paketet Kök har bara raden
+Var den finns i dag: rapporten via QR-koden (`/r/<kod>`) och rapporten i appen, det som skrivs när ett
+ärende åtgärdas och stängs (grundorsaken, åtgärden, kontrollen), åtgärderna i handlingsplanen och det som
+skrivs när en åtgärd bockas av, och fritextfälten i Kränkande behandling och Utflykter. Fälten delar
+komponenten `src/components/guarded-field.tsx`. Paketet Kök har bara raden
 vid fältet (*Skriv inga namn eller telefonnummer till gäster*), utan spärr.
 
 ## Inte med än
 
-- **Barnolycka som egen sort av rapport**, med vad som ska göras efteråt (vårdnadshavarna, försäkringen,
-  utskrift att låsa in). I dag rapporteras allt som en avvikelse.
-- **Spärren mot namn på fler ställen:** åtgärder i handlingsplanen, riskernas anteckningar och
-  kontrollernas brister. Åtgärderna står i påminnelserna via e-post, så de är viktigast.
+- **Val i rapporten** (vilken skada, vad ni gjorde) som i förskoleappen. Rapporten har bara texten: den
+  ska gå fort.
+- **Spärren mot namn** i riskernas anteckningar och kontrollernas brister.
 - **Lokalen** (OVK, radon, brandlarmets service) som egna kontroller med datum. I dag läggs de i Året.
 - **Ett eget demoföretag** för förskolan.
 

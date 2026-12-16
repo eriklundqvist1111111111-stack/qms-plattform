@@ -522,6 +522,8 @@ model Report {
   source        String       @default("app")
   /// "deviation" (avvikelse) eller "complaint" (kundreklamation, med kund och ordernummer).
   kind          String       @default("deviation")
+  /// Punkterna under Att göra som är avbockade (nycklar ur sortens lista i paketet).
+  todoDone      String[]     @default([])
   customer      String       @default("")
   orderNo       String       @default("")
   placeId       String?

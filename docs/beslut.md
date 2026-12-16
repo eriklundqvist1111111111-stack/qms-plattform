@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – rapportens sorter
+
+- **Sorterna är innehåll i paketet, inte kod i modulen.** Förskolan har tre. Ett annat paket kan få egna
+  utan att rapporterna byggs om.
+- **Varje sort har en lista över det som ska göras efteråt, och ärendet går inte att stänga förrän den är
+  avbockad.** Det är poängen med sorten: att vårdnadshavarna har fått veta ska inte gå att glömma.
+- **Inga val i rapporten** (vilken skada, vad ni gjorde) som i förskoleappen. En rapport ska ta under 20
+  sekunder, och det står ändå i texten.
+- **Ett barns olycka har inga bilder och ingen fråga om Arbetsmiljöverket.**
+- **Via QR-koden måste sorten väljas, i appen är Något annat förvalt.** Den som skannar koden ska tänka
+  efter vad det gäller. I appen läggs ofta annat in.
+- **Kränkande behandling är ingen sort.** Den har egna steg och egna regler om vem som ser vad.
+- **Spärren mot namn finns nu också** när ett ärende åtgärdas och stängs, och i handlingsplanen.
+  Åtgärdernas titlar står i påminnelserna via e-post, så där är den viktigast.
+
 ## December 2026 – listan för vikarier och nya
 
 - **En utbyggnad av Kompetens, inte en egen modul.** Introduktionens punkter finns redan där, per paket.

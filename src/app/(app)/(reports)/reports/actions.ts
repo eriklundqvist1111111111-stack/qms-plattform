@@ -14,11 +14,12 @@ import { requireModule } from "@/modules/guard";
 import { subjectsFor } from "@/modules/hook-registry";
 import type { SubjectRef } from "@/modules/hooks";
 import { MODULES } from "@/modules/registry";
+import { reportSorts, sortByKey } from "@/modules/reports/content-for";
 import { messages } from "@/modules/reports/messages";
-import { createReport, readPhotos, withRetry } from "@/modules/reports/report-write";
+import { createReport, readPhotos, setTodo, withRetry } from "@/modules/reports/report-write";
 import { baseUrl } from "@/core/base-url";
 import { createFixLink, removeFixLink } from "@/modules/reports/fix-link";
-import { actionSchema, AV_NEEDS, avSchema, closeSchema, complaintSchema, firstError, fixSchema, parseSubject, reportSchema, takeSchema, type Status } from "@/modules/reports/rules";
+import { actionSchema, AV_NEEDS, avSchema, closeSchema, complaintSchema, firstError, fixSchema, parseSubject, reportSchema, takeSchema, todoState, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
 
 export type FormState = { error: string | null; done?: number };
@@ -56,13 +57,16 @@ async function subjectFrom(user: Awaited<ReturnType<typeof writer>>["user"], for
 /** Ett ärende som läggs in i appen, av någon som är inloggad: en avvikelse eller en kundreklamation. */
 export async function createInApp(_prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer();
-  const parsed = reportSchema.safeParse({ text: form.get("text"), placeId: form.get("placeId") ?? "" });
+  const parsed = reportSchema.safeParse({ text: form.get("text"), placeId: form.get("placeId") ?? "", sort: form.get("sort") ?? "" });
   if (!parsed.success) return { error: firstError(parsed.error, m) };
   const isComplaint = form.get("kind") === "complaint";
+  // En av paketets sorter, t.ex. en barnolycka. Den måste finnas i företagets paket.
+  const sort = !isComplaint && parsed.data.sort ? reportSorts(user.pack).find((x) => x.key === parsed.data.sort) : undefined;
+  if (!isComplaint && parsed.data.sort && !sort) return { error: m.errSort };
   const complaint = isComplaint ? complaintSchema.safeParse({ customer: form.get("customer"), orderNo: form.get("orderNo") ?? "" }) : null;
   if (complaint && !complaint.success) return { error: firstError(complaint.error, m) };
-  const extra = complaint?.success ? { kind: "complaint" as const, ...complaint.data } : {};
-  const photos = await readPhotos(form.getAll("photo"));
+  const extra = complaint?.success ? { kind: "complaint" as const, ...complaint.data } : sort ? { kind: sort.key } : {};
+  const photos = sort && !sort.photos ? [] : await readPhotos(form.getAll("photo"));
   if (typeof photos === "string") return { error: m[photos] };
   const subject = await subjectFrom(user, form);
   if (subject === "gone") return { error: m.errSubject };
@@ -117,12 +121,14 @@ export async function closeReport(id: string, _prev: FormState, form: FormData):
   const parsed = closeSchema.safeParse(formObject(form));
   if (!parsed.success) return { error: m.errCause };
   const { report, settings } = await withUnit(user.unitId, async () => ({
-    report: await prisma.report.findFirst({ where: { id }, select: { cause: true, fixedById: true } }),
+    report: await prisma.report.findFirst({ where: { id }, select: { cause: true, fixedById: true, kind: true, todoDone: true } }),
     settings: await reportSettings(),
   }));
   if (!report) return { error: m.errNotFound };
   if (settings.verifyByOther && report.fixedById === user.id) return { error: m.errSamePerson };
   if (!report.cause && !parsed.data.cause) return { error: m.errCause };
+  // Sortens Att göra (t.ex. att vårdnadshavarna har fått veta) ska vara avbockat innan ärendet stängs.
+  if (!todoState(sortByKey(report.kind)?.todo ?? [], report.todoDone).complete) return { error: m.errTodo };
   return step(id, ["VERIFY"], async () => ({ status: "DONE", verifyNote: parsed.data.verifyNote, ...(parsed.data.cause ? { cause: parsed.data.cause } : {}), closedById: user.id, closedAt: new Date() }));
 }
 
@@ -232,4 +238,14 @@ export async function markAvReported(id: string, _prev: FormState, form: FormDat
   if (n.count === 0) return { error: m.errNotFound };
   revalidatePath("/", "layout");
   return { error: null, done: Date.now() };
+}
+
+/** Bockar av eller ur en punkt under Att göra på ett ärende. Alla som kan skriva. */
+export async function toggleTodo(id: string, key: string, done: boolean): Promise<void> {
+  const { user } = await writer();
+  await asUser(user, async (db) => {
+    const report = await db.report.findFirst({ where: { id: String(id).slice(0, 40) }, select: { id: true, kind: true } });
+    if (report) await setTodo(db, report.id, (sortByKey(report.kind)?.todo ?? []).map((t) => t.key), String(key).slice(0, 60), done);
+  });
+  changed();
 }

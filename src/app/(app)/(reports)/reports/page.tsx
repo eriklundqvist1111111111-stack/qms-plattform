@@ -8,6 +8,7 @@ import { getT } from "@/core/i18n/server";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
+import { sortByKey } from "@/modules/reports/content-for";
 import { messages } from "@/modules/reports/messages";
 import { excerpt, statusLabel, statusTone, type Status } from "@/modules/reports/rules";
 import { reportCounts, reportRows } from "@/modules/reports/store";
@@ -77,7 +78,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   <tr key={r.id} className="border-t border-line first:border-t-0">
                     <td className="px-2 py-3.5 md:px-3">
                       <Link href={`/reports/${r.id}`} className="block font-semibold hover:underline">{excerpt(r.text)}</Link>
-                      <small className="text-xs text-muted">{fmt(m.caseNo, { n: r.number })}{r.kind === "complaint" ? ` · ${m.kindComplaint}: ${r.customer}` : ""}</small>
+                      <small className="text-xs text-muted">{fmt(m.caseNo, { n: r.number })}{r.kind === "complaint" ? ` · ${m.kindComplaint}: ${r.customer}` : sortByKey(r.kind) ? ` · ${sortByKey(r.kind)!.short[lang]}` : ""}</small>
                       {/* På mobilen ryms inte alla kolumner: platsen och den ansvariga står under texten. */}
                       <small className="block text-xs text-muted md:hidden">{r.placeName || m.noPlace} · {r.responsible ?? m.noResponsible}</small>
                     </td>

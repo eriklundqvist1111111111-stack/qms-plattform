@@ -21,8 +21,15 @@ export type Kind = (typeof KINDS)[number];
 /** Så länge gäller en engångslänk till den som åtgärdar. */
 export const FIX_LINK_DAYS = 14;
 
-export function kindLabel(kind: string, m: ReportMessages): string {
-  return kind === "complaint" ? m.kindComplaint : m.kindDeviation;
+/** Sorten som text. `short` är paketets namn på sorten, när ärendet har en av paketets sorter. */
+export function kindLabel(kind: string, m: ReportMessages, short?: string): string {
+  return kind === "complaint" ? m.kindComplaint : short || m.kindDeviation;
+}
+
+/** Hur många punkter under Att göra som är avbockade. Punkter som inte finns längre räknas inte. */
+export function todoState(todo: { key: string }[], done: string[]): { done: number; total: number; complete: boolean } {
+  const n = todo.filter((t) => done.includes(t.key)).length;
+  return { done: n, total: todo.length, complete: n === todo.length };
 }
 
 export function statusLabel(status: Status, m: ReportMessages): string {
@@ -56,6 +63,8 @@ export const reportSchema = z.object({
   placeId: z.string().max(40).default(""),
   // Id som mobilen sätter, så att en omsändning inte blir två ärenden.
   clientId: z.string().regex(/^[0-9a-f-]{36}$/).optional(),
+  // En av paketets sorter. Tomt = en vanlig avvikelse. Servern kontrollerar att sorten finns i paketet.
+  sort: z.string().max(60).default(""),
 });
 
 /** Det ärendet gäller i en annan modul, som formuläret skickar det: "<modulens nyckel>:<id>". Null = inget valt. */
@@ -114,8 +123,9 @@ export type AvState = "none" | "unassessed" | "serious" | "reported" | "not";
  * Läget mot Arbetsmiljöverket: gäller inte (en kundreklamation), inte bedömt, allvarligt men inte anmält,
  * anmält, eller inte allvarligt.
  */
-export function avState(r: { kind: string; serious: boolean | null; avReportedAt: Date | null }): AvState {
-  if (r.kind === "complaint") return "none";
+export function avState(r: { kind: string; serious: boolean | null; avReportedAt: Date | null }, applies = true): AvState {
+  // `applies` är falskt för paketets sorter som inte anmäls dit, t.ex. ett barns olycka.
+  if (r.kind === "complaint" || !applies) return "none";
   if (r.serious === null) return "unassessed";
   if (!r.serious) return "not";
   return r.avReportedAt ? "reported" : "serious";

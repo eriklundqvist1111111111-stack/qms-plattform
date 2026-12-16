@@ -360,9 +360,11 @@ Steget är delat i delar, som steg 10:
 - **Listan för vikarier och nya (klart december 2026):** introduktionens punkter via platsens QR-kod, utan
   inloggning. En utbyggnad av Kompetens som alla paket kan slå på (docs/kompetens.md).
 
-**Kvar av 11c:**
+- **Rapportens sorter (klart december 2026):** förskolans rapporter har sorterna barnolycka, personalolycka
+  och trasigt eller farligt, var och en med det som ska göras efteråt. Spärren mot namn finns också när
+  ärendet åtgärdas och i handlingsplanen (docs/avvikelser.md, docs/forskola.md).
 
-- **Rapportens sorter** (barnolycka med det som ska göras efteråt), och spärren mot namn på fler ställen.
+Steg 11c är därmed klart.
 
 Hämtas från förskoleappen: kränkande behandling, utflykter, gården, spärren mot barns namn, krisplanen
 och vikarierna. Krisplanen blir en modul som köket också använder (kök-appens rutiner för brand,

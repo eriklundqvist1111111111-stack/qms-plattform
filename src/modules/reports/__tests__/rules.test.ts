@@ -25,7 +25,7 @@ describe("det som skickas in", () => {
   const err = <T,>(r: { success: boolean; error?: unknown; data?: T }) => (r.success ? "" : firstError(r.error as never, m));
 
   it("en rapport behöver bara en mening", () => {
-    expect(reportSchema.parse({ text: "  Olja på golvet  " })).toEqual({ text: "Olja på golvet", reporterName: "", placeId: "" });
+    expect(reportSchema.parse({ text: "  Olja på golvet  " })).toEqual({ text: "Olja på golvet", reporterName: "", placeId: "", sort: "" });
     expect(err(reportSchema.safeParse({ text: "Hm" }))).toBe("Skriv vad som har hänt, minst tre tecken.");
     expect(err(reportSchema.safeParse({ text: "x".repeat(2001) }))).toBe("Skriv vad som har hänt, minst tre tecken.");
     expect(reportSchema.safeParse({ text: "Olja", clientId: "inte-ett-id" }).success).toBe(false);
