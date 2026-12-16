@@ -54,6 +54,8 @@ Bra att veta om webbläsartesterna:
 | `APP_URL` | Appens adress i inbjudningslänkar. Utan den används adressen i förfrågan |
 | `RESEND_API_KEY`, `EMAIL_FROM` | E-post via Resend (docs/paminnelser.md). Utan dem skickas inget |
 | `CRON_SECRET` | Nyckeln till morgonkörningen, minst 16 tecken. Vercel skickar den. Utan den körs inget |
+| `BLOB_READ_WRITE_TOKEN` | Nyckeln till fillagringen (Vercel Blob, förrådet `qms-dokument` i Frankfurt). Vercel lägger in den när förrådet kopplas till projektet. Utan den går det inte att slå på uppladdning av filer (docs/dokument.md) |
+| `FILE_STORE_DIR` | Bara lokalt och i tester: en mapp där uppladdade filer läggs när fillagringen inte finns. Sätts aldrig i Vercel |
 | `OWNER_KEY` | Nyckeln till ägarsidan (`/owner`), minst 16 tecken. Utan den är sidan avstängd (docs/demo.md) |
 
 ## Ut på nätet

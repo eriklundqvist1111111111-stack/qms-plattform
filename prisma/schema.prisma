@@ -35,6 +35,9 @@ model Company {
   /// Behörighet per roll och modul (src/core/access.ts): roll -> modulens nyckel -> "none", "read" eller
   /// "write". Bara det som är ändrat sparas. Tomt = som från början.
   access    Json?
+  /// Företaget laddar upp dokumentens filer till appen (docs/dokument.md). Avstängt från början: då står bara
+  /// i registret var filen finns hos företaget.
+  fileUpload Boolean @default(false)
   /// När logotypen senast byttes. Tomt = ingen logotyp. Själva bilden ligger i CompanyLogo.
   logoAt    DateTime?
   createdAt DateTime @default(now())
@@ -117,6 +120,7 @@ model Unit {
   excursions            Excursion[]
   excursionSetup        ExcursionSetup?
   competenceSetup       CompetenceSetup?
+  documentFiles         DocumentFile[]
   introRuns             IntroRun[]
   crisisRoutines        CrisisRoutine[]
   crisisContacts        CrisisContact[]
@@ -406,6 +410,7 @@ model DocumentVersion {
   createdById String?
   createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime  @default(now())
+  file        DocumentFile?
 
   @@unique([documentId, version])
   @@index([unitId, obsoleteAt, reviewAt])
@@ -1528,4 +1533,26 @@ model IntroRun {
   doneAt    DateTime @default(now())
 
   @@index([unitId, doneAt])
+}
+
+/// Filen till en version av ett dokument, när företaget har slagit på uppladdning (docs/dokument.md). Själva
+/// filen ligger i fillagringen (privat, src/core/files.ts): här står bara var, och vad den heter.
+model DocumentFile {
+  id             String          @id @default(cuid())
+  unitId         String          @default("")
+  unit           Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  versionId      String          @unique
+  version        DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  /// Dokumentet och versionen som de hette, t.ex. "RUT-001 version 2", så att ändringsloggen går att läsa.
+  label          String          @default("")
+  name           String
+  type           String
+  size           Int
+  /// Var filen ligger i fillagringen. Går inte att gissa, och lämnas aldrig ut: filen hämtas genom appen.
+  pathname       String          @unique
+  uploadedById   String?
+  uploadedByName String          @default("")
+  createdAt      DateTime        @default(now())
+
+  @@index([unitId])
 }

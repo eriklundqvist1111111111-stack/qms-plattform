@@ -4,6 +4,7 @@ import { Chip } from "@/components/app/chip";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import { fromIso, toIso } from "@/core/dates";
 import { prisma } from "@/core/db";
+import { fileSizeText } from "@/core/file-rules";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
@@ -51,6 +52,14 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
         after: { area: ctx.area, type: ctx.type, owner: ctx.owner },
       };
     }
+    case "DocumentFile":
+      // Var filen ligger i lagringen visas aldrig, bara vad den heter och hur stor den är.
+      return {
+        title: fmt(op === "DELETE" ? m.auditFileRemoved : m.auditFileAdded, { name: s(r.name), label: s(r.label) }),
+        labels: { size: m.fieldFileSize },
+        hidden: ["versionId", "label", "name", "type", "pathname", "uploadedById", "uploadedByName"],
+        show: (field, value) => (field === "size" && typeof value === "number" ? fileSizeText(value, lang) : undefined),
+      };
     case "DocumentVersion": {
       const code = s(ctx.documentCode) || m.auditDeletedDoc;
       const v = s(r.version);

@@ -93,8 +93,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   får aldrig kräva något annat än grunden för att fungera. Det modulen visar på översikten, i menyn, i
   ändringsloggen och i demon går genom krokarna (`hooks.tsx`, docs/moduler.md), aldrig genom att grunden
   känner till modulen.
-- **Filer ligger kvar hos kunden.** Registret säger var filen finns. Uppladdning är ett val per kund
-  och avstängt från början (docs/beslut.md).
+- **Filer ligger kvar hos kunden, om inte kunden har slagit på uppladdning** (docs/dokument.md): ett val per
+  kund, avstängt från början. Uppladdade filer ligger i fillagringen (`src/core/files.ts`), aldrig i
+  databasen, hämtas alltid genom appen, och platsen i lagringen lämnas aldrig ut eller loggas.
 - **Sidor utan inloggning får enheten från platsens kod** (`placeByCode`, docs/platser.md), aldrig från
   det mobilen skickar, och kontrollerar själva att modulen är på (`isModuleOn`). QR-kodens adress
   (`/p/<kod>`) och koden byts aldrig.
@@ -243,6 +244,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - Det som bara ska kommas ihåg till nästa gång (vilken enhet personen senast valde) läggs i en kaka, inte i en
   loggad tabell: annars blir varje klick en rad i ändringsloggen.
 - Det som gäller hela företaget (en modul som slås på) ska göras på alla enheter, inte bara den man står på.
+- Vercel släpper inte igenom mer än cirka 4 MB i en förfrågan: större filer laddas upp direkt från
+  webbläsaren till fillagringen, med ett tillstånd från servern, och servern kontrollerar efteråt att filen
+  finns. Det som bara finns i drift (fillagringen) får en ersättare för testerna, bakom samma funktioner.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

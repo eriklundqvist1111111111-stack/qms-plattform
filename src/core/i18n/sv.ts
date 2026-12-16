@@ -589,6 +589,7 @@ export const sv = {
     fieldName: "Namn",
     fieldLanguage: "Språk",
     fieldModules: "Moduler",
+    fieldFileUpload: "Uppladdning av filer",
     fieldAccess: "Behörighet per roll",
     accessDefault: "som från början",
     accessNone: "ser inte",

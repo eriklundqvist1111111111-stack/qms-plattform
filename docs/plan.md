@@ -114,9 +114,10 @@ Hämtas från qms-appen. Steget byggs i delar, en PR per del.
 
 **2d – Filer och logotyp.**
 
-- **Uppladdning av filer som ett val per kund,** avstängt från början. De flesta kunder med känsliga
-  uppgifter behåller filerna själva, och då står bara platsen i registret. Kunden som vill kan ladda
-  upp filen till versionen. Var filerna då ska lagras bestäms innan det byggs (docs/beslut.md).
+- **Uppladdning av filer som ett val per kund (klart december 2026),** avstängt från början. De flesta
+  kunder med känsliga uppgifter behåller filerna själva, och då står bara platsen i registret. Kunden som
+  vill laddar upp filen till versionen. Filerna ligger i Vercel Blob, privat och i Frankfurt
+  (docs/dokument.md).
 - **Kundens egen logotyp (klart december 2026):** laddas upp under *Utseende* och visas i menyn
   (docs/utseende.md). Kundens färger finns sedan steg 1.
 
@@ -392,7 +393,7 @@ Steg 12 är därmed klart, och med det de tolv stegen i planen.
 
 - Pris och betalning i appen, och att prova en modul gratis i 30 dagar.
 - Flytt av kundernas uppgifter från de gamla apparna.
-- Dokumentens text eller filer i appen, med kvittens på att personalen har läst.
+- Kvittens på att personalen har läst ett dokument.
 - Moduler som redan finns i förskoleappen: kemikalier, lokalen, personalenkäten, arbetsplatsträffen.
 - QR-sidan på fler språk.
 - AI som hjälper till att renskriva en rapport (finns i avvikelse-appen).
