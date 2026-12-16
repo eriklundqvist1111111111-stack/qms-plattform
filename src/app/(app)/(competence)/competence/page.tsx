@@ -4,6 +4,7 @@ import { Chip, type Tone } from "@/components/app/chip";
 import { Fold } from "@/components/app/fold";
 import { Hero } from "@/components/app/hero";
 import { EXPIRY_TONE, expiryChip } from "@/core/expiry";
+import { formatDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { canWrite, isAdmin } from "@/core/roles";
@@ -11,9 +12,9 @@ import { withUnit } from "@/core/scope";
 import { competenceContent } from "@/modules/competence/content-for";
 import { messages } from "@/modules/competence/messages";
 import { introState, type Cell } from "@/modules/competence/rules";
-import { loadCompetence, loadUsers, warnDaysFor } from "@/modules/competence/store";
+import { introQrOn, loadCompetence, loadIntroRuns, loadUsers, warnDaysFor } from "@/modules/competence/store";
 import { requireModule } from "@/modules/guard";
-import { StaffForm } from "./parts";
+import { IntroQrSwitch, RemoveIntroRun, StaffForm } from "./parts";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -27,9 +28,9 @@ export default async function CompetencePage({ searchParams }: { searchParams: P
   const all = (await searchParams).all === "1";
   const admin = isAdmin(user.role);
   const intro = competenceContent(user.pack).intro;
-  const { data, warnDays, users } = await withUnit(user.unitId, async () => {
+  const { data, warnDays, users, qr, runs } = await withUnit(user.unitId, async () => {
     const warnDays = await warnDaysFor(user.unitId);
-    return { data: await loadCompetence(warnDays), warnDays, users: admin ? await loadUsers() : [] };
+    return { data: await loadCompetence(warnDays), warnDays, users: admin ? await loadUsers() : [], qr: await introQrOn(), runs: await loadIntroRuns() };
   });
   const active = data.people.filter((p) => p.active);
   const shown = all ? data.people : active;
@@ -94,6 +95,36 @@ export default async function CompetencePage({ searchParams }: { searchParams: P
           </ul>
         )}
         {gone > 0 && <Link href={all ? "/competence" : "/competence?all=1"} className="flex min-h-12 items-center self-start text-sm font-semibold text-brand-text underline">{all ? m.hideInactive : m.showInactive}</Link>}
+      </section>
+
+      <section id="intro-qr" aria-labelledby="intro-qr-title" className="card flex flex-col gap-3 p-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="intro-qr-title" className="h2">{m.qrTitle}</h2>
+          <Chip tone={qr ? "ok" : "neutral"}>{qr ? m.qrOn : m.qrOff}</Chip>
+        </div>
+        <p className="text-muted">{m.qrLead}</p>
+        {qr && <p>{m.qrOnHelp} {admin && <Link href="/settings/places" className="font-semibold text-brand-text underline">{m.qrPlaces}</Link>}</p>}
+        {admin && <IntroQrSwitch m={m} on={qr} />}
+        {(qr || runs.length > 0) && (
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <h3 className="font-semibold">{m.qrRuns}</h3>
+            {runs.length === 0 ? (
+              <p className="text-muted">{m.qrRunsEmpty}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {runs.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 py-2 first:pt-0 last:pb-0">
+                    <div className="flex min-h-12 flex-col justify-center">
+                      <span className="font-semibold">{r.name}</span>
+                      <span className="text-sm text-muted">{fmt(r.placeName ? m.qrRunPlace : m.qrRunLine, { day: formatDay(r.doneAt, new Date(), lang), n: r.points.length, place: r.placeName })}</span>
+                    </div>
+                    {admin && <RemoveIntroRun m={m} id={r.id} name={r.name} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </section>
     </>
   );

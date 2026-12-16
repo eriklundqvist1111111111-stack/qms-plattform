@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – listan för vikarier och nya
+
+- **En utbyggnad av Kompetens, inte en egen modul.** Introduktionens punkter finns redan där, per paket.
+  Det nya är bara att den som är ny kan bocka av dem själv via en QR-kod. Därför fungerar det också för
+  köket (Första passet) och för vilket företag som helst.
+- **Platsens QR-kod, inte en egen länk och skylt** som i förskoleappen: det finns redan en kod på väggen.
+- **Avstängd från början.** Annars hade varje företag med Kompetens fått ett nytt val på sina QR-koder
+  utan att ha bett om det. Guiden leder förskolan dit.
+- **Raden blir inte en person i personalregistret.** En sida utan inloggning ska inte kunna lägga in
+  personal eller ändra någons introduktion. Namnet och dagen sparas för sig.
+- **Hela namnet, inte bara förnamnet** som i förskoleappen: det gäller en vuxen som arbetar där, och
+  arbetsplatsen behöver veta vem.
+- **Förskolans egna texter vid punkterna (återsamlingsplatsen, reglerna för ljus) är inte med.** Punkterna
+  gås igenom tillsammans med någon i personalen, och sidan säger det.
+
 ## December 2026 – utflykter
 
 - **Egen modul, inte en checklista under Kontroller.** En kontroll kan bocka av en lista, men inte räkna

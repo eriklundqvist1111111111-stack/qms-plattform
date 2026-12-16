@@ -279,7 +279,8 @@ const children: GuideArea = {
       text: t("Får vikarier en introduktion första dagen?", "Do substitutes get an introduction on their first day?"),
       action: t("Gör en introduktion för vikarier", "Make an introduction for substitutes"),
       why: t("Vikarien känner inte till era rutiner.", "The substitute does not know your routines."),
-      link: { href: "/competence", label: t("Introduktionens punkter finns under Kompetens", "The introduction's points are under Competence"), needs: "competence" },
+      auto: { fact: "competence.qr", text: t("Appen ser att vikarier kan gå igenom introduktionen via QR-koden.", "The app can see that substitutes can go through the introduction through the QR code.") },
+      link: { href: "/competence#intro-qr", label: t("Slå på introduktionen via QR-kod under Kompetens", "Turn on the introduction through QR code under Competence"), needs: "competence" },
     },
   ],
 };

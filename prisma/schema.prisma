@@ -113,6 +113,8 @@ model Unit {
   excursionSites        ExcursionSite[]
   excursions            Excursion[]
   excursionSetup        ExcursionSetup?
+  competenceSetup       CompetenceSetup?
+  introRuns             IntroRun[]
   crisisRoutines        CrisisRoutine[]
   crisisContacts        CrisisContact[]
   readLinks             ReadLink[]
@@ -1497,4 +1499,28 @@ model ExcursionSetup {
   unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
   checks    String[] @default([])
   updatedAt DateTime @updatedAt
+}
+
+/// Kompetensens inställningar per enhet: om nya och vikarier får gå igenom introduktionen via platsens
+/// QR-kod, utan inloggning.
+model CompetenceSetup {
+  id        String   @id @default(cuid())
+  unitId    String   @unique @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  introQr   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+/// En introduktion som någon har gått igenom via QR-koden: namnet, dagen och punkterna som de stod då.
+model IntroRun {
+  id        String   @id @default(cuid())
+  unitId    String   @default("")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name      String
+  points    String[] @default([])
+  /// Platsen vars QR-kod användes.
+  placeName String   @default("")
+  doneAt    DateTime @default(now())
+
+  @@index([unitId, doneAt])
 }

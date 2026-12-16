@@ -7,6 +7,7 @@ import { toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { expiryStatus } from "@/core/expiry";
 import { byName } from "@/core/sort";
+import { QR_MAX_PER_HOUR } from "./intro-qr";
 import { cellsFor, countCells, latestRecords, type RecordRow } from "./rules";
 
 export { warnDaysFor } from "@/core/unit-store";
@@ -57,4 +58,30 @@ export async function expiring(warnDays: number, today = todayIso()) {
 /** De som har en inloggning på enheten, till valet på en person. */
 export async function loadUsers() {
   return prisma.user.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+}
+
+// ---- Introduktionen via QR-kod ----
+
+/** Får nya och vikarier gå igenom introduktionen via platsernas QR-koder? */
+export async function introQrOn(): Promise<boolean> {
+  return (await prisma.competenceSetup.findFirst({ select: { introQr: true } }))?.introQr ?? false;
+}
+
+export type IntroRunRow = { id: string; name: string; points: string[]; placeName: string; doneAt: Date };
+
+const RUN = { id: true, name: true, points: true, placeName: true, doneAt: true } as const;
+
+/** De som har gått igenom introduktionen via QR-koden, de senaste först. */
+export async function loadIntroRuns(take = 20): Promise<IntroRunRow[]> {
+  return prisma.introRun.findMany({ orderBy: { doneAt: "desc" }, take, select: RUN });
+}
+
+/** Introduktionerna via QR-koden under en period, de äldsta först. Till revisionsmappen. */
+export async function introRunsBetween(range: { gte: Date; lt: Date }): Promise<IntroRunRow[]> {
+  return prisma.introRun.findMany({ where: { doneAt: range }, orderBy: { doneAt: "asc" }, select: RUN });
+}
+
+/** Har det kommit in för många på kort tid? Ett skydd mot att sidan missbrukas. */
+export async function tooManyIntroRuns(now = new Date()): Promise<boolean> {
+  return (await prisma.introRun.count({ where: { doneAt: { gte: new Date(now.getTime() - 3_600_000) } } })) >= QR_MAX_PER_HOUR;
 }

@@ -7,7 +7,7 @@ import { formObject } from "@/core/form";
 import { competenceContent } from "@/modules/competence/content-for";
 import { messages } from "@/modules/competence/messages";
 import { firstError, recordSchema, skillSchema, staffSchema } from "@/modules/competence/rules";
-import { addRecords, createSkill, createStaff, removeRecord, setIntroPoint, setSkillActive, setStaffActive, updateSkill, updateStaff } from "@/modules/competence/write";
+import { addRecords, createSkill, createStaff, removeRecord, removeIntroRun, setIntroPoint, setIntroQr, setSkillActive, setStaffActive, updateSkill, updateStaff } from "@/modules/competence/write";
 import { requireModule } from "@/modules/guard";
 
 export type FormState = { error: string | null; done?: number; n?: number };
@@ -100,5 +100,19 @@ export async function addRecord(_prev: FormState, form: FormData): Promise<FormS
 export async function deleteRecord(id: string): Promise<void> {
   const user = await requireModule("competence", { admin: true });
   await asUser(user, (db) => removeRecord(db, id));
+  refresh();
+}
+
+/** Slår på eller av introduktionen via platsernas QR-koder. Bara den ansvariga. */
+export async function introQr(on: boolean): Promise<void> {
+  const user = await requireModule("competence", { admin: true });
+  await asUser(user, (db) => setIntroQr(db, on));
+  refresh();
+}
+
+/** Tar bort en rad bland dem som har gått igenom introduktionen via QR-koden. Bara den ansvariga. */
+export async function deleteIntroRun(id: string): Promise<void> {
+  const user = await requireModule("competence", { admin: true });
+  await asUser(user, (db) => removeIntroRun(db, String(id).slice(0, 40)));
   refresh();
 }
