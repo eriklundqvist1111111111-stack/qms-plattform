@@ -106,7 +106,6 @@ Källor till frågorna (från kök-appens genomgång, december 2026):
 - **Alkohol.** Kök-appen har ett område i guiden för den som har serveringstillstånd. Det kräver att ett
   område kan gälla eller inte gälla ett företag, och guiden kan inte det än.
 - **Nedkylning** som egen logg.
-- **Ett demokafé.** Demon är fortfarande verkstaden i paketet Allmänt företag.
 
 ## Tester
 

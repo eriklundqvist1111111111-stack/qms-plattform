@@ -1,6 +1,6 @@
 # Demon och anmälan
 
-Demoföretaget *Lindqvist Mekaniska* finns kvar (docs/grunden.md), men **demon är inte öppen för alla**.
+Demoföretagen (tre, ett per branschpaket, se nedan) är påhittade, och **demon är inte öppen för alla**.
 Den som vill prova anmäler sig på hemsidan, och den som driver tjänsten släpper in dem med en personlig
 länk. Bestämt december 2026 (docs/beslut.md).
 
@@ -56,6 +56,29 @@ Demon hör till paketet Allmänt företag, och har Kom igång-guiden halvvägs.
 Anmälan innehåller namn, företag och e-post. Uppgifterna används bara för att kontakta personen om
 demon, vilket står vid formuläret. De ligger i tabellen `DemoRequest`, som inte hör till något företag
 och därför inte står i ändringsloggen. Ta bort anmälan när den inte behövs längre.
+
+## Tre demoföretag
+
+Det finns ett demoföretag per branschpaket, alla påhittade:
+
+| Demo | Paket | Vad den visar |
+| --- | --- | --- |
+| **Lindqvist Mekaniska** (verkstad) | Allmänt företag | Alla moduler utom kökets och förskolans egna: avvikelser, kontroller, leverantörer, utrustning, revision med mera. |
+| **Bistro Hamnen** (kök) | Kök | Egenkontrollen: kylarna loggas varje dag (en gick för varmt), en leverans kom för varm, allergenlistan, och checklistorna för att öppna och stänga köket. |
+| **Förskolan Solrosen** (förskola) | Förskola | Rapporternas sorter (barnolycka med Att göra), kränkande behandling med årets plan, utflykter, gårdskontrollen och introduktionen via QR-kod. Inga uppgifter om barn. |
+
+- **Samma personliga länk öppnar alla tre.** Länken öppnar verkstaden. Med `?pack=kitchen` eller
+  `?pack=preschool` efter länken öppnas köket eller förskolan direkt.
+- **Den som är inne byter själv,** med raden högst upp i demon (*Se en annan demo*). Bytet
+  (`/demo/switch`) fungerar bara för den som redan är inne i ett demoföretag, och bara till ett annat
+  demoföretag, med samma roll. Det är alltså ingen öppen väg in.
+- Personerna heter likadant i alla tre (Anna Ek är ansvarig), men har olika inloggningar: en
+  e-postadress kan bara höra till ett företag.
+- Varje demo återställs för sig vid varje bygge (`prisma/seed.ts`). Guiden är halvvägs i alla tre.
+- Köket och förskolan har var sin fil med exempel (`src/modules/demo-kitchen.ts`,
+  `src/modules/demo-preschool.ts`) och delar hjälparna i `src/modules/demo-shared.ts`. Förskolans texter
+  kontrolleras mot spärren för barns namn i ett test.
+- Tester: `src/core/__tests__/demos.db.test.ts` och `e2e/demos.spec.ts`.
 
 ## Köra lokalt och i tester
 

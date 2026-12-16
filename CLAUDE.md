@@ -128,7 +128,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   bilder på barn. Barn skrivs som barn A och barn B. Ett nytt fritextfält där något om barn kan skrivas
   får spärren mot namn (`NameGuard`, docs/forskola.md).
 - Demoföretagen är påhittade, ett per paket med eget innehåll, och återställs vid varje bygge. De
-  skickar aldrig e-post. (I dag finns en demo, för Allmänt företag.)
+  skickar aldrig e-post. Det finns tre: verkstaden (Allmänt företag), köket och förskolan (docs/demo.md).
+  Testerna räknar på verkstaden: ändra den försiktigt, och lägg nya exempel för ett paket i dess egen fil.
 - **E-post innehåller aldrig fritext från en rapport,** bara titlar, nummer, plats och datum
   (docs/paminnelser.md). Varje mejl har en nyckel i `EmailLog`, så att det aldrig skickas två gånger.
 - **Demon är inte öppen för alla** (docs/demo.md). Den öppnas bara med en personlig länk som ägaren har

@@ -2,6 +2,16 @@
 
 Nyaste överst.
 
+## December 2026 – demoföretag för köket och förskolan
+
+- **Tre demoföretag, ett per paket.** Verkstaden är kvar som den är: testerna räknar på den.
+- **Samma länk öppnar alla tre,** och den som är inne byter själv med en rad högst upp. Då behöver ägaren
+  inte veta i förväg vilken bransch besökaren vill se, och ingenting ändras i anmälan eller på ägarsidan.
+- **Bytet är ingen öppen väg in:** det fungerar bara för den som redan är inne i en demo.
+- **Köket och förskolan visar ett företag som är på god väg,** inte ett som är färdigt: ett par saker
+  brådskar, guiden är halvvägs och riskbedömningen är inte gjord. Det är så appen ser ut för en ny kund.
+- **Förskolans exempel har inga namn på barn,** och ett test kontrollerar det mot spärren.
+
 ## December 2026 – behörighet per roll (steg 12d)
 
 - **Tre nivåer per roll och modul:** Ser inte, Ser, Arbetar (användarens val, före *bara synlig eller dold*

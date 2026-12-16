@@ -113,7 +113,6 @@ vid fältet (*Skriv inga namn eller telefonnummer till gäster*), utan spärr.
   ska gå fort.
 - **Spärren mot namn** i riskernas anteckningar och kontrollernas brister.
 - **Lokalen** (OVK, radon, brandlarmets service) som egna kontroller med datum. I dag läggs de i Året.
-- **Ett eget demoföretag** för förskolan.
 
 ## Tester
 
