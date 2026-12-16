@@ -18,7 +18,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
-    "vercel-build": "prisma migrate deploy && tsx prisma/seed.ts && next build"
+    "vercel-build": "bash scripts/vercel-migrate.sh && tsx prisma/seed.ts && next build"
   },
   "dependencies": {
     "@node-rs/argon2": "2.0.2",
