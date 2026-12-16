@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { audited } from "@/core/audit";
 import { baseUrl } from "@/core/base-url";
+import { prisma } from "@/core/db";
+import { withUnit } from "@/core/scope";
+import { turnOff } from "@/core/two-step";
 import { addDemoRequest, createDemoLink, deleteDemoRequest } from "@/core/demo-request-store";
 import { demoRequestSchema } from "@/core/demo-requests";
 import { fmt } from "@/core/i18n";
@@ -13,6 +17,22 @@ import { PACKS } from "@/packs/registry";
 import { setUpCompany } from "@/packs/setup";
 
 export type KeyState = { error?: string };
+export type ResetState = { error?: string; done?: string };
+
+/**
+ * Stänger av tvåstegsinloggningen för en person som har tappat mobilen och inte har någon annan ansvarig
+ * att be (docs/sakerhet.md). Loggas på personens enhet.
+ */
+export async function resetTwoStepByOwner(_prev: ResetState, form: FormData): Promise<ResetState> {
+  await requireOwner();
+  const t = (await getT()).m.twoStep;
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const account = email ? await prisma.account.findUnique({ where: { email }, select: { id: true, twoStepAt: true, users: { select: { unitId: true }, take: 1 } } }) : null;
+  const unitId = account?.users[0]?.unitId;
+  if (!account || !account.twoStepAt || !unitId) return { error: t.ownerNone };
+  await withUnit(unitId, () => audited({ id: null, name: t.ownerActor, email: null }, (db) => turnOff(db, account.id)));
+  return { done: fmt(t.ownerDone, { email }) };
+}
 export type LinkState = { error?: string; link?: string; name?: string; email?: string };
 export type AddState = { error?: string; ok?: number };
 export type CompanyState = { error?: string; link?: string; name?: string; email?: string; company?: string };

@@ -38,6 +38,8 @@ model Company {
   /// Företaget laddar upp dokumentens filer till appen (docs/dokument.md). Avstängt från början: då står bara
   /// i registret var filen finns hos företaget.
   fileUpload Boolean @default(false)
+  /// De ansvariga måste ha tvåstegsinloggning (docs/sakerhet.md). Avstängt från början.
+  requireTwoStep Boolean @default(false)
   /// När logotypen senast byttes. Tomt = ingen logotyp. Själva bilden ligger i CompanyLogo.
   logoAt    DateTime?
   createdAt DateTime @default(now())
@@ -140,9 +142,15 @@ model Account {
   email        String   @unique
   /// Tomt tills personen har valt lösenord via inbjudan.
   passwordHash String
+  /// När tvåstegsinloggningen slogs på (docs/sakerhet.md). Tomt = avstängd.
+  twoStepAt    DateTime?
   createdAt    DateTime @default(now())
 
-  users User[]
+  users         User[]
+  twoStepSecret TwoStepSecret?
+  twoStepCodes  TwoStepCode[]
+  trustedDevices TrustedDevice[]
+  loginSteps    LoginStep[]
 
   @@index([companyId])
 }
@@ -225,6 +233,49 @@ model Session {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+/// Hemligheten bakom koderna i personens app (docs/sakerhet.md), krypterad med TWO_STEP_KEY. Raden finns
+/// redan när personen håller på att slå på tvåstegsinloggningen: den gäller först när Account.twoStepAt är satt.
+model TwoStepSecret {
+  accountId   String   @id
+  account     Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  secret      String
+  /// Den senaste kodens tidssteg, så att samma kod inte går att använda två gånger.
+  lastCounter Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+/// Reservkoder till tvåstegsinloggningen. Bara en hash sparas, och varje kod fungerar en gång.
+model TwoStepCode {
+  id        String    @id @default(cuid())
+  accountId String
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([accountId])
+}
+
+/// En webbläsare där personen har valt att inte bli frågad om kod på 30 dagar. Id är en hash av kakans nyckel.
+model TrustedDevice {
+  id        String   @id
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([accountId])
+}
+
+/// Mellan lösenordet och koden: lösenordet var rätt, koden återstår. Id är en hash av kakans nyckel.
+model LoginStep {
+  id        String   @id
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }
 
 /// Misslyckade inloggningar, för att stoppa gissning av lösenord.

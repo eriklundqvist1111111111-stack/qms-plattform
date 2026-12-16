@@ -9,6 +9,7 @@ oberoende granskning.
 | Område | Så fungerar det | Var |
 | --- | --- | --- |
 | Lösenord | Sparas aldrig i klartext, utan som ett avtryck (argon2). Minst 12 tecken. | `src/core/password.ts` |
+| Tvåstegsinloggning | En kod från en app i mobilen utöver lösenordet. Frivilligt, och företaget kan kräva det av sina ansvariga. Se nedan. | `src/core/two-step.ts` |
 | Gissning av lösenord | Efter 5 fel på 15 minuter är e-postadressen låst en stund. | `src/core/login-limit.ts` |
 | Inloggningen | Nyckeln ligger i en kaka som skript inte kan läsa och som bara skickas krypterat. I databasen sparas bara ett avtryck av nyckeln. Inloggningen gäller i 12 timmar. | `src/core/auth.ts` |
 | Företagen hålls isär | Allt mot databasen går genom en spärr som lägger till enheten på varje fråga. Tester kontrollerar att ett företag inte kan se eller ändra ett annats uppgifter. | `src/core/db.ts`, `src/core/scope.ts` |
@@ -24,6 +25,36 @@ oberoende granskning.
 | Demon | Påhittade uppgifter, bara via personlig länk, och den skickar aldrig riktig e-post. | docs/demo.md |
 | Var uppgifterna finns | Databasen (Neon) och filerna (Vercel Blob) ligger i Frankfurt. | docs/drift.md |
 | Hemligheter | Nycklar ligger bara i Vercels inställningar, aldrig i koden. | docs/drift.md |
+
+## Tvåstegsinloggning
+
+Efter lösenordet skriver personen en sexsiffrig kod från en app i mobilen (Google Authenticator, Microsoft
+Authenticator eller liknande). Koderna följer standarden RFC 6238 och byts var 30:e sekund.
+
+- **Frivilligt för var och en,** under *Inställningar → Ditt konto → Öppna tvåstegsinloggning* (`/two-step`).
+  Personen skannar en QR-kod, bekräftar med en kod och får tio reservkoder att skriva ut.
+- **Företaget kan kräva det av sina ansvariga,** med ett val under *Inställningar*. Den som slår på kravet
+  måste ha det själv. En ansvarig som inte har det skickas till `/two-step` och kommer inte åt något annat
+  förrän det är påslaget. Personal och läsare väljer själva.
+- **Vid inloggning:** lösenordet, sedan koden. Fel kod räknas som ett misslyckat försök (5 fel på 15
+  minuter låser). En kod går bara att använda en gång.
+- **Reservkoder** för den som inte har mobilen: tio stycken, en gång var. Sidan visar hur många som är kvar,
+  och nya görs mot en kod från appen.
+- **"Fråga inte på den här enheten på 30 dagar"** är ett val vid koden. Under `/two-step` går det att
+  glömma alla sådana enheter.
+- **Tappad mobil:** en reservkod. Annars stänger en annan ansvarig av det för personen (*Inställningar →
+  Användare → Stäng av tvåsteg*), eller ägaren av tjänsten från ägarsidan. Det står i ändringsloggen.
+- **Inte i demon, och inte för läslänkar.** QR-sidorna har ingen inloggning och berörs inte.
+
+Så sparas det: hemligheten bakom koderna är krypterad (AES-256-GCM) med nyckeln i `TWO_STEP_KEY`, och av
+reservkoderna sparas bara avtryck. **Utan `TWO_STEP_KEY` går tvåstegsinloggning inte att slå på,** och sidan
+säger det. **Nyckeln får aldrig bytas:** då går ingen sparad hemlighet att läsa, och alla som har
+tvåstegsinloggning får logga in med en reservkod och slå på det igen.
+
+I koden: `src/core/totp.ts` (räkningen), `src/core/two-step.ts`, `src/app/login/code`, `src/app/two-step`.
+Tabeller: `TwoStepSecret`, `TwoStepCode`, `TrustedDevice`, `LoginStep`, och fälten `Account.twoStepAt` och
+`Company.requireTwoStep`. Tester: `src/core/__tests__/totp.test.ts` (standardens egna exempel),
+`two-step.db.test.ts` och `e2e/two-step.spec.ts`.
 
 ## Reglerna för skript
 
@@ -67,16 +98,17 @@ Appen använder få paket. `npm audit` ska visa **0 kända sårbarheter**.
 
 I den ordning det bör göras.
 
-1. **Tvåstegsinloggning** för den ansvariga: en kod från mobilen utöver lösenordet.
-2. **Prova att läsa tillbaka databasen.** Neon sparar historik, men återläsningen är aldrig övad. Skriv ner
+1. **Prova att läsa tillbaka databasen.** Neon sparar historik, men återläsningen är aldrig övad. Skriv ner
    stegen här när det är gjort.
-3. **Egna kopior av databasen för förhandsversioner** (Neons förhandsgrenar), innan riktiga kunder börjar
+2. **Egna kopior av databasen för förhandsversioner** (Neons förhandsgrenar), innan riktiga kunder börjar
    (docs/drift.md).
-4. **Papper till kunderna:** personuppgiftsbiträdesavtal, en lista över underleverantörer (Vercel, Neon och
+3. **Papper till kunderna:** personuppgiftsbiträdesavtal, en lista över underleverantörer (Vercel, Neon och
    Resend när e-posten är igång) och en rutin för vad som görs om något händer (anmälan till IMY inom 72
    timmar enligt artikel 33 i dataskyddsförordningen).
-5. **En oberoende granskning** (penetrationstest) innan appen säljs brett.
-6. **Larm** när något går fel på den riktiga sidan. I dag syns fel bara i Vercels loggar.
+4. **En oberoende granskning** (penetrationstest) innan appen säljs brett.
+5. **Larm** när något går fel på den riktiga sidan. I dag syns fel bara i Vercels loggar.
+6. **Tvåstegsinloggning på ägarsidan.** Den öppnas med en lång nyckel som bara finns i Vercel, men har inget
+   andra steg.
 
 ## Om något händer
 

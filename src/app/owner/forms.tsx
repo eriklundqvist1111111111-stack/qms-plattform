@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest } from "./actions";
+import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner } from "./actions";
 
 type O = Messages["owner"];
 
@@ -20,6 +20,21 @@ export function KeyForm({ o }: { o: O }) {
       </div>
       {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       <button type="submit" disabled={pending} className="btn-primary">{o.open}</button>
+    </form>
+  );
+}
+
+export function ResetTwoStepForm({ t }: { t: Messages["twoStep"] }) {
+  const [state, action, pending] = useActionState(resetTwoStepByOwner, {});
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col items-start gap-3">
+      <div className="w-full max-w-sm">
+        <label htmlFor="reset-email" className="label">{t.ownerEmail}</label>
+        <input id="reset-email" name="email" type="email" required className="field" />
+      </div>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.done && <p role="status" className="font-semibold text-ok">{state.done}</p>}
+      <button type="submit" disabled={pending} className="btn-secondary">{t.ownerSubmit}</button>
     </form>
   );
 }

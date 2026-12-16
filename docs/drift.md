@@ -56,6 +56,7 @@ Bra att veta om webbläsartesterna:
 | `CRON_SECRET` | Nyckeln till morgonkörningen, minst 16 tecken. Vercel skickar den. Utan den körs inget |
 | `BLOB_READ_WRITE_TOKEN` | Nyckeln till fillagringen (Vercel Blob, förrådet `qms-dokument` i Frankfurt). Vercel lägger in den när förrådet kopplas till projektet. Utan den går det inte att slå på uppladdning av filer (docs/dokument.md) |
 | `FILE_STORE_DIR` | Bara lokalt och i tester: en mapp där uppladdade filer läggs när fillagringen inte finns. Sätts aldrig i Vercel |
+| `TWO_STEP_KEY` | Nyckeln som tvåstegsinloggningens hemligheter krypteras med, minst 32 tecken. Utan den går tvåstegsinloggning inte att slå på. Får aldrig bytas (docs/sakerhet.md) |
 | `OWNER_KEY` | Nyckeln till ägarsidan (`/owner`), minst 16 tecken. Utan den är sidan avstängd (docs/demo.md) |
 
 ## Kvar att göra tillsammans
@@ -66,7 +67,10 @@ Det här görs av användaren och Claude ihop, på den riktiga sidan. Stryk det 
    den riktiga fillagringen (Vercel Blob) är inte provad. Gör så här: slå på uppladdning under *Dokument →
    Områden och typer*, ladda upp en PDF till ett dokument, ladda ner den igen och ta bort den. Det
    provar också att reglerna för skript (docs/sakerhet.md) släpper igenom uppladdningen.
-2. **Sätt upp e-posten** (docs/paminnelser.md): ett konto hos Resend, en avsändardomän (region Irland), och
+2. **Lägg in nyckeln till tvåstegsinloggningen** i Vercel: `TWO_STEP_KEY`, minst 32 slumpade tecken, för
+   Production. Utan den går tvåstegsinloggning inte att slå på. Spara nyckeln på ett säkert ställe: den får
+   aldrig bytas (docs/sakerhet.md). Slå sedan på tvåstegsinloggning för det egna kontot och prova att logga in.
+3. **Sätt upp e-posten** (docs/paminnelser.md): ett konto hos Resend, en avsändardomän (region Irland), och
    fyra värden i Vercel: `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` och `APP_URL`. Användaren lägger in
    värdena själv. Sedan provas en inbjudan och en påminnelse.
 

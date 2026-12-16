@@ -15,7 +15,7 @@ import { canReadLog, isAdmin, ROLES } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
 import { warnDaysFor } from "@/core/unit-store";
-import { ActiveToggle, CompanyForm, InviteForm, NotifyForm, ReinviteButton, WarnDaysForm } from "./forms";
+import { ActiveToggle, CompanyForm, InviteForm, NotifyForm, ReinviteButton, RequireTwoStepSwitch, ResetTwoStepButton, WarnDaysForm } from "./forms";
 import { LogoForm } from "./logo-form";
 import { ThemeForm } from "./theme-form";
 
@@ -32,9 +32,10 @@ export default async function SettingsPage() {
   const users = admin
     ? await withUnit(user.unitId, () =>
         // En läslänks användare hör till länken och sköts där (Läslänkar), inte bland användarna.
-        prisma.user.findMany({ where: { readLink: null }, select: { id: true, name: true, role: true, active: true, account: { select: { email: true, passwordHash: true } } }, orderBy: [{ active: "desc" }, { name: "asc" }] }),
+        prisma.user.findMany({ where: { readLink: null }, select: { id: true, name: true, role: true, active: true, account: { select: { id: true, email: true, passwordHash: true, twoStepAt: true } } }, orderBy: [{ active: "desc" }, { name: "asc" }] }),
       )
     : [];
+  const requireTwoStep = admin ? (await prisma.company.findUniqueOrThrow({ where: { id: user.companyId }, select: { requireTwoStep: true } })).requireTwoStep : false;
   const warnDays = admin ? await warnDaysFor(user.unitId) : 0;
   // Platser med QR-kod finns när någon påslagen modul har något att göra på en plats.
   const usesPlaces = admin && enabledModules(MODULES, user).some((mod) => mod.place);
@@ -61,6 +62,14 @@ export default async function SettingsPage() {
         <p>{fmt(s.loggedInAs, { name: user.name, role: m.roles[user.role] })}</p>
         {/* En läslänk har ingen egen e-post: där står i stället hur länge länken gäller. */}
         {viaLink ? <p className="text-muted">{fmt(m.readLinks.youVia, { day: formatDay(new Date(user.readLinkUntil!), now, lang) })}</p> : <p className="id text-muted">{user.email}</p>}
+        {!viaLink && !user.isDemo && (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-semibold">{m.twoStep.title}</span>
+            <Chip tone={user.twoStep ? "ok" : "neutral"}>{user.twoStep ? m.twoStep.statusOn : m.twoStep.statusOff}</Chip>
+            <span className="basis-full text-sm text-muted">{m.twoStep.cardLead}</span>
+            <Link href="/two-step" className="btn-secondary">{m.twoStep.open}</Link>
+          </div>
+        )}
         <form action="/logout" method="post">
           <button type="submit" className="btn-secondary">{m.nav.logout}</button>
         </form>
@@ -142,6 +151,17 @@ export default async function SettingsPage() {
             <Link href="/settings/units" className="btn-secondary mt-auto">{m.units.open}</Link>
           </section>
         )}
+        {admin && !user.isDemo && (
+          <section aria-labelledby="require-two-step" className="card flex flex-col items-start gap-3 p-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 id="require-two-step" className="h2">{m.twoStep.requireTitle}</h2>
+              <Chip tone={requireTwoStep ? "ok" : "neutral"}>{requireTwoStep ? m.twoStep.requireOn : m.twoStep.requireOff}</Chip>
+            </div>
+            <p className="text-muted">{m.twoStep.requireLead}</p>
+            {!requireTwoStep && !user.twoStep && <p className="text-sm font-semibold">{m.twoStep.requireFirst}</p>}
+            <RequireTwoStepSwitch on={requireTwoStep} allowed={user.twoStep} t={m.twoStep} />
+          </section>
+        )}
         {usesPlaces && (
           <section aria-labelledby="places" className="card flex flex-col items-start gap-3 p-6">
             <h2 id="places" className="h2">{s.places}</h2>
@@ -179,9 +199,11 @@ export default async function SettingsPage() {
                   <Chip tone="neutral">{m.roles[u.role]}</Chip>
                   {!u.active && <Chip tone="danger">{s.inactive}</Chip>}
                   {u.active && u.account.passwordHash === "" && <Chip tone="warn">{s.noPassword}</Chip>}
+                  {u.account.twoStepAt && <Chip tone="ok">{m.twoStep.userOn}</Chip>}
                 </div>
                 <div className="flex basis-full flex-wrap items-start gap-x-5 sm:basis-auto">
                   {u.active && u.account.passwordHash === "" && <ReinviteButton userId={u.id} s={s} />}
+                  {u.id !== user.id && u.account.twoStepAt && <ResetTwoStepButton userId={u.id} name={u.name} t={m.twoStep} />}
                   {u.id !== user.id && <ActiveToggle userId={u.id} active={u.active} s={s} />}
                 </div>
               </li>

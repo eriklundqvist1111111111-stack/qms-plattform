@@ -12,6 +12,7 @@ import { getT } from "@/core/i18n/server";
 import { createInvitation } from "@/core/invitations";
 import { LOGO_MAX_BYTES, logoType } from "@/core/logo";
 import { removeLogo, saveLogo } from "@/core/logo-store";
+import { turnOff } from "@/core/two-step";
 import { themeOf, themeProblems, type ThemeColors } from "@/core/theme";
 
 export type InviteState = { error?: string; link?: string; name?: string; added?: string };
@@ -67,6 +68,25 @@ export async function setUserActive(userId: string, active: boolean): Promise<vo
   const n = await asUser(admin, (db) => db.user.updateMany({ where: { id: userId, readLink: null }, data: { active } }));
   // Sessionerna är en gemensam tabell: ta bara bort dem när användaren fanns på enheten.
   if (n.count && !active) await prisma.session.deleteMany({ where: { userId } });
+  revalidatePath("/settings");
+}
+
+/** Företaget kräver tvåstegsinloggning av sina ansvariga (docs/sakerhet.md). Den som slår på kravet ska ha det själv. */
+export async function setRequireTwoStep(on: boolean): Promise<void> {
+  const admin = await requireUser({ admin: true });
+  if (admin.isDemo || (on && !admin.twoStep)) return;
+  await asUser(admin, (db) => db.company.update({ where: { id: admin.companyId }, data: { requireTwoStep: on } }));
+  revalidatePath("/settings");
+}
+
+/** Den ansvariga stänger av tvåstegsinloggningen för någon annan på enheten, t.ex. efter en tappad mobil. */
+export async function resetTwoStep(userId: string): Promise<void> {
+  const admin = await requireUser({ admin: true });
+  if (userId === admin.id) return;
+  await asUser(admin, async (db) => {
+    const found = await db.user.findFirst({ where: { id: userId, readLink: null }, select: { accountId: true } });
+    if (found) await turnOff(db, found.accountId);
+  });
   revalidatePath("/settings");
 }
 

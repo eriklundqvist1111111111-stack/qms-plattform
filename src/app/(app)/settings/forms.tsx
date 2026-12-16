@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { fmt, type Messages } from "@/core/i18n";
 import type { Role } from "@/core/roles";
-import { inviteUser, reinviteUser, saveCompany, saveNotify, saveWarnDays, setUserActive, type InviteState } from "./actions";
+import { inviteUser, reinviteUser, resetTwoStep, saveCompany, saveNotify, saveWarnDays, setRequireTwoStep, setUserActive, type InviteState } from "./actions";
 
 type S = Messages["settings"];
 
@@ -65,6 +65,24 @@ export function ActiveToggle({ userId, active, s }: { userId: string; active: bo
   return (
     <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => setUserActive(userId, !active))} className="btn-text text-sm">
       {active ? s.deactivate : s.activate}
+    </button>
+  );
+}
+
+export function ResetTwoStepButton({ userId, name, t }: { userId: string; name: string; t: Messages["twoStep"] }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} aria-busy={pending} onClick={() => { if (window.confirm(fmt(t.resetConfirm, { name }))) start(() => resetTwoStep(userId)); }} className="btn-text text-sm">
+      {t.reset}
+    </button>
+  );
+}
+
+export function RequireTwoStepSwitch({ on, allowed, t }: { on: boolean; allowed: boolean; t: Messages["twoStep"] }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending || (!on && !allowed)} aria-busy={pending} onClick={() => start(() => setRequireTwoStep(!on))} className="btn-secondary mt-auto">
+      {on ? t.requireTurnOff : t.requireTurnOn}
     </button>
   );
 }

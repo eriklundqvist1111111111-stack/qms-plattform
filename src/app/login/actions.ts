@@ -8,6 +8,7 @@ import { fmt, MESSAGES } from "@/core/i18n";
 import { publicLang } from "@/core/i18n/server";
 import { clearFailures, isLocked, recordFailure, WINDOW_MINUTES } from "@/core/login-limit";
 import { hashPassword, verifyPassword } from "@/core/password";
+import { checkCode, endLoginStep, isTrustedDevice, pendingLogin, startLoginStep, trustDevice } from "@/core/two-step";
 
 /** En hash att jämföra med när e-posten inte finns, så att svaret tar lika lång tid. */
 let dummyHash: Promise<string> | undefined;
@@ -28,7 +29,36 @@ export async function login(_prev: string | null, form: FormData): Promise<strin
     await recordFailure(email);
     return m.wrong;
   }
+  // Tvåstegsinloggning: lösenordet räcker inte, om inte den här webbläsaren är betrodd.
+  if (account.twoStepAt && !(await isTrustedDevice(account.id))) {
+    await startLoginStep(account.id);
+    redirect("/login/code");
+  }
   await clearFailures(email);
   await startSession(userId);
   redirect("/overview");
+}
+
+/** Andra steget: koden från appen, eller en reservkod. Fel kod räknas som ett misslyckat försök. */
+export async function loginCode(_prev: string | null, form: FormData): Promise<string | null> {
+  const m = MESSAGES[await publicLang()].login;
+  const pending = await pendingLogin();
+  if (!pending) redirect("/login");
+  if (await isLocked(pending.email)) return fmt(m.locked, { minutes: WINDOW_MINUTES });
+  const how = await checkCode(pending.accountId, String(form.get("code") ?? ""));
+  const userId = how ? await userForLogin(pending.accountId, await lastUnitChoice()) : null;
+  if (!how || !userId) {
+    await recordFailure(pending.email);
+    return m.codeWrong;
+  }
+  await clearFailures(pending.email);
+  await endLoginStep();
+  if (form.get("trust") === "on") await trustDevice(pending.accountId);
+  await startSession(userId);
+  redirect(how === "backup" ? "/two-step?used=1" : "/overview");
+}
+
+export async function cancelLoginCode(): Promise<void> {
+  await endLoginStep();
+  redirect("/login");
 }

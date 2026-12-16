@@ -12,7 +12,7 @@ import { getT } from "@/core/i18n/server";
 import { INVITE_DAYS } from "@/core/invitations";
 import { isOwner, ownerKey } from "@/core/owner";
 import { packOf, PACKS } from "@/packs/registry";
-import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions } from "./forms";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
@@ -95,6 +95,11 @@ export default async function OwnerPage() {
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.newCompany}</summary>
                 <CompanyForm o={o} app={m.app.short} packs={PACKS.map((p) => ({ key: p.key, name: p.name[lang], short: p.short[lang] }))} languages={{ sv: m.settings.langSv, en: m.settings.langEn }} days={INVITE_DAYS} />
               </details>
+            </section>
+            <section aria-labelledby="owner-two-step" className="card flex flex-col gap-3 p-6">
+              <h2 id="owner-two-step" className="h2">{m.twoStep.ownerTitle}</h2>
+              <p className="max-w-[65ch] text-muted">{m.twoStep.ownerLead}</p>
+              <ResetTwoStepForm t={m.twoStep} />
             </section>
           </>
         )}
