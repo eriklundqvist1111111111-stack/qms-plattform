@@ -19,6 +19,10 @@ Den gamla adressen `/demo` leder till anmälan på startsidan.
 
 ## Ägarsidan (`/owner`)
 
+Under **Demoföretagen** öppnar ägaren själv en demo direkt, utan demolänk: en knapp per demoföretag, och
+länkar för att öppna som personal, skyddsombud eller läsare (`/owner/demo?pack=…&role=…`). Vägen finns bara
+för den som har öppnat ägarsidan. Alla andra får "finns inte", så demon är fortfarande inte öppen för alla.
+
 Sidan för den som driver tjänsten. Den hör inte till något företag i appen.
 
 - Den öppnas med en **nyckel** som ligger i miljövariabeln `OWNER_KEY` (minst 16 tecken). Utan nyckel

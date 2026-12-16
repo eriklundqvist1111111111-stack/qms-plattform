@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { demoLink, nav, openDemo } from "./helpers";
+import { demoLink, nav, openDemo, OWNER_KEY } from "./helpers";
 
 // Demoföretagen (docs/demo.md): ett per branschpaket. Samma personliga länk öppnar alla tre, och den som är
 // inne byter mellan dem med raden högst upp. Testet ändrar ingenting i demoföretagen.
@@ -76,4 +76,32 @@ test("länken öppnar en demo direkt med ?pack, och rollen följer med när man 
   await page.context().clearCookies();
   await page.goto("/demo/switch?pack=kitchen");
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test("ägaren öppnar demoföretagen direkt från ägarsidan, och ingen annan kan", async ({ page, browser }) => {
+  // Utan ägarsidans nyckel finns vägen inte.
+  const stranger = await browser.newContext();
+  const p2 = await stranger.newPage();
+  expect((await p2.request.get("/owner/demo?pack=kitchen", { maxRedirects: 0 })).status()).toBe(404);
+  await p2.goto("/overview");
+  await expect(p2).toHaveURL(/\/login$/);
+  await stranger.close();
+
+  await page.goto("/owner");
+  await page.getByLabel("Nyckel").fill(OWNER_KEY);
+  await page.getByRole("button", { name: "Öppna", exact: true }).click();
+  const demos = page.getByRole("region", { name: "Demoföretagen" });
+  await expect(demos.getByRole("listitem")).toHaveCount(3);
+  await demos.getByRole("link", { name: "Öppna Bistro Hamnen" }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByText("Bistro Hamnen").first()).toBeVisible();
+  await expect(page.getByText("Det här är en demo med påhittade uppgifter.")).toBeVisible();
+  // Ägarsidan är kvar, och en annan roll går också att öppna.
+  await page.goto("/owner");
+  await demos.getByRole("listitem").filter({ hasText: "Förskolan Solrosen" }).getByRole("link", { name: "Läsare" }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByText("Förskolan Solrosen").first()).toBeVisible();
+  await expect(page.getByText("Du har läsbehörighet")).toBeVisible();
+  await page.goto("/owner");
+  await page.getByRole("button", { name: "Lås sidan" }).click();
 });
