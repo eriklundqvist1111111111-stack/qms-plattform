@@ -238,6 +238,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   schemat (`.default("")`): annars går det vanliga fallet inte att spara, och bara webbläsartestet ser det.
 - En ruta som sparas direkt (Att göra på ett ärende) ska byta läge i webbläsaren genast, och rättas efter
   servern efteråt: annars känns den seg, och Playwrights `check()` ser ingen ändring.
+- Det som bara ska kommas ihåg till nästa gång (vilken enhet personen senast valde) läggs i en kaka, inte i en
+  loggad tabell: annars blir varje klick en rad i ändringsloggen.
+- Det som gäller hela företaget (en modul som slås på) ska göras på alla enheter, inte bara den man står på.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

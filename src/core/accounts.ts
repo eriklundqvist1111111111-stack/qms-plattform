@@ -3,7 +3,7 @@
  * med sin roll på varje enhet hen arbetar på. Alla enheter en person har hör till samma företag.
  */
 import type { Language, UserRole } from "@prisma/client";
-import { audited, type Actor } from "./audit";
+import { audited, type Actor, type Db } from "./audit";
 import { prisma } from "./db";
 import { ScopeError, unscoped, withUnit } from "./scope";
 import type { ThemeColors } from "./theme";
@@ -60,7 +60,49 @@ export async function unitsFor(accountId: string) {
   return rows.map((r) => ({ userId: r.id, role: r.role, unitId: r.unit.id, unitName: r.unit.name }));
 }
 
-/** Raden (enheten) som öppnas vid inloggningen. Null om personen inte har någon aktiv roll kvar. */
-export async function userForLogin(accountId: string): Promise<string | null> {
-  return (await unitsFor(accountId))[0]?.userId ?? null;
+/**
+ * Raden (enheten) som öppnas vid inloggningen: den personen senast arbetade på (`last`, ur webbläsarens
+ * kaka), annars den första. Null om personen inte har någon aktiv roll kvar.
+ */
+export async function userForLogin(accountId: string, last?: string | null): Promise<string | null> {
+  const units = await unitsFor(accountId);
+  return (units.find((u) => u.userId === last) ?? units[0])?.userId ?? null;
+}
+
+/** Raden personen byter till: en av hens egna aktiva rader, på en enhet i samma företag. Null om raden inte är hens. */
+export async function switchTo(accountId: string, userId: string): Promise<string | null> {
+  return (await unitsFor(accountId)).find((u) => u.userId === userId)?.userId ?? null;
+}
+
+/** Högst så här många enheter i ett företag. */
+export const MAX_UNITS = 50;
+
+/** Företagets enheter, i bokstavsordning, med hur många aktiva personer varje har. */
+export async function companyUnits(companyId: string) {
+  const units = await unscoped(() => prisma.unit.findMany({ where: { companyId }, select: { id: true, name: true, createdAt: true, _count: { select: { users: { where: { active: true, readLink: null } } } } } }));
+  return units.map((u) => ({ id: u.id, name: u.name, createdAt: u.createdAt, people: u._count.users })).sort((a, b) => a.name.localeCompare(b.name, "sv"));
+}
+
+export type AddUnitResult = { ok: true; unitId: string; userId: string } | { ok: false; error: "name-used" | "too-many" };
+
+/**
+ * Lägger till en enhet i företaget (docs/grunden.md). Den som lägger till den blir ansvarig där, med samma
+ * inloggning. `setup` lägger in det företagets moduler börjar med på den nya enheten (paketen ligger utanför
+ * grunden, så sidan skickar med det).
+ */
+export async function addUnit(actor: Actor, companyId: string, name: string, by: { accountId: string; name: string }, setup?: (db: Db) => Promise<void>): Promise<AddUnitResult> {
+  const units = await companyUnits(companyId);
+  if (units.length >= MAX_UNITS) return { ok: false, error: "too-many" };
+  if (units.some((u) => u.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: "name-used" };
+  const account = await prisma.account.findUnique({ where: { id: by.accountId }, select: { companyId: true } });
+  if (account?.companyId !== companyId) throw new ScopeError("Inloggningen hör inte till företaget.");
+  const unit = await audited(actor, (db) => db.unit.create({ data: { name, companyId } }));
+  const userId = await withUnit(unit.id, () =>
+    audited(actor, async (db) => {
+      const user = await db.user.create({ data: { accountId: by.accountId, name: by.name, role: "ADMIN" } });
+      await setup?.(db);
+      return user.id;
+    }),
+  );
+  return { ok: true, unitId: unit.id, userId };
 }

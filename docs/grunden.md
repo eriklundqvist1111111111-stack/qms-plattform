@@ -13,8 +13,33 @@ förskoleappens inloggning, spärr, handlingsplan och översikt och qms-appens �
 - **Användaren** (`User`) är personen på en enhet, med sin roll där. En person kan ha en rad per enhet,
   alla i samma företag. En e-postadress kan bara höra till ett företag.
 
-I steg 1 går det inte att lägga till fler enheter i appen eller att byta enhet; det kommer i steg 12.
-Uppdelningen finns redan nu, så att inget behöver byggas om då.
+### Flera enheter
+
+Ett företag med flera arbetsplatser (två förskolor, ett kök till) ger var och en sin egen enhet.
+
+- **Lägga till en enhet:** *Inställningar → Enheter* (`/settings/units`), bara för ansvariga. Den som lägger
+  till enheten blir ansvarig där, med samma inloggning, och bjuder sedan in dem som arbetar där.
+- **Enheten börjar tom.** Inget kopieras från en annan enhet. Det företagets moduler behöver för att börja
+  (dokumentens områden och typer) läggs in, som när företaget lades upp.
+- **Egna uppgifter per enhet:** ärenden, kontroller, platser med QR-koder, handlingsplanen, guiden,
+  användarna och ändringsloggen. Spärren (nedan) håller dem isär.
+- **Gemensamt för företaget:** namnet, språket, modulerna, paketet och utseendet. En ansvarig på vilken
+  enhet som helst kan ändra dem. Slås en modul på läggs dess början in på alla enheter.
+- **Byta enhet:** den som har fler än en enhet ser enhetens namn som en länk i menyn. Den leder till
+  *Byt enhet* (`/units`), med personens enheter och rollen på varje. Man arbetar på en enhet i taget.
+  Sessionen pekar om till personens rad på den andra enheten, utan ny inloggning.
+- **Vid inloggningen** öppnas enheten personen senast valde i den webbläsaren (kakan `qms_unit`, som bara
+  innehåller radens id), annars den första i bokstavsordning.
+- **Bjuda in någon som redan finns i företaget:** personen får rollen direkt, utan länk, och byter själv
+  enhet.
+- **Namnet** är unikt i företaget. Högst 50 enheter.
+- **En enhet går inte att ta bort i appen:** allt som är sparat där skulle försvinna.
+- **Demon** har en enhet, och där går det inte att lägga till fler.
+- I koden: `addUnit`, `companyUnits`, `switchTo` och `userForLogin` i `src/core/accounts.ts`,
+  `moveSession` i `src/core/auth.ts`. Tester: `src/core/__tests__/add-unit.db.test.ts`,
+  `src/core/__tests__/units.db.test.ts` och `e2e/units.spec.ts`.
+
+Kvar av steg 12 (docs/plan.md): alla enheter på en sida, gemensamma underlag och behörighet per roll.
 
 ## Roller
 
@@ -29,7 +54,7 @@ Uppdelningen finns redan nu, så att inget behöver byggas om då.
 - Ingen kan stänga av sig själv, så det finns alltid minst en ansvarig.
 - Reglerna finns i `src/core/roles.ts`. Varje åtgärd på servern kontrollerar rollen (`requireUser` med
   `admin` eller `write`); att en knapp inte visas är inte skyddet.
-- Behörighet per roll och modul kommer i steg 12.
+- Behörighet per roll och modul kommer i steg 12d.
 
 ## Inloggning och inbjudan
 

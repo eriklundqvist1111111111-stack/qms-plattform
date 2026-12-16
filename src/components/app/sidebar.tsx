@@ -24,6 +24,8 @@ type Props = {
   logo: string | null;
   /** Enhetens namn, när det är ett annat än företagets. */
   unit: string | null;
+  /** Texten på länken till Byt enhet, när personen har fler än en enhet. */
+  switchUnit?: string | null;
   items: NavItem[];
   /** Sökfältet, när en påslagen modul har en sökning. Leder till modulens sida med ?q=… */
   search: { action: string; label: string } | null;
@@ -36,7 +38,7 @@ type Props = {
  * Glasmenyn: till vänster på datorn, där den går att fälla ihop till en smal list, och överst på smal
  * skärm med menyvalen i rader. Det valda menyvalet har toningen.
  */
-export function Sidebar({ appName, company, logo, unit, items, search, user, labels, initialClosed }: Props) {
+export function Sidebar({ appName, company, logo, unit, switchUnit = null, items, search, user, labels, initialClosed }: Props) {
   const path = usePathname();
   const [closed, setClosed] = useState(initialClosed);
   const toggle = () => {
@@ -63,7 +65,10 @@ export function Sidebar({ appName, company, logo, unit, items, search, user, lab
         <span className={`flex min-w-0 flex-col ${text}`}>
           <b className="text-lg leading-[22px]">{appName}</b>
           <small className="truncate text-[13px] leading-4 text-muted">{company}</small>
-          {unit && <small className="truncate text-[13px] leading-4 text-muted">{unit}</small>}
+          {unit && !switchUnit && <small className="truncate text-[13px] leading-4 text-muted">{unit}</small>}
+          {unit && switchUnit && (
+            <Link href="/units" aria-label={`${unit}. ${switchUnit}`} className="truncate text-[13px] leading-4 font-semibold text-brand-text underline">{unit}</Link>
+          )}
         </span>
       </div>
 
