@@ -18,11 +18,35 @@ oberoende granskning.
 | Indata | Allt som kommer från en webbläsare granskas innan det sparas. | Zod, i varje modul |
 | Filer | Ligger privat i Frankfurt, hämtas bara genom appen av den som är inloggad och laddas alltid ner som bilaga. Bara vissa sorters filer tas emot, högst 25 MB. | docs/dokument.md |
 | Webbläsaren | Sidan får inte bäddas in på andra webbplatser, tvingar krypterad anslutning och lämnar inte ut adresser till andra sajter. Kamera, mikrofon och plats är avstängda. | `next.config.ts` |
+| Skript på sidan | Webbläsaren kör bara skript som bär en slumpad nyckel som är ny för varje sidvisning. Se *Reglerna för skript* nedan. | `src/core/csp.ts`, `src/proxy.ts` |
 | Barn | I en förskola sparas inga uppgifter om barn, och en spärr varnar för namn i fritext. | docs/forskola.md |
 | E-post | Innehåller aldrig fritext från en rapport. | docs/paminnelser.md |
 | Demon | Påhittade uppgifter, bara via personlig länk, och den skickar aldrig riktig e-post. | docs/demo.md |
 | Var uppgifterna finns | Databasen (Neon) och filerna (Vercel Blob) ligger i Frankfurt. | docs/drift.md |
 | Hemligheter | Nycklar ligger bara i Vercels inställningar, aldrig i koden. | docs/drift.md |
+
+## Reglerna för skript
+
+Varje sida skickas med regler för vad webbläsaren får hämta och köra (på engelska Content Security Policy).
+De är ett extra skydd: skulle någon lyckas få in skadlig kod i en text som visas på sidan, kör webbläsaren
+den inte.
+
+- **Skript:** bara de som bär sidvisningens slumpade nyckel. Next sätter nyckeln på appens egna skript.
+  Skript som är inskrivna i sidans text, till exempel i en bild som inte går att ladda, körs inte.
+- **Bilder, typsnitt och stilmallar:** bara appens egna. Stil direkt på ett element är tillåten, eftersom
+  kundens färger sätts så (docs/utseende.md).
+- **Anrop:** bara till appen själv, och till Vercels fillagring för uppladdning av filer (docs/dokument.md).
+- **Formulär** skickas bara till appen, och sidan kan inte bäddas in på andra webbplatser.
+- Bilder och filer som hämtas genom appen har egna, hårdare regler och går inte genom `src/proxy.ts`.
+
+**Behöver appen något nytt utifrån** (ett skript, en bild eller ett anrop till en annan tjänst) ska det
+läggas till i `src/core/csp.ts`. Annars stoppar webbläsaren det, utan att något syns på skärmen.
+
+Vercels egen kommentarsruta på förhandsversioner stoppas av reglerna. Det är meningen.
+
+Tester: `src/core/__tests__/csp.test.ts` och `e2e/csp.spec.ts`, som går igenom sidorna i demon, ser att
+inget som appen behöver stoppas och att ett insmugglat skript inte körs. Uppladdningen till den riktiga
+fillagringen går inte att prova i testerna: den provas för hand (docs/drift.md).
 
 ## Paketen
 
@@ -43,18 +67,16 @@ Appen använder få paket. `npm audit` ska visa **0 kända sårbarheter**.
 
 I den ordning det bör göras.
 
-1. **Regler för vilka skript sidan får köra (CSP).** Ett extra skydd om någon lyckas få in skadlig kod.
-   Finns i dag bara på bilder och filer.
-2. **Tvåstegsinloggning** för den ansvariga: en kod från mobilen utöver lösenordet.
-3. **Prova att läsa tillbaka databasen.** Neon sparar historik, men återläsningen är aldrig övad. Skriv ner
+1. **Tvåstegsinloggning** för den ansvariga: en kod från mobilen utöver lösenordet.
+2. **Prova att läsa tillbaka databasen.** Neon sparar historik, men återläsningen är aldrig övad. Skriv ner
    stegen här när det är gjort.
-4. **Egna kopior av databasen för förhandsversioner** (Neons förhandsgrenar), innan riktiga kunder börjar
+3. **Egna kopior av databasen för förhandsversioner** (Neons förhandsgrenar), innan riktiga kunder börjar
    (docs/drift.md).
-5. **Papper till kunderna:** personuppgiftsbiträdesavtal, en lista över underleverantörer (Vercel, Neon och
+4. **Papper till kunderna:** personuppgiftsbiträdesavtal, en lista över underleverantörer (Vercel, Neon och
    Resend när e-posten är igång) och en rutin för vad som görs om något händer (anmälan till IMY inom 72
    timmar enligt artikel 33 i dataskyddsförordningen).
-6. **En oberoende granskning** (penetrationstest) innan appen säljs brett.
-7. **Larm** när något går fel på den riktiga sidan. I dag syns fel bara i Vercels loggar.
+5. **En oberoende granskning** (penetrationstest) innan appen säljs brett.
+6. **Larm** när något går fel på den riktiga sidan. I dag syns fel bara i Vercels loggar.
 
 ## Om något händer
 
