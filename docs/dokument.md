@@ -65,6 +65,8 @@ Hur långt i förväg ett dokument visas som *Snart* styrs av enhetens **varning
 | Se registret och historiken | ja | ja | ja |
 | Lägga in och ändra dokument, registrera och rätta versioner | ja | ja | nej |
 | Ta bort dokument, sköta områden och typer | ja | nej | nej |
+| Kvittera att man har läst, skriva in någon utan inloggning | ja | ja | nej |
+| Bestämma att ett dokument ska kvitteras, ta bort en inskriven kvittens | ja | nej | nej |
 
 ## Ändringsloggen
 
@@ -121,9 +123,42 @@ databasen. Aldrig i databasen: där står bara vad filen heter och var den ligge
   och `src/app/(app)/(documents)/documents/file-parts.tsx`. Tester: `src/core/__tests__/file-rules.test.ts`,
   `document-files.db.test.ts` och `e2e/files.spec.ts`.
 
+## Kvittens på att personalen har läst
+
+Den ansvariga kan bestämma att ett dokument ska kvitteras, med knappen **Personalen ska kvittera dokumentet**
+på dokumentets sida. Det är avstängt från början, och gäller ett dokument i taget.
+
+- **Var och en kvitterar själv.** Alla som är inloggade och arbetar i appen (ansvarig, personal,
+  skyddsombud) får en knapp på dokumentets sida: *Jag har läst och förstått version 3*. Läsare, till
+  exempel en revisor, ska inte kvittera och räknas inte.
+- **Det står bland det som ska göras.** Dokumentet ligger på personens översikt (*Läs och kvittera:
+  POL-002 Arbetsmiljöpolicy*) tills det är kvitterat. Flera dokument samlas på en rad.
+- **En ny version kvitteras på nytt.** Kvittensen gäller versionen, inte dokumentet. De gamla
+  kvittenserna ligger kvar på den gamla versionen.
+- **Den som saknar inloggning skrivs in.** Under *Lägg till någon utan inloggning* skriver den ansvariga
+  eller personalen in ett namn, till exempel efter en genomgång på ett möte. Raden märks *inskriven*, och
+  samma namn tas emot en gång per version. Bara den ansvariga kan ta bort en inskriven rad. Det man har
+  kvitterat själv går inte att ta bort.
+- **Sidan visar läget:** *2 av 3 har kvitterat*, vilka som har gjort det och när, och vilka som återstår.
+- **Den som bara får se dokumenten** (behörighet per roll, docs/grunden.md) kan ändå kvittera: att
+  kvittera är inte att ändra i registret.
+- **Revisionsmappen** får filen *Kvittenser* (dag, dokument och version, titel, namn och hur) när något har
+  kvitterats under perioden.
+- **Ändringsloggen:** *Kim Kollega kvitterade POL-002 v2*, *Skrev in att Sara Sommarvikarie har läst POL-002
+  v2* och *Tog bort kvittensen för …*.
+- **Slutar dokumentet kräva kvittens** försvinner det från allas översikt. Det som redan är kvitterat
+  ligger kvar.
+
+Ingen e-post skickas och det finns ingen QR-kod för kvittens i den här versionen. I demon ska
+arbetsmiljöpolicyn kvitteras: två har gjort det, en är inskriven och en återstår.
+
+I koden: tabellen `DocumentAck` (en rad per person och version) och fältet `Document.mustRead`,
+`src/modules/documents/acks.ts`, och knapparna i `file-parts.tsx`. Tester:
+`src/core/__tests__/document-acks.db.test.ts` och `e2e/acks.spec.ts`.
+
 ## Inte med än
 
-En egen ändringshistorik på dokumentets sida, och kvittens på att personalen har läst ett dokument.
+En egen ändringshistorik på dokumentets sida.
 
 ## Tester
 

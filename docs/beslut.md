@@ -2,6 +2,20 @@
 
 Nyaste överst.
 
+## December 2026 – kvittens på lästa dokument
+
+- **Ett val per dokument, avstängt från början.** De flesta dokument i ett register behöver inte kvitteras,
+  och en lista där allt ska kvitteras blir inte läst.
+- **Kvittensen gäller versionen.** En ny version ska kvitteras på nytt: det är just ändringen personalen
+  ska ha sett. De gamla kvittenserna sparas.
+- **Var och en kvitterar med sin egen inloggning,** och det går inte att ångra. Den som saknar inloggning
+  skrivs in med namn av någon som arbetar i appen, och raden märks *inskriven* så att det syns att personen
+  inte gjorde det själv. Det är samma tänk som för introduktionen (docs/kompetens.md).
+- **Läsare kvitterar inte.** De är oftast utomstående (revisor, kund) och ska inte räknas som personal.
+- **Att kvittera kräver inte rätt att ändra i dokumenten.** Den som bara får se delen kan kvittera.
+- **Ingen QR-kod och ingen e-post i den här versionen.** En QR-kod utan inloggning visar inte vem som
+  kvitterade, och e-posten är inte igång än. Påminnelsen är raden på översikten.
+
 ## December 2026 – uppladdning av filer till dokument
 
 - **Filerna ligger i Vercel Blob, privat och i Frankfurt** (användarens val, före *i databasen*). Det klarar

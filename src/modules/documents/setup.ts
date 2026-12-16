@@ -45,6 +45,14 @@ export async function demo(db: Db, { people, now }: DemoIds): Promise<void> {
       const before = addMonths(signedAt, -12);
       await db.documentVersion.create({ data: { documentId: doc.id, version: String(Number(d.version) - 1), signedAt: fromIso(before), validMonths: 12, reviewAt: fromIso(signedAt), obsoleteAt: fromIso(signedAt), createdById: people.admin } });
     }
-    await db.documentVersion.create({ data: { documentId: doc.id, version: d.version, signedAt: fromIso(signedAt), validMonths: 12, reviewAt: fromIso(reviewAt), createdById: people.admin } });
+    const current = await db.documentVersion.create({ data: { documentId: doc.id, version: d.version, signedAt: fromIso(signedAt), validMonths: 12, reviewAt: fromIso(reviewAt), createdById: people.admin } });
+    // Arbetsmiljöpolicyn ska kvitteras: två har gjort det själva, en är inskriven och en återstår.
+    if (d.code === "POL-002") {
+      await db.document.update({ where: { id: doc.id }, data: { mustRead: true } });
+      const label = `${d.code} v${d.version}`;
+      const users = await db.user.findMany({ where: { id: { in: [people.admin, people.safety] } }, select: { id: true, name: true } });
+      for (const u of users) await db.documentAck.create({ data: { versionId: current.id, label, userId: u.id, name: u.name, how: "app", createdAt: fromIso(shift(-20)) } });
+      await db.documentAck.create({ data: { versionId: current.id, label, name: "Sara Sommarvikarie", how: "paper", addedByName: users.find((u) => u.id === people.admin)?.name ?? "", createdAt: fromIso(shift(-18)) } });
+    }
   }
 }

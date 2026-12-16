@@ -9,10 +9,12 @@ import { prisma } from "@/core/db";
 import { fmt } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { fileStore } from "@/core/files";
+import { acknowledge, acknowledgeFor, removeAck, setMustRead } from "@/modules/documents/acks";
 import { attachFile, detachFile, filesOfDocument } from "@/modules/documents/files";
 import { removeFile } from "@/core/files";
 import { messages } from "@/modules/documents/messages";
 import { compareVersions, documentSchema, firstError, formObject, nameSchema, versionSchema } from "@/modules/documents/rules";
+import { requireUser } from "@/core/auth";
 import { requireModule } from "@/modules/guard";
 
 export type FormState = { error: string | null; done?: number };
@@ -237,4 +239,43 @@ export async function setFileUpload(on: boolean): Promise<string | null> {
   await asUser(user, (db) => db.company.update({ where: { id: user.companyId }, data: { fileUpload: on } }));
   revalidatePath("/", "layout");
   return null;
+}
+
+const docId = (id: string) => String(id).slice(0, 40);
+
+/** Slår på eller av att personalen ska kvittera dokumentet. Bara den ansvariga. */
+export async function mustRead(id: string, on: boolean): Promise<void> {
+  const { user } = await writer({ admin: true });
+  await asUser(user, (db) => setMustRead(db, docId(id), on));
+  revalidatePath("/", "layout");
+}
+
+/**
+ * Den inloggade kvitterar att hen har läst den gällande versionen. Alla som ser Dokument och inte är läsare:
+ * också den som bara får se delen, eftersom det är just de som ska läsa. Svarar med en feltext, eller null.
+ */
+export async function acknowledgeDocument(id: string): Promise<string | null> {
+  const user = await requireModule("documents");
+  const real = await requireUser({ write: true });
+  const res = await asUser(real, (db) => acknowledge(db, docId(id), real));
+  revalidatePath("/", "layout");
+  return res === "gone" ? messages[user.lang].errAckGone : null;
+}
+
+/** Skriver in en kvittens för någon utan inloggning. Den som får arbeta i Dokument. */
+export async function addPaperAck(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const { user, m } = await writer();
+  const name = String(form.get("name") ?? "").trim().slice(0, 100);
+  if (name.length < 2) return { error: m.errAckName };
+  const res = await asUser(user, (db) => acknowledgeFor(db, docId(id), name, user.name));
+  if (res !== "ok") return { error: res === "has" ? m.errAckHas : m.errAckGone };
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
+}
+
+/** Tar bort en inskriven kvittens. Bara den ansvariga. */
+export async function removePaperAck(ackId: string): Promise<void> {
+  const { user } = await writer({ admin: true });
+  await asUser(user, (db) => removeAck(db, docId(ackId)));
+  revalidatePath("/", "layout");
 }

@@ -58,6 +58,17 @@ Bra att veta om webbläsartesterna:
 | `FILE_STORE_DIR` | Bara lokalt och i tester: en mapp där uppladdade filer läggs när fillagringen inte finns. Sätts aldrig i Vercel |
 | `OWNER_KEY` | Nyckeln till ägarsidan (`/owner`), minst 16 tecken. Utan den är sidan avstängd (docs/demo.md) |
 
+## Kvar att göra tillsammans
+
+Det här görs av användaren och Claude ihop, på den riktiga sidan. Stryk det som är klart.
+
+1. **Prova uppladdningen av filer på riktigt.** Testerna lägger filerna i en mapp på datorn, så vägen till
+   den riktiga fillagringen (Vercel Blob) är inte provad. Gör så här: slå på uppladdning under *Dokument →
+   Områden och typer*, ladda upp en PDF till ett dokument, ladda ner den igen och ta bort den.
+2. **Sätt upp e-posten** (docs/paminnelser.md): ett konto hos Resend, en avsändardomän (region Irland), och
+   fyra värden i Vercel: `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` och `APP_URL`. Användaren lägger in
+   värdena själv. Sedan provas en inbjudan och en påminnelse.
+
 ## Ut på nätet
 
 Som för de andra apparna: ett eget projekt på Vercel och en egen databas hos Neon.
