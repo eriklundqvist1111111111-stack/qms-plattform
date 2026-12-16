@@ -59,7 +59,7 @@ test("inbjudan, första inloggningen och att bjuda in en kollega", async ({ page
   await page.getByText("+ Bjud in en användare").click();
   await page.getByLabel("Namn", { exact: true }).fill("Kim Kollega");
   await page.getByLabel("E-post", { exact: true }).fill(`kollega-${email}`);
-  await page.getByLabel("Roll").selectOption("READER");
+  await page.getByLabel("Roll", { exact: true }).selectOption("READER");
   await page.getByRole("button", { name: "Skapa inbjudan" }).click();
   const invite = await page.getByLabel("Länk till inbjudan").inputValue();
   expect(invite).toMatch(/\/invite\/[\w-]{20,}$/);

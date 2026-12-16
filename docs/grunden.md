@@ -82,7 +82,7 @@ enheter där hen också är ansvarig.
   avstängd erbjuder inget.
 - Tester: `src/core/__tests__/share.db.test.ts` och `e2e/share.spec.ts`.
 
-Kvar av steg 12 (docs/plan.md): behörighet per roll.
+Behörigheten per roll står under *Roller* nedan. Steg 12 är därmed klart.
 
 ## Roller
 
@@ -97,7 +97,42 @@ Kvar av steg 12 (docs/plan.md): behörighet per roll.
 - Ingen kan stänga av sig själv, så det finns alltid minst en ansvarig.
 - Reglerna finns i `src/core/roles.ts`. Varje åtgärd på servern kontrollerar rollen (`requireUser` med
   `admin` eller `write`); att en knapp inte visas är inte skyddet.
-- Behörighet per roll och modul kommer i steg 12d.
+
+### Behörighet per roll
+
+Under *Inställningar → Behörighet per roll* (`/settings/access`) väljer den ansvariga, för varje påslagen
+modul och varje roll, en av tre nivåer:
+
+| Nivå | Vad rollen kan |
+| --- | --- |
+| **Ser inte** | Modulen finns inte i menyn för rollen, sidorna går inte att öppna, och det modulen visar på översikten och i Året är borta. |
+| **Ser** | Rollen läser allt i modulen, men ändrar inget. |
+| **Arbetar** | Rollen lägger till och ändrar. Det som bara den ansvariga får göra är fortfarande bara för den ansvariga. |
+
+- **Från början är allt som förut:** personal och skyddsombud arbetar i alla moduler, och läsaren ser allt.
+  Ingen kund märker något förrän någon ändrar.
+- **Den ansvariga har alltid allt,** och **en läsare kan aldrig få arbeta.** En läslänk (till en revisor)
+  följer det som gäller för Läsare.
+- Det gäller **hela företaget**, alla enheter, och sparas på företaget (`Company.access`). Bara det som är
+  ändrat sparas.
+- **Grunden omfattas inte:** översikten, handlingsplanen, guiden och inställningarna följer rollen som
+  förut.
+- **Det som görs via en QR-kod utan inloggning påverkas inte.**
+- **Sammanfattningar på andra sidor** kan fortfarande nämna en modul som rollen inte ser: en åtgärd i
+  handlingsplanen, en rad i en kravlista. Sidan säger det.
+- Ändringen står i ändringsloggen, i klartext (*Personal: Leverantörer ser inte*).
+
+Så är det byggt: reglerna är rena funktioner i `src/core/access.ts`. Kontrollen sitter på **ett** ställe,
+`requireModule` (`src/modules/guard.ts`), som varje sida och åtgärd i en modul redan börjar med:
+
+- ser rollen inte modulen finns sidan inte;
+- får rollen bara se modulen är personen en **läsare inne i den modulen** (`roleIn`), så att modulens sidor
+  visar det en läsare ser utan att någon sida behöver ändras;
+- `write` kräver att rollen får arbeta i modulen.
+
+Menyn, översikten och Året frågar modulerna genom `hooksFor` (`src/modules/hook-registry.ts`), som bara tar
+med modulerna rollen ser och ger varje modul personen med rollen hen har där. Tester:
+`src/core/__tests__/access.test.ts` och `e2e/access.spec.ts`.
 
 ## Inloggning och inbjudan
 

@@ -383,7 +383,10 @@ Fyra delar, som byggs var för sig (bestämt december 2026: enheterna först, be
 - **12c – Gemensamma underlag (klart december 2026):** checklistor, dokumentregistret och
   arbetsmiljöpolicyn kopieras från en enhet till de andra, utan att något skrivs över. Hur det fungerar:
   docs/grunden.md.
-- **12d – Behörighet per roll:** vad varje roll får se och göra i varje modul.
+- **12d – Behörighet per roll (klart december 2026):** för varje roll och modul väljer den ansvariga Ser
+  inte, Ser eller Arbetar. Hur det fungerar: docs/grunden.md.
+
+Steg 12 är därmed klart, och med det de tolv stegen i planen.
 
 ## Senare
 

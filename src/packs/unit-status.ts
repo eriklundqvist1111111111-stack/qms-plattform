@@ -12,7 +12,7 @@ import { loadOverview } from "@/core/overview-store";
 import type { Role } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import type { UnitStatus } from "@/core/units-overview";
-import { activeHooks } from "@/modules/hook-registry";
+import { hooksFor } from "@/modules/hook-registry";
 import { guideFor } from "./guide-for";
 
 type Row = { userId: string; unitId: string; unitName: string; role: Role };
@@ -20,8 +20,7 @@ type Row = { userId: string; unitId: string; unitName: string; role: Role };
 export async function unitStatus(user: SessionUser, row: Row, m: Messages, lang: Lang, now = new Date()): Promise<UnitStatus> {
   // Personen som hen är på den enheten: modulerna visar det som rollen där får se.
   const there: SessionUser = { ...user, id: row.userId, unitId: row.unitId, unitName: row.unitName, role: row.role };
-  const ctx = { user: there, lang, now };
-  const fromModules = (await Promise.all(activeHooks(there).map((a) => a.hooks.todo?.(ctx) ?? []))).flat();
+  const fromModules = (await Promise.all(hooksFor(there).map((a) => a.hooks.todo?.({ user: a.user, lang, now }) ?? []))).flat();
   const guide = (await guideFor(there)).state;
   const left = guide.total - guide.answered;
   const guideTodo = guide.next ? [{ key: "guide", title: guide.answered > 0 ? m.guide.todoContinue : m.guide.todoStart, text: left === 1 ? m.guide.todoTextOne : fmt(m.guide.todoText, { n: left }), href: "/guide", urgent: false }] : [];

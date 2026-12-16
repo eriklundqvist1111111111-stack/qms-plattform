@@ -11,7 +11,8 @@ import { logoUrl } from "@/core/logo";
 import { enabledModules, moduleMenu } from "@/core/modules";
 import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
-import { activeHooks } from "@/modules/hook-registry";
+import { canSee } from "@/core/access";
+import { hooksFor } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { guideAreas } from "@/packs/guide-for";
 
@@ -23,14 +24,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const due = await withUnit(user.unitId, () => prisma.action.findMany({ where: { doneAt: null, dueDate: { not: null } }, select: { dueDate: true } }));
   const late = due.filter((a) => isOverdue(a.dueDate)).length;
   // Modulernas egna siffror, och sökfältet för den första modulen som har en sökning.
-  const badges = Object.fromEntries(await Promise.all(activeHooks(user).map(async (a) => [`/${a.key}`, (await a.hooks.badge?.({ user, lang, now: new Date() })) ?? undefined] as const)));
-  const searchable = enabledModules(MODULES, user).find((mod) => mod.search);
+  const badges = Object.fromEntries(await Promise.all(hooksFor(user).map(async (a) => [`/${a.key}`, (await a.hooks.badge?.({ user: a.user, lang, now: new Date() })) ?? undefined] as const)));
+  // Bara modulerna som rollen ser (docs/grunden.md, Behörighet per roll).
+  const searchable = enabledModules(MODULES, user).find((mod) => mod.search && canSee(user.role, mod.key, user.access));
   const items: NavItem[] = [
     { href: "/overview", label: m.nav.overview, icon: "home" },
     { href: "/plan", label: m.nav.plan, icon: "list-checks", badge: late ? { count: late, label: m.nav.badgeLate, hot: true } : undefined },
     // Kom igång-guiden finns när företagets paket har frågor.
     ...(guideAreas(user).length > 0 ? [{ href: "/guide", label: m.nav.guide, icon: "compass" as const }] : []),
-    ...moduleMenu(MODULES, user, lang).map((it) => ({ ...it, badge: badges[it.href] })),
+    ...moduleMenu(MODULES, user, lang).filter((it) => canSee(user.role, it.href.slice(1), user.access)).map((it) => ({ ...it, badge: badges[it.href] })),
     { href: "/settings", label: m.nav.settings, icon: "settings" },
   ];
   // Den som har fler än en enhet ser enhetens namn som en länk till Byt enhet. Inte med en läslänk.

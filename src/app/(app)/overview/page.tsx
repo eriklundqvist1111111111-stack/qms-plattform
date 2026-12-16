@@ -10,7 +10,7 @@ import { getT } from "@/core/i18n/server";
 import { loadOverview } from "@/core/overview-store";
 import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
-import { activeHooks } from "@/modules/hook-registry";
+import { hooksFor } from "@/modules/hook-registry";
 import { guideFor } from "@/packs/guide-for";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,15 +24,15 @@ export default async function OverviewPage() {
   const o = m.overview;
   const now = new Date();
   // Modulerna som är på lägger sina brådskande saker överst, och visar sin egen del under.
-  const ctx = { user, lang, now };
-  const active = activeHooks(user);
-  const fromModules = (await Promise.all(active.map((a) => a.hooks.todo?.(ctx) ?? []))).flat();
+  // Bara modulerna som rollen ser, och var och en med rollen personen har där.
+  const active = hooksFor(user);
+  const fromModules = (await Promise.all(active.map((a) => a.hooks.todo?.({ user: a.user, lang, now }) ?? []))).flat();
   // Guiden står kvar bland det första tills alla frågor är besvarade. Det som brådskar går ändå före.
   const guide = (await guideFor(user)).state;
   const left = guide.total - guide.answered;
   const guideTodo = guide.next ? [{ key: "guide", title: guide.answered > 0 ? m.guide.todoContinue : m.guide.todoStart, text: left === 1 ? m.guide.todoTextOne : fmt(m.guide.todoText, { n: left }), href: `/guide/${guide.next}`, urgent: false }] : [];
   const first = [...guideTodo, ...fromModules];
-  const sections = await Promise.all(active.map(async (a) => ({ key: a.key, node: await a.hooks.section?.(ctx) })));
+  const sections = await Promise.all(active.map(async (a) => ({ key: a.key, node: await a.hooks.section?.({ user: a.user, lang, now }) })));
   const { todo, soon, summary, warnDays } = await withUnit(user.unitId, () => loadOverview(user.unitId, o, lang, now, first));
   return (
     <>

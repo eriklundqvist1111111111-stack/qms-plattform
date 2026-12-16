@@ -8,8 +8,9 @@ import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
+import { requireUser } from "@/core/auth";
 import { requireModule } from "@/modules/guard";
-import { activeHooks } from "@/modules/hook-registry";
+import { hooksFor } from "@/modules/hook-registry";
 import { messages } from "@/modules/year/messages";
 import { activityStatus, intervalLabel } from "@/modules/year/rules";
 import { activityRows, counts, warnDaysFor } from "@/modules/year/store";
@@ -36,7 +37,9 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
   const rows = status === "all" ? all : all.filter((r) => r.status.kind === status);
   // Det andra påslagna moduler har med datum (t.ex. kontrollerna) visas under, för att året ska gå att se på ett ställe.
   const today = todayIso(now);
-  const others = (await Promise.all(activeHooks(user).filter((a) => a.key !== "year").map(async (a) => ({ key: a.key, group: await a.hooks.scheduled?.({ user, lang, now }) })))).flatMap((o) => (o.group ? [{ key: o.key, ...o.group }] : []));
+  // De andra modulerna frågas med personens egentliga roll: rollen i Året säger inget om vad hen ser i dem.
+  const session = await requireUser();
+  const others = (await Promise.all(hooksFor(session).filter((a) => a.key !== "year").map(async (a) => ({ key: a.key, group: await a.hooks.scheduled?.({ user: a.user, lang, now }) })))).flatMap((o) => (o.group ? [{ key: o.key, ...o.group }] : []));
   const n = counts(all);
   const labels: Record<StatusFilter, string> = { all: m.filterAll, late: m.filterLate, soon: m.filterSoon, planned: m.filterPlanned };
 

@@ -104,7 +104,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - **Det som görs utan inloggning tar aldrig emot vad som ska kontrolleras eller sparas från mobilen:**
   punkterna i en checklista kommer från databasen, mobilen skickar bara svaret per nummer.
 - **Varje sida och åtgärd i en modul börjar med `requireModule("<modul>")`** (ett test kontrollerar
-  det). En koppling mellan två moduler (t.ex. fältet Leverantör på en avvikelse) visas bara när båda är
+  det). Där sitter också behörigheten per roll (docs/grunden.md): använd användaren som `requireModule` ger
+  tillbaka, och fråga modulerna från grunden med `hooksFor`, så följer en ny modul reglerna av sig själv. En koppling mellan två moduler (t.ex. fältet Leverantör på en avvikelse) visas bara när båda är
   på.
 - **Branschens innehåll ligger i paketet** (`src/packs/<paket>`): frågor, checklistor, mallar och ord.
   Ingen kod i en modul får fråga vilken bransch det är: modulen läser bara sin egen del
