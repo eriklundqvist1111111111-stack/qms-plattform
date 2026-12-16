@@ -214,6 +214,8 @@ const sv = {
   fieldEndedAt: "Avslutad",
   fieldNote: "Anteckning",
   fieldResults: "Resultat",
+  shareLabel: "Arbetsmiljöpolicyn",
+  shareDetail: "Policyns text, {n} delar. Varje enhet går igenom den och fastställer den själv.",
 };
 
 export type WorkEnvMessages = typeof sv;
@@ -431,6 +433,8 @@ const en: WorkEnvMessages = {
   fieldEndedAt: "Ended",
   fieldNote: "Note",
   fieldResults: "Result",
+  shareLabel: "The work environment policy",
+  shareDetail: "The text of the policy, {n} parts. Each unit goes through it and adopts it itself.",
 };
 
 export const messages: Record<Lang, WorkEnvMessages> = { sv, en };

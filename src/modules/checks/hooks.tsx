@@ -2,14 +2,14 @@
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
-import { fromIso, toIso } from "@/core/dates";
+import { fromIso, toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { messages } from "./messages";
-import { intervalLabel, isDaily, readResults, resultText } from "./rules";
+import { intervalLabel, isDaily, nextDate, readResults, resultText } from "./rules";
 import { demo } from "./setup";
 import { checklistRows, counts, qrChecklists, warnDaysFor } from "./store";
 
@@ -184,6 +184,25 @@ export const hooks: ModuleHooks = {
         return [exportDay(r.doneAt), r.checklistName, r.doneByName || null, r.placeName || null, r.source === "qr" ? m.exViaQr : m.exViaApp, results.length, issues.length, issues.map((x) => (x.note ? `${x.text}: ${x.note}` : x.text)).join("; ") || null, r.note || null];
       }),
     }];
+  },
+
+  /**
+   * Gemensamma underlag: checklistorna som används, med punkter och intervall. På den andra enheten läggs de
+   * som saknas (efter namn) in, med nästa tillfälle räknat från i dag. Ansvarig och plats väljs där.
+   */
+  share: {
+    async read(lang) {
+      const lists = await prisma.checklist.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { name: true, note: true, items: true, interval: true } });
+      return lists.length ? { label: messages[lang].shareLabel, detail: fmt(messages[lang].shareDetail, { n: lists.length }), data: lists } : null;
+    },
+    async write(db, data) {
+      const lists = data as { name: string; note: string; items: string[]; interval: string }[];
+      const have = new Set((await db.checklist.findMany({ select: { name: true } })).map((c) => c.name.toLowerCase()));
+      const fresh = lists.filter((l) => !have.has(l.name.toLowerCase()));
+      const today = todayIso();
+      for (const l of fresh) await db.checklist.create({ data: { name: l.name, note: l.note, items: l.items, interval: l.interval, nextAt: fromIso(nextDate(today, l.interval)) } });
+      return { added: fresh.length, skipped: lists.length - fresh.length };
+    },
   },
 
   demo,

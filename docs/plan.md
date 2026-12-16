@@ -380,8 +380,9 @@ Fyra delar, som byggs var för sig (bestämt december 2026: enheterna först, be
   enheter. Varje enhet har sina egna uppgifter. Hur det fungerar: docs/grunden.md.
 - **12b – Alla enheter på en sida (klart december 2026):** läget på varje enhet, de som behöver hjälp
   först, och en samlad lägesrapport att skriva ut. Hur det fungerar: docs/grunden.md.
-- **12c – Gemensamma underlag** som skickas ut till enheterna (policy, dokument, egna punkter i
-  kontrollerna).
+- **12c – Gemensamma underlag (klart december 2026):** checklistor, dokumentregistret och
+  arbetsmiljöpolicyn kopieras från en enhet till de andra, utan att något skrivs över. Hur det fungerar:
+  docs/grunden.md.
 - **12d – Behörighet per roll:** vad varje roll får se och göra i varje modul.
 
 ## Senare

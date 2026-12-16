@@ -155,6 +155,8 @@ const sv = {
   viaQrShort: "Via QR-kod",
   yes: "Ja",
   no: "Nej",
+  shareLabel: "Checklistor",
+  shareDetail: "{n} checklistor, med punkter och hur ofta. Den som ser till att kontrollen görs väljs på varje enhet.",
 };
 
 export type CheckMessages = typeof sv;
@@ -313,6 +315,8 @@ const en: CheckMessages = {
   viaQrShort: "By QR code",
   yes: "Yes",
   no: "No",
+  shareLabel: "Checklists",
+  shareDetail: "{n} checklists, with items and how often. Who makes sure the check is done is chosen in each unit.",
 };
 
 export const messages: Record<Lang, CheckMessages> = { sv, en };
