@@ -2,6 +2,22 @@
 
 Nyaste överst.
 
+## December 2026 – behörighet per roll (steg 12d)
+
+- **Tre nivåer per roll och modul:** Ser inte, Ser, Arbetar (användarens val, före *bara synlig eller dold*
+  och *egna roller*).
+- **Från början som förut.** Inget ändras för någon kund förrän den ansvariga väljer något.
+- **Per företag, inte per enhet,** som modulerna: en roll betyder samma sak på alla enheter.
+- **Kontrollen sitter på ett ställe** (`requireModule`). Den som bara får se en modul blir en läsare inne i
+  den modulen. Då behövde ingen av modulernas sidor ändras, och en ny modul följer reglerna av sig själv.
+- **Den ansvariga har alltid allt, och en läsare kan aldrig få arbeta.** Annars kunde en läslänk till en
+  revisor börja ändra.
+- **Grunden omfattas inte** (översikten, handlingsplanen, guiden): alla behöver dem.
+- **Sammanfattningar på andra sidor kan nämna en dold modul.** Att sålla varje rad i handlingsplanen och
+  kravlistorna efter roll hade gjort listorna olika för olika personer, och svåra att prata om. Sidan med
+  behörigheten säger det. Ärenden om kränkande behandling är redan bara för den ansvariga.
+- **Det som görs via QR-kod utan inloggning påverkas inte:** där finns ingen roll.
+
 ## December 2026 – gemensamma underlag (steg 12c)
 
 - **En kopia, inte en koppling.** Underlaget kopieras till den andra enheten, som sedan äger sitt eget. En

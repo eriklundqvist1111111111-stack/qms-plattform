@@ -39,6 +39,7 @@ export default async function SettingsPage() {
   // Platser med QR-kod finns när någon påslagen modul har något att göra på en plats.
   const usesPlaces = admin && enabledModules(MODULES, user).some((mod) => mod.place);
   const placeCount = usesPlaces ? await withUnit(user.unitId, () => prisma.place.count({ where: { active: true } })) : 0;
+  const accessChanges = Object.values(user.access).reduce((n, row) => n + Object.keys(row ?? {}).length, 0);
   const unitCount = admin ? (await companyUnits(user.companyId)).length : 1;
   const prefs = await withUnit(user.unitId, () => prisma.user.findFirstOrThrow({ where: { id: user.id }, select: { notifyReminders: true, notifyWeekly: true, notifyReports: true } }));
   const emails = admin ? await withUnit(user.unitId, () => recentEmails()) : [];
@@ -125,6 +126,13 @@ export default async function SettingsPage() {
             <h2 id="modules" className="h2">{s.modules}</h2>
             <p className="text-muted">{available ? fmt(s.modulesText, { n: on, total: available }) : s.modulesNone}</p>
             <Link href="/settings/modules" className="btn-secondary mt-auto">{s.openModules}</Link>
+          </section>
+        )}
+        {admin && (
+          <section aria-labelledby="access" className="card flex flex-col items-start gap-3 p-6">
+            <h2 id="access" className="h2">{m.access.card}</h2>
+            <p className="text-muted">{accessChanges ? fmt(m.access.cardChanged, { n: accessChanges }) : m.access.cardDefault}</p>
+            <Link href="/settings/access" className="btn-secondary mt-auto">{m.access.open}</Link>
           </section>
         )}
         {admin && (

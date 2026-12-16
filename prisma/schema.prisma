@@ -32,6 +32,9 @@ model Company {
   /// Företagets eget utseende (docs/utseende.md): huvudfärg, toning, accent och typsnitt. Tomt = standarden.
   /// Formen kontrolleras av src/core/theme.ts varje gång den läses och sparas.
   theme     Json?
+  /// Behörighet per roll och modul (src/core/access.ts): roll -> modulens nyckel -> "none", "read" eller
+  /// "write". Bara det som är ändrat sparas. Tomt = som från början.
+  access    Json?
   /// När logotypen senast byttes. Tomt = ingen logotyp. Själva bilden ligger i CompanyLogo.
   logoAt    DateTime?
   createdAt DateTime @default(now())

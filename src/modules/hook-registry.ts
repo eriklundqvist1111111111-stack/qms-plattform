@@ -3,6 +3,7 @@
  * efter krokarna för de moduler som är påslagna för företaget.
  */
 import "server-only";
+import { canSee, roleIn } from "@/core/access";
 import type { SessionUser } from "@/core/auth";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import type { Lang } from "@/core/i18n";
@@ -33,6 +34,14 @@ export const HOOKS: Record<string, ModuleHooks> = { reports, abuse, excursions, 
 /** Krokarna för modulerna som är på för den inloggades företag, i registrets ordning. */
 export function activeHooks(user: Pick<SessionUser, "isDemo" | "modules">): { key: string; hooks: ModuleHooks }[] {
   return enabledModules(MODULES, user).flatMap((m) => (HOOKS[m.key] ? [{ key: m.key, hooks: HOOKS[m.key]! }] : []));
+}
+
+/**
+ * Krokarna för modulerna personen ser (docs/grunden.md, Behörighet per roll), var och en med personen som hen
+ * är i den modulen: den som bara får se en modul är en läsare där. Till översikten, menyn och Året.
+ */
+export function hooksFor(user: SessionUser): { key: string; hooks: ModuleHooks; user: SessionUser }[] {
+  return activeHooks(user).filter((a) => canSee(user.role, a.key, user.access)).map((a) => ({ ...a, user: { ...user, role: roleIn(user.role, a.key, user.access) } }));
 }
 
 /** Modulen som tar emot brister för företaget, om någon påslagen gör det (docs/moduler.md). */

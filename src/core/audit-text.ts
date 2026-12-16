@@ -50,7 +50,7 @@ export type ModuleAudit = {
 const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey", "questionKey", "answeredById"]);
 
 /** Ordningen fälten visas i. Övriga kommer sist. */
-const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "logoAt", "notifyReminders", "notifyWeekly", "notifyReports", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
+const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "access", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "logoAt", "notifyReminders", "notifyWeekly", "notifyReports", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
 
 /** Det som redan står i meningen visas inte en gång till när något läggs till eller tas bort. */
 const IN_TITLE: Record<string, string[]> = { Company: ["name"], Unit: ["name"], Account: ["email"], User: ["name", "role"], ReadLink: ["name"], Action: ["title"], Place: ["name"], GuideAnswer: ["value"] };
@@ -76,6 +76,15 @@ function label(field: string, m: Messages["audit"]): string {
 /** Ett värde i klartext. */
 export function show(field: string, v: unknown, w: AuditWords): string {
   if (field === "modules" && Array.isArray(v)) return v.length ? v.map((k) => w.moduleName(String(k))).join(", ") : w.m.valueNone;
+  if (field === "access") {
+    // Behörighet per roll: "Personal: Leverantörer ser inte; Läsare: Dokument ser inte".
+    const levels = { none: w.m.accessNone, read: w.m.accessRead, write: w.m.accessWrite } as Record<string, string>;
+    const rows = Object.entries(obj(v)).flatMap(([role, row]) => {
+      const parts = Object.entries(obj(row)).map(([key, level]) => `${w.moduleName(key)} ${levels[String(level)] ?? String(level)}`);
+      return parts.length ? [`${(w.roles as Record<string, string>)[role] ?? role}: ${parts.join(", ")}`] : [];
+    });
+    return rows.length ? rows.join("; ") : w.m.accessDefault;
+  }
   if (v === null || v === undefined || v === "") return NONE;
   if (field === "role" && typeof v === "string") return (w.roles as Record<string, string>)[v] ?? v;
   if (field === "language" && typeof v === "string") return (w.languages as Record<string, string>)[v] ?? v;
