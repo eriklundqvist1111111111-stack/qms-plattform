@@ -2,6 +2,16 @@
 
 Nyaste överst.
 
+## December 2026 – säkerheten och paketen
+
+- **Kända sårbarheter i paketen rättas genom att tvinga lagade versioner** (`overrides` i `package.json`),
+  inte genom att byta till Prisma 7 eller en äldre fillagring, som `npm audit` föreslog. Det ena är ett
+  stort byte och det andra ett steg bakåt.
+- **Kontrollen körs varje måndag** i stället för på varje PR: en ny varning i någon annans paket ska inte
+  stoppa en ändring som inte har med saken att göra.
+- **Läget och det som saknas står i docs/sakerhet.md,** så att det finns en sida att visa kunder och en
+  ordning att arbeta efter.
+
 ## December 2026 – kvittens på lästa dokument
 
 - **Ett val per dokument, avstängt från början.** De flesta dokument i ett register behöver inte kvitteras,
