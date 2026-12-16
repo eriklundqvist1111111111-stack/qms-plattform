@@ -64,24 +64,22 @@ Bra att veta om webbläsartesterna:
 
 Det här görs av användaren och Claude ihop, på den riktiga sidan. Stryk det som är klart.
 
-1. **Prova uppladdningen av filer på riktigt.** Testerna lägger filerna i en mapp på datorn, så vägen till
-   den riktiga fillagringen (Vercel Blob) är inte provad. Byt gärna nyckeln till fillagringen först (Vercel
-   varnar för att den går att läsa: *Rotate Blob Credentials*, och bygg om). Gör sedan så här: slå på uppladdning under *Dokument →
-   Områden och typer*, ladda upp en PDF till ett dokument, ladda ner den igen och ta bort den. Det
-   provar också att reglerna för skript (docs/sakerhet.md) släpper igenom uppladdningen.
-2. **Slå på *Andra steg på ägarsidan*** (docs/sakerhet.md), och spara reservkoderna på papper. Nyckeln
-   `TWO_STEP_KEY` ligger i Vercel sedan 16 december 2026, och tvåstegsinloggningen är provad med en riktig
-   mobil. Nyckeln får aldrig bytas.
-3. **Säkerhetskopiorna** (docs/sakerhet.md, *Säkerhetskopior och återläsning*): se i Neon vilken plan det är
+1. **Säkerhetskopiorna** (docs/sakerhet.md, *Säkerhetskopior och återläsning*): se i Neon vilken plan det är
    och hur lång historiken är, och prova att läsa tillbaka till en gren. Gratisplanen sparar bara 6 timmar:
    innan riktiga kunder börjar behövs minst 7 dagar, alltså planen Launch.
-4. **Egna databaskopior för förhandsversioner** (docs/sakerhet.md, *Förhandsversionerna*): slås på i Vercel,
+2. **Egna databaskopior för förhandsversioner** (docs/sakerhet.md, *Förhandsversionerna*): slås på i Vercel,
    innan riktiga kunder börjar.
-5. **Prova larmet:** öppna ägarsidan, *Larm → Prova larmet → Gör ett provfel*, och se att felet står i
-   listan efteråt. När e-posten är igång: lägg in `ALERT_EMAIL` i Vercel och prova igen, så kommer ett mejl.
-6. **Sätt upp e-posten** (docs/paminnelser.md): ett konto hos Resend, en avsändardomän (region Irland), och
-   fyra värden i Vercel: `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` och `APP_URL`. Användaren lägger in
-   värdena själv. Sedan provas en inbjudan och en påminnelse.
+3. **En egen domän för e-posten,** när företaget har ett namn. I dag går e-posten i Resends provläge: från
+   `onboarding@resend.dev`, och bara till adressen som Resend-kontot har. Med en domän: lägg in den i Resend
+   (region Irland, går inte att ändra efteråt), och byt `EMAIL_FROM` i Vercel. Inget i appen ändras.
+4. **Se att morgonkörningen går:** ägarsidan ska visa *Morgonkörningen: Gick bra senast …* efter klockan 06.
+5. **Byt nyckeln till fillagringen** (Vercel varnar för att den går att läsa: *Rotate Blob Credentials*, bygg
+   om), och prova sedan att ladda upp en fil igen.
+
+Provat på den riktiga sidan 16 december 2026, och klart: uppladdning, nedladdning och borttagning av en fil
+(vägen till Vercel Blob, och att reglerna för skript släpper igenom den), tvåstegsinloggningen med en riktig
+mobil (`TWO_STEP_KEY` ligger i Vercel och får aldrig bytas), andra steget på ägarsidan, larmet med provfel,
+och mejl om larm i Resends provläge.
 
 ## Ut på nätet
 

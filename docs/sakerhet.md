@@ -92,7 +92,7 @@ Vercels egen kommentarsruta på förhandsversioner stoppas av reglerna. Det är 
 
 Tester: `src/core/__tests__/csp.test.ts` och `e2e/csp.spec.ts`, som går igenom sidorna i demon, ser att
 inget som appen behöver stoppas och att ett insmugglat skript inte körs. Uppladdningen till den riktiga
-fillagringen går inte att prova i testerna: den provas för hand (docs/drift.md).
+fillagringen går inte att prova i testerna: den provades för hand 16 december 2026, och gick igenom.
 
 ## Paketen
 
