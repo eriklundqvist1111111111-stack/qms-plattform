@@ -10,6 +10,7 @@ import { fmt, type Lang } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { fieldTitle, TEMPLATE_FIELDS, type ImportRow } from "./import";
+import { acksBetween, toAcknowledge } from "./acks";
 import { saveImport } from "./import-store";
 import { messages } from "./messages";
 import { monthsLabel } from "./rules";
@@ -28,6 +29,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
   const r = op === "DELETE" ? o : n;
   const ctx = obj(entry.context);
   const labels = {
+    mustRead: m.fieldMustRead,
     code: m.code, title: m.docTitle, area: m.area, type: m.type, owner: m.owner, location: m.location, name: m.name,
     version: m.version, signedAt: m.signedAt, validMonths: m.validFor, reviewAt: m.colReview, obsoleteAt: m.fieldObsoleteAt,
   };
@@ -50,6 +52,14 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
         hidden: ["areaId", "typeId", "ownerId", "updatedAt", ...(op === "UPDATE" ? [] : ["code", "title"])],
         before: op === "UPDATE" ? { area: ctx.oldArea, type: ctx.oldType, owner: ctx.oldOwner } : { area: ctx.area, type: ctx.type, owner: ctx.owner },
         after: { area: ctx.area, type: ctx.type, owner: ctx.owner },
+      };
+    }
+    case "DocumentAck": {
+      const who = { name: s(r.name), label: s(r.label) };
+      return {
+        title: fmt(op === "DELETE" ? m.auditAckRemoved : r.how === "paper" ? m.auditAckPaper : m.auditAck, who),
+        labels: {},
+        hidden: ["versionId", "label", "userId", "name", "how", "addedByName"],
       };
     }
     case "DocumentFile":
@@ -86,12 +96,17 @@ export const hooks: ModuleHooks = {
   async todo({ user, lang }) {
     const m = messages[lang];
     const rows = await withUnit(user.unitId, async () => registerRows(await warnDaysFor(user.unitId), m, { status: "late" }));
+    // Det personen själv ska läsa och kvittera. Inte en läsare: hen arbetar inte här.
+    const mine = await withUnit(user.unitId, () => toAcknowledge(user.id));
+    const read = mine.length === 1 ? [{ key: `doc-ack-${mine[0]!.id}`, title: fmt(m.todoAckOne, mine[0]!), text: m.todoAckOneText, href: `/documents/${mine[0]!.id}`, urgent: false }]
+      : mine.length > 1 ? [{ key: "docs-ack", title: fmt(m.todoAckMany, { n: mine.length }), text: `${mine.slice(0, 3).map((d) => d.code).join(", ")}${mine.length > 3 ? " …" : ""}`, href: `/documents/${mine[0]!.id}`, urgent: false }]
+      : [];
     const first = rows[0];
-    if (!first) return [];
+    if (!first) return read;
     if (rows.length === 1) {
-      return [{ key: `doc-${first.id}`, title: fmt(m.todoOne, { code: first.code, title: first.title }), text: fmt(m.lateDays, { n: -first.status.days }), href: `/documents/${first.id}`, urgent: true }];
+      return [...read, { key: `doc-${first.id}`, title: fmt(m.todoOne, { code: first.code, title: first.title }), text: fmt(m.lateDays, { n: -first.status.days }), href: `/documents/${first.id}`, urgent: true }];
     }
-    return [{ key: "docs-late", title: fmt(m.todoMany, { n: rows.length }), text: `${rows.slice(0, 3).map((r) => r.code).join(", ")}${rows.length > 3 ? " …" : ""}`, href: "/documents?status=late", urgent: true }];
+    return [...read, { key: "docs-late", title: fmt(m.todoMany, { n: rows.length }), text: `${rows.slice(0, 3).map((r) => r.code).join(", ")}${rows.length > 3 ? " …" : ""}`, href: "/documents?status=late", urgent: true }];
   },
 
   async badge({ user, lang }) {
@@ -171,7 +186,8 @@ export const hooks: ModuleHooks = {
     const m = messages[ctx.lang];
     const rows = await registerRows(ctx.warnDays, m);
     const widths: Record<string, number> = { code: 14, title: 44, area: 18, type: 16, version: 10, signedAt: 13, validMonths: 20, owner: 22, location: 36 };
-    return [{
+    const acks = await acksBetween(exportRange(ctx));
+    return [...(acks.length ? [{ name: m.exFileAcks, columns: exportColumns(m.exColsAcks, [14, 18, 44, 28, 20]), rows: acks.map((a) => [exportDay(a.createdAt), a.label, a.version.document.title, a.name, a.how === "paper" ? m.ackHowPaper : m.ackHowApp]) }] : []), {
       name: m.exFile,
       columns: [...TEMPLATE_FIELDS.map((f) => ({ title: fieldTitle(f, m), width: widths[f] })), { title: m.colReview, width: 16 }, { title: m.colStatus, width: 16 }],
       rows: [...rows].sort((a, b) => a.code.localeCompare(b.code)).map((r) => [r.code, r.title, r.area, r.type, r.version, fromIso(r.signedAt), r.validMonths, r.owner, r.location, fromIso(r.reviewAt), r.status.label]),

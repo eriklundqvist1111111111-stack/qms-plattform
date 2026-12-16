@@ -1,11 +1,12 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { keepOnError } from "@/components/app/keep-on-error";
 import { fileProblem, safeFileName } from "@/core/file-rules";
 import { fmt } from "@/core/i18n";
 import type { DocMessages } from "@/modules/documents/messages";
-import { attachUploaded, removeUploaded, setFileUpload } from "./actions";
+import { acknowledgeDocument, addPaperAck, attachUploaded, mustRead, removePaperAck, removeUploaded, setFileUpload, type FormState } from "./actions";
 
 type Props = {
   m: DocMessages;
@@ -91,5 +92,57 @@ export function UploadSwitch({ m, on }: { m: DocMessages; on: boolean }) {
       </button>
       {error && <p role="alert" className="font-semibold text-danger">{error}</p>}
     </div>
+  );
+}
+
+/** Slår på eller av att personalen ska kvittera dokumentet. */
+export function MustReadSwitch({ m, id, on }: { m: DocMessages; id: string; on: boolean }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => mustRead(id, !on))} className={on ? "btn-text self-start text-sm" : "btn-secondary self-start"}>
+      {on ? m.ackTurnOff : m.ackTurnOn}
+    </button>
+  );
+}
+
+/** Den inloggade kvitterar att hen har läst den gällande versionen. */
+export function AckButton({ m, id, version }: { m: DocMessages; id: string; version: string }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(async () => setError(await acknowledgeDocument(id)))} className="btn-primary self-start">{fmt(m.ackMine, { v: version })}</button>
+      {error && <p role="alert" className="font-semibold text-danger">{error}</p>}
+    </div>
+  );
+}
+
+/** Skriver in en kvittens för någon utan inloggning. */
+export function PaperAckForm({ m, id }: { m: DocMessages; id: string }) {
+  const [state, action, pending] = useActionState(addPaperAck.bind(null, id), { error: null } as FormState);
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.done) ref.current?.reset();
+  }, [state.done]);
+  return (
+    <form ref={ref} onSubmit={keepOnError(action)} aria-busy={pending} className="flex max-w-md flex-col gap-3 pb-4">
+      <div>
+        <label htmlFor="ack-name" className="label">{m.ackAddName}</label>
+        <input id="ack-name" name="name" required minLength={2} maxLength={100} autoComplete="off" className="field" aria-describedby="ack-name-help" />
+        <p id="ack-name-help" className="pt-1.5 text-[13px] text-muted">{m.ackAddHelp}</p>
+      </div>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      <button type="submit" disabled={pending} className="btn-secondary self-start">{m.ackAdd}</button>
+    </form>
+  );
+}
+
+/** Tar bort en inskriven kvittens, efter en fråga. */
+export function RemoveAck({ m, id, name }: { m: DocMessages; id: string; name: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} className="btn-text text-sm" onClick={() => { if (window.confirm(m.ackConfirmRemove)) start(() => removePaperAck(id)); }}>
+      {fmt(m.ackRemove, { name })}
+    </button>
   );
 }

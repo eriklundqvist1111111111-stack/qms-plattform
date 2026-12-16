@@ -393,7 +393,7 @@ Steg 12 är därmed klart, och med det de tolv stegen i planen.
 
 - Pris och betalning i appen, och att prova en modul gratis i 30 dagar.
 - Flytt av kundernas uppgifter från de gamla apparna.
-- Kvittens på att personalen har läst ett dokument.
+- ~~Kvittens på att personalen har läst ett dokument.~~ Klart (docs/dokument.md).
 - Moduler som redan finns i förskoleappen: kemikalier, lokalen, personalenkäten, arbetsplatsträffen.
 - QR-sidan på fler språk.
 - AI som hjälper till att renskriva en rapport (finns i avvikelse-appen).

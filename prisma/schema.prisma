@@ -121,6 +121,7 @@ model Unit {
   excursionSetup        ExcursionSetup?
   competenceSetup       CompetenceSetup?
   documentFiles         DocumentFile[]
+  documentAcks          DocumentAck[]
   introRuns             IntroRun[]
   crisisRoutines        CrisisRoutine[]
   crisisContacts        CrisisContact[]
@@ -200,6 +201,7 @@ model User {
   abuseCasesClosed      AbuseCase[]           @relation("abuseCloser")
   abusePlansAdopted     AbusePlan[]
   excursionsLed         Excursion[]
+  documentAcks          DocumentAck[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
   activitiesOwned  Activity[]
@@ -384,6 +386,8 @@ model Document {
   owner     User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   /// Var filen finns i företagets eget dokumentsystem: en mapp eller en länk.
   location  String   @default("")
+  /// Personalen ska kvittera att de har läst den gällande versionen (docs/dokument.md).
+  mustRead  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -411,6 +415,7 @@ model DocumentVersion {
   createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime  @default(now())
   file        DocumentFile?
+  acks        DocumentAck[]
 
   @@unique([documentId, version])
   @@index([unitId, obsoleteAt, reviewAt])
@@ -1555,4 +1560,27 @@ model DocumentFile {
   createdAt      DateTime        @default(now())
 
   @@index([unitId])
+}
+
+/// En kvittens på att någon har läst en version av ett dokument (docs/dokument.md). En rad per person och
+/// version. Den som är inloggad kvitterar själv ("app"). För den som saknar inloggning skriver någon in
+/// namnet, t.ex. efter en genomgång på ett möte ("paper").
+model DocumentAck {
+  id          String          @id @default(cuid())
+  unitId      String          @default("")
+  unit        Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  versionId   String
+  version     DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  /// Dokumentet och versionen som de hette, t.ex. "RUT-001 v2", så att ändringsloggen går att läsa.
+  label       String          @default("")
+  userId      String?
+  user        User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name        String
+  /// "app" (personen kvitterade själv, inloggad) eller "paper" (någon skrev in namnet).
+  how         String          @default("app")
+  addedByName String          @default("")
+  createdAt   DateTime        @default(now())
+
+  @@unique([versionId, userId])
+  @@index([unitId, versionId])
 }

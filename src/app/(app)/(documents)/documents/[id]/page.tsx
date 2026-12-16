@@ -12,11 +12,13 @@ import { withUnit } from "@/core/scope";
 import { messages } from "@/modules/documents/messages";
 import { docStatus, monthsLabel, nextVersion } from "@/modules/documents/rules";
 import { warnDaysFor } from "@/modules/documents/store";
+import { requireUser } from "@/core/auth";
 import { requireModule } from "@/modules/guard";
 import { fileSizeText } from "@/core/file-rules";
 import { fileStore, prefixFor } from "@/core/files";
 import { ownerOf } from "@/modules/documents/files";
-import { FileUpload, RemoveFile } from "../file-parts";
+import { ackState } from "@/modules/documents/acks";
+import { AckButton, FileUpload, MustReadSwitch, PaperAckForm, RemoveAck, RemoveFile } from "../file-parts";
 import { DeleteForm, EditDocumentForm, VersionForm } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,8 +38,12 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
       include: { area: true, type: true, owner: { select: { name: true } }, versions: { orderBy: [{ signedAt: "desc" }, { createdAt: "desc" }], include: { createdBy: { select: { name: true } }, file: { select: { id: true, name: true, size: true, uploadedByName: true, createdAt: true } } } } },
     });
     if (!doc) return null;
+    const now = doc.versions.find((v) => !v.obsoleteAt);
     return {
       doc,
+      // Kvittenserna för den gällande versionen, när dokumentet ska kvitteras.
+      acks: doc.mustRead && now ? await ackState(now.id) : null,
+      mine: doc.mustRead && now ? await prisma.documentAck.findFirst({ where: { versionId: now.id, userId: user.id }, select: { createdAt: true } }) : null,
       warnDays: await warnDaysFor(user.unitId),
       areas: await prisma.documentArea.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
       types: await prisma.documentType.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
@@ -45,7 +51,9 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     };
   });
   if (!data) notFound();
-  const { doc, warnDays, areas, types, people } = data;
+  const { doc, warnDays, areas, types, people, acks, mine } = data;
+  // Den som bara får se Dokument ska också kunna kvittera: rollen i delen är då läsare, så den egentliga rollen avgör.
+  const reads = (await requireUser()).role !== "READER";
   const current = doc.versions.find((v) => !v.obsoleteAt);
   const status = current ? docStatus(toIso(current.reviewAt), false, today, warnDays, m) : null;
   const write = canWrite(user.role);
@@ -119,6 +127,51 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               {write && store && <div className="no-print max-w-xl"><FileUpload m={m} versionId={current.id} version={current.version} prefix={prefixFor(user.unitId, ownerOf(current.id))} store={store} /></div>}
             </>
           )}
+        </section>
+      )}
+
+      {current && (acks || isAdmin(user.role)) && (
+        <section aria-labelledby="doc-ack-title" className="card flex flex-col gap-3 p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="doc-ack-title" className="h2">{m.ackTitle}</h2>
+            {acks && <Chip tone={acks.users.done === acks.users.total ? "ok" : "warn"}>{fmt(m.ackCount, acks.users)}</Chip>}
+          </div>
+          {!acks ? (
+            <p className="max-w-[75ch] text-muted">{m.ackOffLead}</p>
+          ) : (
+            <>
+              <p className="text-muted">{fmt(m.ackLead, { v: current.version })}</p>
+              {reads && (mine ? <p className="font-semibold text-ok">{fmt(m.ackMineDone, { v: current.version, day: toIso(mine.createdAt) })}</p> : <div className="no-print"><AckButton m={m} id={doc.id} version={current.version} /></div>)}
+              <div className="grid gap-4 border-t border-line pt-4 md:grid-cols-2">
+                <div>
+                  <h3 className="font-semibold">{m.ackDone}</h3>
+                  {acks.done.length === 0 ? (
+                    <p className="text-sm text-muted">{m.ackNone}</p>
+                  ) : (
+                    <ul className="flex flex-col">
+                      {acks.done.map((a) => (
+                        <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-3 py-1">
+                          <span>{a.name} <span className="text-sm text-muted">{a.how === "paper" ? fmt(m.ackPaper, { day: toIso(a.at) }) : fmt(m.ackLine, { day: toIso(a.at) })}</span></span>
+                          {a.how === "paper" && isAdmin(user.role) && <span className="no-print"><RemoveAck m={m} id={a.id} name={a.name} /></span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-semibold">{m.ackMissing}</h3>
+                  {acks.missing.length === 0 ? <p className="text-sm text-muted">{m.ackAll}</p> : <ul className="flex flex-col">{acks.missing.map((n) => <li key={n} className="py-1">{n}</li>)}</ul>}
+                </div>
+              </div>
+              {write && (
+                <details className="no-print rounded-2xl bg-surface-2 px-4">
+                  <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {m.ackAddTitle}</summary>
+                  <PaperAckForm m={m} id={doc.id} />
+                </details>
+              )}
+            </>
+          )}
+          {isAdmin(user.role) && <div className="no-print"><MustReadSwitch m={m} id={doc.id} on={doc.mustRead} /></div>}
         </section>
       )}
 
