@@ -207,6 +207,11 @@ export const en: Messages = {
     ownerDone: "Two-step login is turned off for {email}.",
     ownerNone: "Nobody with that e-mail has two-step login turned on.",
     ownerActor: "The owner of the service",
+    ownerSelfTitle: "Second step on the owner page",
+    ownerSelfLead: "Then the key is not enough to open the owner page. You also enter a code from an app on your phone.",
+    ownerSelfCodeLead: "The key is right. Now enter the six-digit code from the app on your phone.",
+    ownerSelfOffHelp: "Then the key is enough to open the owner page.",
+    ownerSelfLost: "Do you have neither your phone nor a backup code? Then the row in the table OwnerTwoStep is removed in the database (docs/sakerhet.md).",
   },
   invite: {
     pageTitle: "Choose a password",

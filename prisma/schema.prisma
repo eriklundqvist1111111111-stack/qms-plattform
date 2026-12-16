@@ -278,6 +278,31 @@ model LoginStep {
   createdAt DateTime @default(now())
 }
 
+/// Ägarsidans andra steg (docs/sakerhet.md): hemligheten bakom koderna, krypterad med TWO_STEP_KEY. Högst en
+/// rad. Den gäller först när confirmedAt är satt.
+model OwnerTwoStep {
+  id          String    @id @default("owner")
+  secret      String
+  lastCounter Int       @default(0)
+  confirmedAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+/// Reservkoder till ägarsidans andra steg. Bara en hash sparas, och varje kod fungerar en gång.
+model OwnerCode {
+  id        String    @id @default(cuid())
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+/// En webbläsare som har öppnat ägarsidan med både nyckeln och koden. Id är en hash av kakans nyckel.
+model OwnerPass {
+  id        String   @id
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
 /// Larmen (docs/sakerhet.md): ett fel som hände för en användare på sidan, eller i en körning. Samma fel
 /// räknas upp i stället för att sparas en gång till. Hör inte till något företag, och visas bara på ägarsidan.
 model ErrorEvent {

@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, resolveAlarm, resolveAllAlarms, testAlarm } from "./actions";
+import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
 
 type O = Messages["owner"];
 
@@ -22,6 +22,111 @@ export function KeyForm({ o }: { o: O }) {
       <button type="submit" disabled={pending} className="btn-primary">{o.open}</button>
     </form>
   );
+}
+
+type T2 = Messages["twoStep"];
+
+/** Andra steget efter nyckeln (docs/sakerhet.md). */
+export function OwnerCodeForm({ o, t, login }: { o: O; t: T2; login: Messages["login"] }) {
+  const [state, action, pending] = useActionState(openOwnerCode, {});
+  const [leaving, leave] = useTransition();
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="glass flex flex-col gap-4 rounded-[32px] p-6">
+      <h1 className="h1">{o.title}</h1>
+      <p className="text-muted">{t.ownerSelfCodeLead}</p>
+      <div>
+        <label htmlFor="owner-code" className="label">{login.code}</label>
+        <input id="owner-code" name="code" type="text" autoComplete="one-time-code" autoFocus required maxLength={20} aria-describedby="owner-code-help" className="field id text-xl tracking-widest" />
+        <p id="owner-code-help" className="pt-1.5 text-[13px] leading-[18px] text-muted">{login.codeHelp}</p>
+      </div>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      <button type="submit" disabled={pending} className="btn-primary">{o.open}</button>
+      <button type="button" disabled={leaving} onClick={() => leave(() => lockOwner())} className="btn-text justify-center">{login.codeCancel}</button>
+    </form>
+  );
+}
+
+function OwnerCodeField({ id, label }: { id: string; label: string }) {
+  return (
+    <div>
+      <label htmlFor={id} className="label">{label}</label>
+      <input id={id} name="code" type="text" autoComplete="one-time-code" required maxLength={20} className="field id max-w-56 text-xl tracking-widest" />
+    </div>
+  );
+}
+
+/** Slå på, reservkoder och stäng av ägarsidans andra steg. En komponent, så att reservkoderna står kvar på skärmen. */
+export function OwnerTwoStepPanel({ t, on, left, total, pending }: { t: T2; on: boolean; left: number; total: number; pending: { svg: string; key: string } | null }) {
+  const [confirmed, confirm, confirming] = useActionState(confirmOwnerTwoStep, {});
+  const [renewed, renew, renewing] = useActionState(renewOwnerTwoStepCodes, {});
+  const [off, turnOff, turningOff] = useActionState(turnOffOwnerStep, {});
+  const [busy, start] = useTransition();
+  const [seen, setSeen] = useState<string[] | null>(null);
+  const codes = [renewed.codes, confirmed.codes].find((c) => c && c !== seen) ?? null;
+
+  if (codes) {
+    return (
+      <div className="flex flex-col gap-3">
+        <h3 className="font-semibold">{t.codesTitle}</h3>
+        <p className="max-w-[65ch]">{t.codesLead}</p>
+        <ul aria-label={t.codesTitle} className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-2xl bg-surface-2 p-4">
+          {codes.map((c) => <li key={c} className="id text-lg">{c}</li>)}
+        </ul>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => window.print()} className="btn-secondary">{t.print}</button>
+          <button type="button" onClick={() => setSeen(codes)} className="btn-primary">{t.codesDone}</button>
+        </div>
+      </div>
+    );
+  }
+  if (on) {
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-muted">{fmt(t.codesLeft, { n: left, total })}</p>
+        <details className="rounded-2xl bg-surface-2 px-4">
+          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {t.renewTitle}</summary>
+          <form onSubmit={keepOnError(renew)} aria-busy={renewing} className="flex flex-col items-start gap-3 pb-4">
+            <p className="text-muted">{t.renewHelp}</p>
+            <OwnerCodeField id="owner-renew-code" label={t.currentCode} />
+            {renewed.error && <p role="alert" className="font-semibold text-danger">{renewed.error}</p>}
+            <button type="submit" disabled={renewing} className="btn-secondary">{t.renew}</button>
+          </form>
+        </details>
+        <details className="rounded-2xl bg-surface-2 px-4">
+          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {t.offTitle}</summary>
+          <form onSubmit={keepOnError(turnOff)} aria-busy={turningOff} className="flex flex-col items-start gap-3 pb-4">
+            <p className="text-muted">{t.ownerSelfOffHelp}</p>
+            <OwnerCodeField id="owner-off-code" label={t.currentCode} />
+            {off.error && <p role="alert" className="font-semibold text-danger">{off.error}</p>}
+            <button type="submit" disabled={turningOff} className="btn-secondary">{t.off}</button>
+          </form>
+        </details>
+        <p className="max-w-[65ch] text-sm text-muted">{t.ownerSelfLost}</p>
+      </div>
+    );
+  }
+  if (pending) {
+    return (
+      <div className="flex flex-col gap-3">
+        <h3 className="font-semibold">{t.step1}</h3>
+        <p className="text-muted">{t.appHelp}</p>
+        {/* QR-koden är en SVG som paketet har ritat av adressen: inget i den kommer från en användare. */}
+        <div role="img" aria-label={t.qrLabel} className="w-56 rounded-2xl bg-white p-2 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: pending.svg }} />
+        <p className="text-sm text-muted">{t.step1Help}</p>
+        <p data-testid="owner-two-step-key" className="id text-lg break-all">{pending.key}</p>
+        <h3 className="font-semibold">{t.step2}</h3>
+        <form onSubmit={keepOnError(confirm)} aria-busy={confirming} className="flex flex-col items-start gap-3">
+          <OwnerCodeField id="owner-confirm-code" label={t.currentCode} />
+          {confirmed.error && <p role="alert" className="font-semibold text-danger">{confirmed.error}</p>}
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" disabled={confirming} className="btn-primary">{t.confirm}</button>
+            <button type="button" disabled={busy} onClick={() => start(() => cancelOwnerTwoStep())} className="btn-text">{t.cancel}</button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+  return <div><button type="button" disabled={busy} aria-busy={busy} onClick={() => start(() => startOwnerTwoStep())} className="btn-secondary">{t.start}</button></div>;
 }
 
 type A = Messages["alarms"];

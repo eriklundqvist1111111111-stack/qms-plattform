@@ -33,8 +33,9 @@ Nyaste överst.
   ska gå att byta utan att tvåstegsinloggningen slutar fungera.
 - **Återställning görs av en människa som känner personen:** en annan ansvarig, eller ägaren av tjänsten.
   Ingen återställning via e-post, eftersom den som har kommit över mejlen då har båda stegen.
-- **Ägarsidan har inget andra steg än.** Den har ingen användare att knyta koden till. Står under *Det som
-  saknas* i docs/sakerhet.md.
+- **Ägarsidan fick sitt andra steg i en egen ändring** (samma månad): hemligheten ligger i en egen rad,
+  eftersom ägarsidan inte har någon användare. Frivilligt, så att ingen blir utelåst av själva ändringen.
+  Nödvägen om både mobilen och reservkoderna är borta är att ta bort raden i databasen.
 
 ## December 2026 – reglerna för skript
 

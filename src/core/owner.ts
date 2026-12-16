@@ -8,6 +8,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { clearFailures, isLocked, recordFailure } from "./login-limit";
+import { checkOwnerCode, dropOwnerPass, grantOwnerPass, hasOwnerPass, ownerTwoStepOn } from "./owner-two-step";
 
 const COOKIE = "qms_owner";
 const HOURS = 12;
@@ -22,11 +23,38 @@ export function ownerKey(): string | null {
 const mark = (key: string) => createHash("sha256").update(`qms-owner:${key}`).digest("hex");
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export async function isOwner(): Promise<boolean> {
+/** Har webbläsaren öppnat med nyckeln? Det är första steget: med andra steget påslaget krävs koden också. */
+async function hasKey(): Promise<boolean> {
   const key = ownerKey();
   if (!key) return false;
   const cookie = (await cookies()).get(COOKIE)?.value;
   return !!cookie && same(cookie, mark(key));
+}
+
+/**
+ * Var webbläsaren står: stängd, nyckeln är rätt men koden återstår (andra steget, docs/sakerhet.md), eller öppen.
+ */
+export async function ownerStage(): Promise<"closed" | "code" | "open"> {
+  if (!(await hasKey())) return "closed";
+  if (!(await ownerTwoStepOn())) return "open";
+  return (await hasOwnerPass()) ? "open" : "code";
+}
+
+export async function isOwner(): Promise<boolean> {
+  return (await ownerStage()) === "open";
+}
+
+/** Andra steget: koden från appen eller en reservkod. Fel kod räknas som en felaktig nyckel. */
+export async function ownerCodeLogin(input: string): Promise<"ok" | "wrong" | "locked" | "closed"> {
+  if ((await ownerStage()) !== "code") return "closed";
+  if (await isLocked(LIMIT_KEY)) return "locked";
+  if (!(await checkOwnerCode(input))) {
+    await recordFailure(LIMIT_KEY);
+    return "wrong";
+  }
+  await clearFailures(LIMIT_KEY);
+  await grantOwnerPass();
+  return "ok";
 }
 
 /** Varje åtgärd på ägarsidan börjar här. Den som inte har öppnat sidan med nyckeln får "finns inte". */
@@ -48,5 +76,6 @@ export async function ownerLogin(input: string): Promise<"ok" | "wrong" | "locke
 }
 
 export async function ownerLogout(): Promise<void> {
+  await dropOwnerPass();
   (await cookies()).delete(COOKIE);
 }

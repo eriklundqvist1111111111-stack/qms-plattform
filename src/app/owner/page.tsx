@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { Chip } from "@/components/app/chip";
 import { Deco } from "@/components/app/deco";
 import { Logo } from "@/components/logo";
@@ -12,9 +13,13 @@ import { formatDay, formatStamp } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { INVITE_DAYS } from "@/core/invitations";
-import { isOwner, ownerKey } from "@/core/owner";
+import { toIso } from "@/core/dates";
+import { ownerKey, ownerStage } from "@/core/owner";
+import { ownerCodesLeft, ownerTwoStepSince, pendingOwnerSecret } from "@/core/owner-two-step";
+import { BACKUP_CODES, grouped, otpauthUrl } from "@/core/totp";
+import { twoStepAvailable } from "@/core/two-step";
 import { packOf, PACKS } from "@/packs/registry";
-import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton } from "./forms";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
@@ -24,7 +29,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OwnerPage() {
   const { m, lang } = await getT();
   const o = m.owner;
-  const open = await isOwner();
+  const stage = await ownerStage();
+  const open = stage === "open";
+  // Ägarsidans eget andra steg (docs/sakerhet.md).
+  const t = m.twoStep;
+  const stepSince = open ? await ownerTwoStepSince() : null;
+  const stepSecret = open && !stepSince ? await pendingOwnerSecret() : null;
+  const stepPending = stepSecret ? { svg: await QRCode.toString(otpauthUrl(`${m.app.short} ${m.owner.title}`, "owner", stepSecret), { type: "svg", margin: 1, errorCorrectionLevel: "M" }), key: grouped(stepSecret) } : null;
+  const stepLeft = stepSince ? await ownerCodesLeft() : 0;
   const now = new Date();
   const requests = open ? await listDemoRequests() : [];
   const companies = open ? await listCompanies() : [];
@@ -42,6 +54,8 @@ export default async function OwnerPage() {
         </div>
         {!ownerKey() ? (
           <p role="alert" className="glass rounded-[32px] p-6 font-semibold">{o.notSet}</p>
+        ) : stage === "code" ? (
+          <OwnerCodeForm o={o} t={t} login={m.login} />
         ) : !open ? (
           <KeyForm o={o} />
         ) : (
@@ -145,6 +159,15 @@ export default async function OwnerPage() {
                   <TestAlarmButton a={a} />
                 </div>
               </details>
+            </section>
+            <section aria-labelledby="owner-self-step" className="card flex flex-col gap-3 p-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 id="owner-self-step" className="h2">{t.ownerSelfTitle}</h2>
+                <Chip tone={stepSince ? "ok" : "neutral"}>{stepSince ? t.statusOn : t.statusOff}</Chip>
+              </div>
+              <p className="max-w-[65ch] text-muted">{t.ownerSelfLead}</p>
+              {stepSince && <p className="text-sm text-muted">{fmt(t.onSince, { day: toIso(stepSince) })}</p>}
+              {twoStepAvailable() ? <OwnerTwoStepPanel t={t} on={!!stepSince} left={stepLeft} total={BACKUP_CODES} pending={stepPending} /> : <p role="status" className="font-semibold">{t.notAvailable}</p>}
             </section>
             <section aria-labelledby="owner-two-step" className="card flex flex-col gap-3 p-6">
               <h2 id="owner-two-step" className="h2">{m.twoStep.ownerTitle}</h2>

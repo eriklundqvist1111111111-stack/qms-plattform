@@ -208,6 +208,11 @@ export const sv = {
     ownerDone: "Tvåstegsinloggningen är avstängd för {email}.",
     ownerNone: "Ingen med den e-posten har tvåstegsinloggning påslagen.",
     ownerActor: "Ägaren av tjänsten",
+    ownerSelfTitle: "Andra steg på ägarsidan",
+    ownerSelfLead: "Då räcker inte nyckeln för att öppna ägarsidan. Du skriver också en kod från en app i din mobil.",
+    ownerSelfCodeLead: "Nyckeln stämmer. Skriv nu den sexsiffriga koden från appen i din mobil.",
+    ownerSelfOffHelp: "Då räcker nyckeln för att öppna ägarsidan.",
+    ownerSelfLost: "Har du varken mobilen eller en reservkod? Då tas raden i tabellen OwnerTwoStep bort i databasen (docs/sakerhet.md).",
   },
   invite: {
     pageTitle: "Välj lösenord",
