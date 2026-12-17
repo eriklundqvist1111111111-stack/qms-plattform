@@ -70,7 +70,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {user.paused && (
           <p role="status" className="no-print rounded-2xl bg-warn-bg px-5 py-2.5 text-sm font-semibold text-warn">
             {m.nav.pausedBanner}
-            {user.pausedAdmin && enabledModules(MODULES, user).some((mod) => mod.key === "compliance") && <> <a href="/compliance/folder" className="underline">{m.nav.pausedExport}</a></>}
+            {user.pausedAdmin && <> <a href="/settings/export" className="underline">{m.nav.pausedExport}</a></>}
           </p>
         )}
         {user.notice && (

@@ -50,7 +50,11 @@ test("kundens läge: pausa, varna, prov som går ut, avsluta och slå på igen",
   await page.goto("/settings/places");
   await expect(page).toHaveURL(/\/overview$/);
   await banner.getByRole("link", { name: "Hämta ut era uppgifter" }).click();
-  await expect(page.getByRole("heading", { name: "Revisionsmappen", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hämta ut allt", level: 1 })).toBeVisible();
+  // Också pausad får den ansvariga ut allt som en zip-fil.
+  const zip = await page.request.get("/settings/export/download");
+  expect(zip.status()).toBe(200);
+  expect(zip.headers()["content-type"]).toBe("application/zip");
   // Ändringsloggen säger vad som hände, men ägarens anteckning står inte där.
   await page.goto("/log");
   await expect(page.getByText("Företagets konto pausades", { exact: true }).first()).toBeVisible();

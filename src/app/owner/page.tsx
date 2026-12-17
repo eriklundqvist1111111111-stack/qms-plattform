@@ -7,7 +7,7 @@ import { Logo } from "@/components/logo";
 import { jobState } from "@/core/alarm-rules";
 import { standingOf } from "@/core/company-status";
 import { alarmMailOn, DAILY_JOB, jobRun, openErrors } from "@/core/alarms";
-import { listCompanies } from "@/core/company-store";
+import { erasedCompanies, listCompanies } from "@/core/company-store";
 import { DEMO_PEOPLE, DEMOS } from "@/core/demo";
 import { listDemoRequests } from "@/core/demo-request-store";
 import { requestStatus } from "@/core/demo-requests";
@@ -21,7 +21,7 @@ import { ownerCodesLeft, ownerTwoStepSince, pendingOwnerSecret } from "@/core/ow
 import { BACKUP_CODES, grouped, otpauthUrl } from "@/core/totp";
 import { twoStepAvailable } from "@/core/two-step";
 import { packOf, PACKS } from "@/packs/registry";
-import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, CompanyStatusForm, OwnerPasswordForm } from "./forms";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, CompanyStatusForm, EraseCompanyForm, OwnerPasswordForm } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
@@ -42,6 +42,7 @@ export default async function OwnerPage() {
   const now = new Date();
   const requests = open ? await listDemoRequests() : [];
   const companies = open ? await listCompanies() : [];
+  const erased = open ? await erasedCompanies() : [];
   const a = m.alarms;
   const alarms = open ? await openErrors() : [];
   const run = open ? await jobRun(DAILY_JOB) : null;
@@ -141,14 +142,29 @@ export default async function OwnerPage() {
                         </div>
                         <span className="text-[13px] text-muted">{fmt(o.companyMeta, { pack: packOf(c.pack).name[lang], date: formatDay(c.createdAt, now, lang), n: c._count.accounts })}</span>
                         {c.ownerNote && <span className="text-sm">{c.ownerNote.note}</span>}
+                        <div><a href={`/owner/export?company=${c.id}`} className="btn-text text-sm">{m.exportAll.ownerLink}</a></div>
                         <details className="rounded-2xl bg-surface-2 px-4">
                           <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.statusChange}</summary>
                           <CompanyStatusForm o={o} id={c.id} status={c.status} until={until} note={c.ownerNote?.note ?? ""} />
                         </details>
+                        {c.status === "CLOSED" && (
+                          <details className="rounded-2xl bg-surface-2 px-4">
+                            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-danger">+ {o.eraseTitle}</summary>
+                            <EraseCompanyForm o={o} id={c.id} />
+                          </details>
+                        )}
                       </li>
                     );
                   })}
                 </ul>
+              )}
+              {erased.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <h3 className="font-semibold">{o.erasedTitle}</h3>
+                  <ul aria-label={o.erasedTitle} className="flex flex-col gap-0.5 text-sm text-muted">
+                    {erased.map((e) => <li key={e.id}>{fmt(o.erasedLine, { name: e.name, created: toIso(e.createdAt), erased: toIso(e.erasedAt), units: e.units, people: e.people })}</li>)}
+                  </ul>
+                </div>
               )}
               <details className="rounded-2xl bg-surface-2 px-4">
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.newCompany}</summary>

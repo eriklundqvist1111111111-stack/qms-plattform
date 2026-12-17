@@ -13,8 +13,9 @@ och för läsaren. Upplägget kommer från qms-appen och finns här från först
 - **Ingen ändring utan namn.** Appen gör alla ändringar i `audited(...)` (`src/core/audit.ts`), som talar
   om för databasen vem som ändrar. Saknas det stoppar databasen ändringen.
 - **Loggen är låst.** Databasen vägrar ändra, ta bort eller tömma rader i loggen. Ett riktigt företag och
-  dess enheter kan därför inte tas bort. Undantaget är demoföretaget, vars logg försvinner när demon
-  återställs.
+  dess enheter kan därför inte tas bort. Två undantag: demoföretaget, vars logg försvinner när demon
+  återställs, och ett avslutat företag som ägaren tar bort med alla uppgifter (docs/kunder.md). Då pekar
+  appen ut företaget i samma ändring, och bara det företagets rader släpps igenom.
 - **Kedja av fingeravtryck.** Varje rad har ett löpnummer och ett fingeravtryck (SHA-256) av raden och av
   raden före, en kedja per företag. Knappen *Kontrollera loggen* räknar om hela kedjan. Ändras eller tas en
   rad bort i efterhand syns det från den raden.

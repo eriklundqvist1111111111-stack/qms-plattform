@@ -158,6 +158,7 @@ export function title(entry: AuditEntry, w: AuditWords): string {
       if (op === "UPDATE" && o.status !== n.status && typeof n.status === "string") return (m as Record<string, string>)[`companyStatus_${n.status}`] ?? m.companyChanged;
       return op === "INSERT" ? fmt(m.companyCreated, { name: s(r.name) }) : op === "DELETE" ? fmt(m.companyRemoved, { name: s(r.name) }) : m.companyChanged;
     case "Unit":
+      if (op === "UPDATE" && n.lastExportAt && o.lastExportAt !== n.lastExportAt) return fmt(m.unitExported, { name: s(r.name) });
       return fmt(op === "INSERT" ? m.unitCreated : op === "DELETE" ? m.unitRemoved : m.unitChanged, { name: s(r.name) });
     case "Account": {
       const email = s(r.email);
