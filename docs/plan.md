@@ -389,6 +389,53 @@ Fyra delar, som byggs var för sig (bestämt december 2026: enheterna först, be
 
 Steg 12 är därmed klart, och med det de tolv stegen i planen.
 
+## Nästa: två nivåer, Enkel och Utökad
+
+Bestämt i december 2026 (docs/beslut.md). En del av appen kan ha två nivåer, som företaget väljer under
+*Inställningar → Moduler*. **Enkel** är det som finns i dag och ska vara kvar som det är, för små företag som
+vill komma igång. **Utökad** lägger till det som större och mer granskade kunder frågar efter, till exempel
+inom flyg och hos nystartade bioteknikföretag. Samma uppgifter i båda nivåerna: en kund som byter upp
+behåller allt.
+
+Byggs i den här ordningen, ett steg per PR:
+
+1. **Avvikelser, Utökad, del 1:** nivåvalet som byggkloss, typ av händelse (riskobservation, tillbud,
+   allvarligt tillbud, olycka, allvarlig olycka, avvikelse, kundklagomål), allvarlighet som styr slutdatum,
+   klassning som ett eget steg, och Avfärda. QR-rapporten är lika enkel i båda nivåerna.
+2. **Avvikelser, Utökad, del 2:** utredning med fem varför, orsakskategori, och uppföljning efter 14 dagar
+   (*Fungerade åtgärden?* Nej skickar ärendet tillbaka till utredning).
+3. **Avvikelser, Utökad, del 3:** koppling till riskerna när modulen Risker är på (krävs inte), och
+   återkommande och liknande ärenden.
+4. **Dokument, Utökad, del 1:** fyra ögon (en skriver, en annan ansvarig godkänner), stegen Utkast → På
+   granskning → Godkänd → Gällande → Ersatt, orsak till ändringen, och underskrift med lösenord. Ingen
+   uppladdad fil krävs.
+5. **Dokument, Utökad, del 2:** gäller från ett datum, läst före giltighet, och vem som ska läsa.
+6. **Dokument, Utökad, del 3:** utskrifter märkta *Okontrollerad kopia*, dra in ett dokument, hur länge gamla
+   versioner sparas, och externa dokument.
+
+Därefter, om en kundgrupp frågar efter det:
+
+- **Risker, Utökad:** matris 5×5, ägare per risk, risk före och efter åtgärd, och hur ofta risken ses över.
+- **Kompetens, Utökad:** krav per roll, överblick över vad som saknas, och att en utbildning godkänns av
+  någon annan.
+- **Utrustning, Utökad:** kalibrering med mätvärde och gräns, och en avvikelse av sig själv när något är
+  utanför gränsen.
+- **Leverantörer, Utökad:** godkännande innan en leverantör får användas, och poäng i bedömningen.
+
+Tumregel: en utökad nivå byggs först när en riktig kundgrupp frågar efter den. Varje nivå är en del till att
+testa och förklara. Brand, krisplan, utflykter, allergener, loggar, leveranser, kränkande behandling och Året
+behöver inte två nivåer.
+
+### Nya moduler att bygga
+
+- **Internrevision.** Planera revisioner, skriv fynd, och låt varje fynd bli en avvikelse. Krävs av ISO 9001
+  (avsnitt 9.2) och är vanligt inom flyg. Liknar Kontroller, men är en egen sak.
+- **Ändringshantering.** En planerad ändring bedöms, godkänns och följs upp innan den görs (inom flyg ofta
+  kallat *Management of Change*). Knyter ihop dokument, risker och utbildning.
+
+Inte gjort än: incidentrapporten med PDF och trender för avvikelser. De väntar tills flygkundernas krav är
+kända.
+
 ## Senare
 
 - Pris och betalning i appen, och att prova en modul gratis i 30 dagar. Kundens läge (prov, aktiv, pausad,
