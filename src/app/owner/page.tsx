@@ -21,7 +21,7 @@ import { ownerCodesLeft, ownerTwoStepSince, pendingOwnerSecret } from "@/core/ow
 import { BACKUP_CODES, grouped, otpauthUrl } from "@/core/totp";
 import { twoStepAvailable } from "@/core/two-step";
 import { packOf, PACKS } from "@/packs/registry";
-import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, CompanyStatusForm } from "./forms";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, CompanyStatusForm, OwnerPasswordForm } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
@@ -207,6 +207,11 @@ export default async function OwnerPage() {
               <p className="max-w-[65ch] text-muted">{t.ownerSelfLead}</p>
               {stepSince && <p className="text-sm text-muted">{fmt(t.onSince, { day: toIso(stepSince) })}</p>}
               {twoStepAvailable() ? <OwnerTwoStepPanel t={t} on={!!stepSince} left={stepLeft} total={BACKUP_CODES} pending={stepPending} /> : <p role="status" className="font-semibold">{t.notAvailable}</p>}
+            </section>
+            <section aria-labelledby="owner-password" className="card flex flex-col gap-3 p-6">
+              <h2 id="owner-password" className="h2">{m.twoStep.ownerPasswordTitle}</h2>
+              <p className="max-w-[65ch] text-muted">{m.twoStep.ownerPasswordLead}</p>
+              <OwnerPasswordForm t={m.twoStep} />
             </section>
             <section aria-labelledby="owner-two-step" className="card flex flex-col gap-3 p-6">
               <h2 id="owner-two-step" className="h2">{m.twoStep.ownerTitle}</h2>

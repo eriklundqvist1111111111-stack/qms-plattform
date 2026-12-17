@@ -176,6 +176,7 @@ export function title(entry: AuditEntry, w: AuditWords): string {
       return fmt(m.userChanged, { name });
     }
     case "Invitation":
+      if (r.reset === true) return fmt(op === "INSERT" ? m.passwordLinkCreated : m.passwordLinkGone, { name: s(ctx.user) || m.someone });
       return fmt(op === "INSERT" ? m.inviteCreated : m.inviteGone, { name: s(ctx.user) || m.someone });
     case "ReadLink": {
       const name = s(r.name);

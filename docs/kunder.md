@@ -51,11 +51,33 @@ bara på ägarsidan.
 Byte av läge står i kundens ändringslogg, i namnet *Ägaren av tjänsten*: *Företagets konto pausades*, med
 läget före och efter. Anteckningen ligger i en egen tabell (`OwnerNote`) just för att inte hamna där.
 
+## Nytt lösenord
+
+Den som har glömt sitt lösenord får en länk av någon som känner personen, och väljer ett nytt lösenord där.
+Länken gäller en gång, i sju dagar. Det är samma sorts länk som inbjudan.
+
+- **Den ansvariga hjälper sin personal:** *Inställningar → Användare → Ny lösenordslänk*. Länken visas på
+  skärmen, och den ansvariga skickar den vidare. Det går inte att skapa en länk åt sig själv.
+- **Ägaren hjälper den ansvariga:** på ägarsidan, under *Nytt lösenord åt en kund*, med personens e-post.
+  Det behövs när företagets enda ansvariga har glömt sitt lösenord.
+- **Gamla inloggningar loggas ut** när lösenordet byts, och webbläsare som slapp frågan om kod glöms.
+- **Länken tar ingen förbi tvåstegsinloggningen.** Har personen den påslagen återstår koden från mobilen
+  efter att lösenordet är valt (docs/sakerhet.md).
+- **Ändringsloggen:** *Skapade en lösenordslänk till Kim Kollega*, och sedan att personen valde ett lösenord.
+- Den som har länken kan välja lösenordet. Skicka den därför bara till personen själv, och kontrollera först
+  att det verkligen är personen som ber om den.
+- I ett avslutat företag fungerar inga länkar.
+
+I koden: `createPasswordLink` i `src/core/invitations.ts` (fältet `Invitation.reset`), `passwordLink` i
+inställningarna och `passwordLinkByOwner` på ägarsidan. Test: `e2e/password-link.spec.ts`.
+
 ## Inte med än
 
 - **Betalning i appen** (kort, automatisk paus). Lägena är desamma då, så inget behöver göras om.
 - **Att ta bort ett företag och dess uppgifter** från ägarsidan.
-- **Nytt lösenord** för en kund som har glömt sitt. I dag går det bara att välja lösenord via inbjudan.
+- **"Glömt lösenord?" på inloggningssidan,** där personen får länken på mejl själv. Det kräver en egen domän
+  för e-posten (docs/drift.md).
+- **Byta sitt eget lösenord** när man är inloggad.
 
 ## I koden
 

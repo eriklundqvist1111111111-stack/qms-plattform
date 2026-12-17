@@ -418,6 +418,8 @@ model Invitation {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash String   @unique
   expiresAt DateTime
+  /// Länken är till för ett nytt lösenord åt någon som redan har ett (docs/kunder.md), inte en första inbjudan.
+  reset     Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@index([unitId])

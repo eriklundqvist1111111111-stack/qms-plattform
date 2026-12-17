@@ -25,8 +25,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
       <Logo name={all.app.short} />
       {inv ? (
         <div className="glass flex flex-col gap-4 rounded-[32px] p-6">
-          <h1 className="h1">{fmt(m.welcome, { name: inv.user.name })}</h1>
-          <p className="text-muted">{fmt(m.lead, { unit: inv.unit.name, email: inv.user.account.email })}</p>
+          <h1 className="h1">{inv.reset ? m.resetTitle : fmt(m.welcome, { name: inv.user.name })}</h1>
+          <p className="text-muted">{fmt(inv.reset ? m.resetLead : m.lead, { unit: inv.unit.name, email: inv.user.account.email })}</p>
           <InviteForm token={token} labels={{ password: fmt(m.password, { n: MIN_PASSWORD_LENGTH }), again: m.again, submit: m.submit }} />
         </div>
       ) : (

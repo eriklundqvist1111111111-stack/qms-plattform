@@ -9,7 +9,9 @@ import { fromIso } from "@/core/dates";
 import { audited } from "@/core/audit";
 import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
-import { withUnit } from "@/core/scope";
+import { userForLogin } from "@/core/accounts";
+import { createPasswordLink } from "@/core/invitations";
+import { unscoped, withUnit } from "@/core/scope";
 import { turnOff } from "@/core/two-step";
 import { addDemoRequest, createDemoLink, deleteDemoRequest } from "@/core/demo-request-store";
 import { demoRequestSchema } from "@/core/demo-requests";
@@ -61,6 +63,24 @@ export async function saveCompanyStatus(_prev: AddState, form: FormData): Promis
   if (!ok) return { error: m.owner.statusErr };
   revalidatePath("/owner");
   return { ok: Date.now() };
+}
+
+/**
+ * En lösenordslänk åt en kund som har glömt sitt lösenord och inte har någon ansvarig att be (docs/kunder.md).
+ * Länken visas för ägaren, som skickar den till personen. Loggas på personens enhet, i ägarens namn.
+ */
+export async function passwordLinkByOwner(_prev: LinkState, form: FormData): Promise<LinkState> {
+  await requireOwner();
+  const t = (await getT()).m.twoStep;
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const account = email ? await prisma.account.findUnique({ where: { email }, select: { id: true, company: { select: { isDemo: true } } } }) : null;
+  // Samma rad som vid inloggning: den enhet personen senast arbetade på, och bara om hen kan logga in.
+  const userId = account && !account.company.isDemo ? await userForLogin(account.id) : null;
+  const user = userId ? await unscoped(() => prisma.user.findUnique({ where: { id: userId }, select: { unitId: true } })) : null;
+  if (!userId || !user) return { error: t.ownerPasswordNone };
+  const found = await withUnit(user.unitId, () => audited({ id: null, name: t.ownerActor, email: null }, (db) => createPasswordLink(db, userId)));
+  if (!found) return { error: t.ownerPasswordNone };
+  return { link: `${await baseUrl()}/invite/${found.token}`, name: found.name, email: found.email };
 }
 
 export type KeyState = { error?: string };

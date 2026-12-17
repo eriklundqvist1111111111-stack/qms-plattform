@@ -15,7 +15,7 @@ import { canReadLog, isAdmin, ROLES } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
 import { warnDaysFor } from "@/core/unit-store";
-import { ActiveToggle, CompanyForm, InviteForm, NotifyForm, ReinviteButton, RequireTwoStepSwitch, ResetTwoStepButton, WarnDaysForm } from "./forms";
+import { ActiveToggle, CompanyForm, InviteForm, NotifyForm, PasswordLinkButton, ReinviteButton, RequireTwoStepSwitch, ResetTwoStepButton, WarnDaysForm } from "./forms";
 import { LogoForm } from "./logo-form";
 import { ThemeForm } from "./theme-form";
 
@@ -203,6 +203,7 @@ export default async function SettingsPage() {
                 </div>
                 <div className="flex basis-full flex-wrap items-start gap-x-5 sm:basis-auto">
                   {u.active && u.account.passwordHash === "" && <ReinviteButton userId={u.id} s={s} />}
+                  {u.active && u.account.passwordHash !== "" && u.id !== user.id && !user.isDemo && <PasswordLinkButton userId={u.id} s={s} />}
                   {u.id !== user.id && u.account.twoStepAt && <ResetTwoStepButton userId={u.id} name={u.name} t={m.twoStep} />}
                   {u.id !== user.id && <ActiveToggle userId={u.id} active={u.active} s={s} />}
                 </div>

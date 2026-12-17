@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
+import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
 
 type O = Messages["owner"];
 
@@ -178,6 +178,26 @@ export function ResolveAllAlarmsButton({ a }: { a: A }) {
 export function TestAlarmButton({ a }: { a: A }) {
   const [pending, start] = useTransition();
   return <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => testAlarm())} className="btn-secondary">{a.test}</button>;
+}
+
+export function OwnerPasswordForm({ t }: { t: Messages["twoStep"] }) {
+  const [state, action, pending] = useActionState(passwordLinkByOwner, {});
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col items-start gap-3">
+      <div className="w-full max-w-sm">
+        <label htmlFor="password-email" className="label">{t.ownerEmail}</label>
+        <input id="password-email" name="email" type="email" required className="field" />
+      </div>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.link && (
+        <div className="flex w-full flex-col gap-2 rounded-xl bg-info-bg p-3">
+          <p className="text-sm font-semibold text-info">{fmt(t.ownerPasswordText, { name: state.name ?? "", email: state.email ?? "" })}</p>
+          <input readOnly value={state.link} aria-label={t.ownerPasswordTitle} className="field id" onFocus={(e) => e.currentTarget.select()} />
+        </div>
+      )}
+      <button type="submit" disabled={pending} className="btn-secondary">{t.ownerPasswordSubmit}</button>
+    </form>
+  );
 }
 
 export function ResetTwoStepForm({ t }: { t: Messages["twoStep"] }) {

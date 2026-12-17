@@ -2,6 +2,16 @@
 
 Nyaste överst.
 
+## December 2026 – nytt lösenord
+
+- **En länk från någon som känner personen,** inte en länk på mejl: e-posten går bara i provläge än, och den
+  ansvariga på ett litet företag vet vem som frågar. "Glömt lösenord?" med mejl kommer när domänen finns.
+- **Samma länk som inbjudan,** med ett fält som säger att den gäller ett nytt lösenord. Då finns det en väg
+  att välja lösenord, med samma regler.
+- **Länken tar ingen förbi tvåstegsinloggningen.** Annars vore en lösenordslänk ett sätt runt koden.
+- **Ingen länk åt sig själv:** den som är inloggad och ansvarig ska inte kunna byta lösenord utan att kunna
+  det gamla. Att byta sitt eget lösenord blir en egen sak.
+
 ## December 2026 – kundens läge
 
 - **Läget sköts i appen, fakturorna utanför** (användarens val). Det är appen som släpper in folk, så en paus
