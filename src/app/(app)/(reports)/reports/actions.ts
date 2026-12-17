@@ -8,6 +8,7 @@ import { prisma } from "@/core/db";
 import { formObject } from "@/core/form";
 import { parseDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
+import { isExtended } from "@/core/levels";
 import { isModuleOn } from "@/core/modules";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
@@ -19,7 +20,7 @@ import { messages } from "@/modules/reports/messages";
 import { createReport, readPhotos, setTodo, withRetry } from "@/modules/reports/report-write";
 import { baseUrl } from "@/core/base-url";
 import { createFixLink, removeFixLink } from "@/modules/reports/fix-link";
-import { actionSchema, AV_NEEDS, avSchema, closeSchema, complaintSchema, firstError, fixSchema, parseSubject, reportSchema, takeSchema, todoState, type Status } from "@/modules/reports/rules";
+import { actionSchema, AV_NEEDS, avSchema, classifySchema, closeSchema, dismissSchema, dueFor, SERIOUS_TYPES, complaintSchema, firstError, fixSchema, parseSubject, reportSchema, takeSchema, todoState, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
 
 export type FormState = { error: string | null; done?: number };
@@ -95,13 +96,60 @@ async function step(id: string, from: Status[], data: (db: Db) => Promise<Record
 
 /** Ta hand om: välj ansvarig. Ett nytt ärende går till Pågår; på ett som pågår byts bara den ansvariga. */
 export async function takeReport(id: string, _prev: FormState, form: FormData): Promise<FormState> {
-  const { m } = await writer();
+  const { user, m } = await writer();
   const parsed = takeSchema.safeParse(formObject(form));
   if (!parsed.success) return { error: firstError(parsed.error, m) };
-  return step(id, ["NEW", "ONGOING"], async (db) => {
+  // Med nivån Utökad ska ett nytt ärende klassas (classifyReport): här byts bara den ansvariga.
+  return step(id, isExtended(user, "reports") ? ["ONGOING"] : ["NEW", "ONGOING"], async (db) => {
     const responsibleId = await activeUser(db, parsed.data.responsibleId);
     return responsibleId ? { status: "ONGOING", responsibleId } : m.errResponsible;
   });
+}
+
+/**
+ * Nivån Utökad: klassa ärendet med typ av händelse och allvarlighet. Ett nytt ärende går till Pågår och får
+ * en ansvarig. Dagen då ärendet ska vara klart räknas från den första klassningen. En typ som ska anmälas till
+ * Arbetsmiljöverket besvarar den frågan, om den inte redan är besvarad.
+ */
+export async function classifyReport(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const { user, m } = await writer();
+  if (!isExtended(user, "reports")) return { error: m.errNotExtended };
+  const parsed = classifySchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  const d = parsed.data;
+  const result = await asUser(user, async (db) => {
+    const report = await db.report.findFirst({ where: { id }, select: { status: true, kind: true, classifiedAt: true, serious: true, responsibleId: true } });
+    if (!report || report.status === "DONE") return m.errStep;
+    const isNew = report.status === "NEW";
+    const responsibleId = isNew || d.responsibleId ? await activeUser(db, d.responsibleId) : report.responsibleId;
+    if (isNew && !responsibleId) return m.errResponsible;
+    const now = new Date();
+    const classifiedAt = report.classifiedAt ?? now;
+    const n = await db.report.updateMany({
+      where: { id, status: report.status },
+      data: {
+        eventType: d.eventType, severity: d.severity, classifiedAt, dueDate: fromIso(dueFor(d.severity, todayIso(classifiedAt))),
+        ...(isNew ? { status: "ONGOING" } : {}),
+        ...(responsibleId ? { responsibleId } : {}),
+        ...(SERIOUS_TYPES.includes(d.eventType) && report.serious === null && report.kind !== "complaint" ? { serious: true } : {}),
+      },
+    });
+    return n.count;
+  });
+  if (typeof result === "string") return { error: result };
+  if (result === 0) return { error: m.errStep };
+  changed();
+  return { error: null, done: Date.now() };
+}
+
+/** Nivån Utökad: avfärda något som inte var en avvikelse. Ärendet stängs utan åtgärd, med en orsak. Bara den ansvariga. */
+export async function dismissReport(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const { user, m } = await writer({ admin: true });
+  if (!isExtended(user, "reports")) return { error: m.errNotExtended };
+  const parsed = dismissSchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  const now = new Date();
+  return step(id, ["NEW", "ONGOING", "VERIFY"], async () => ({ status: "DONE", dismissedAt: now, dismissReason: parsed.data.reason, closedById: user.id, closedAt: now }));
 }
 
 /** Åtgärdat: grundorsak och vad som gjordes krävs här. Ärendet väntar sedan på kontroll. */
@@ -109,7 +157,8 @@ export async function fixReport(id: string, _prev: FormState, form: FormData): P
   const { user, m } = await writer();
   const parsed = fixSchema.safeParse(formObject(form));
   if (!parsed.success) return { error: firstError(parsed.error, m) };
-  return step(id, ["NEW", "ONGOING"], async () => ({ status: "VERIFY", cause: parsed.data.cause, fix: parsed.data.fix, fixedById: user.id, fixedAt: new Date() }));
+  // Med nivån Utökad klassas ärendet först.
+  return step(id, isExtended(user, "reports") ? ["ONGOING"] : ["NEW", "ONGOING"], async () => ({ status: "VERIFY", cause: parsed.data.cause, fix: parsed.data.fix, fixedById: user.id, fixedAt: new Date() }));
 }
 
 /**
@@ -121,11 +170,13 @@ export async function closeReport(id: string, _prev: FormState, form: FormData):
   const parsed = closeSchema.safeParse(formObject(form));
   if (!parsed.success) return { error: m.errCause };
   const { report, settings } = await withUnit(user.unitId, async () => ({
-    report: await prisma.report.findFirst({ where: { id }, select: { cause: true, fixedById: true, kind: true, todoDone: true } }),
+    report: await prisma.report.findFirst({ where: { id }, select: { cause: true, fixedById: true, kind: true, todoDone: true, eventType: true } }),
     settings: await reportSettings(),
   }));
   if (!report) return { error: m.errNotFound };
   if (settings.verifyByOther && report.fixedById === user.id) return { error: m.errSamePerson };
+  // Med nivån Utökad stängs inget som inte är klassat (t.ex. ett ärende som åtgärdades via en länk).
+  if (isExtended(user, "reports") && !report.eventType) return { error: m.errClassifyFirst };
   if (!report.cause && !parsed.data.cause) return { error: m.errCause };
   // Sortens Att göra (t.ex. att vårdnadshavarna har fått veta) ska vara avbockat innan ärendet stängs.
   if (!todoState(sortByKey(report.kind)?.todo ?? [], report.todoDone).complete) return { error: m.errTodo };
@@ -164,7 +215,7 @@ export async function saveSettings(_prev: FormState, form: FormData): Promise<Fo
 
 /** Öppna igen: tillbaka till Pågår. Det som skrevs om orsak och åtgärd står kvar och går att ändra. */
 export async function reopenReport(id: string): Promise<string | null> {
-  return (await step(id, ["VERIFY", "DONE"], async () => ({ status: "ONGOING", closedById: null, closedAt: null }))).error;
+  return (await step(id, ["VERIFY", "DONE"], async () => ({ status: "ONGOING", closedById: null, closedAt: null, dismissedAt: null, dismissReason: "" }))).error;
 }
 
 /** En åtgärd i handlingsplanen, kopplad till ärendet. */

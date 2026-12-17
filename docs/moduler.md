@@ -57,6 +57,29 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 Senare, när ett paket behöver dem: kemikalier, lokalen, personalenkäten, arbetsplatsträffen,
 och förskolans egna (kränkande behandling, utflykter, gården).
 
+## Nivåer: Enkel och Utökad
+
+En modul kan ha två nivåer, som företaget väljer på modulens kort under *Inställningar → Moduler*.
+
+- **Enkel** är förvalet och det som alltid har funnits. Den ska förbli enkel.
+- **Utökad** lägger till mer, för den som behöver det.
+- **Uppgifterna är desamma.** Ett företag som byter nivå behåller allt, åt båda håll. Det som fylldes i med
+  Utökad ligger kvar och visas, också om företaget går tillbaka till Enkel.
+- Nivån gäller hela företaget, och bytet står i ändringsloggen (*Nivå per modul*).
+
+En modul får nivån genom att beskriva den: `extended` i `module.ts`, en rad om vad Utökad lägger till. I
+koden frågar modulen `isExtended(user, "<nyckel>")` (`src/core/levels.ts`). Det sparas i `Company.levels`,
+bara för moduler som inte är Enkel.
+
+Regler för den som bygger en utökad nivå:
+
+- Varje sida och åtgärd ska fungera i båda nivåerna, och med uppgifter som kom till i den andra.
+- En åtgärd som bara finns i Utökad kontrollerar nivån själv, på servern.
+- Enkel ändras inte för att Utökad ska bli lättare att bygga.
+- Bygg en utökad nivå först när en riktig kundgrupp frågar efter den (docs/plan.md).
+
+Har i dag två nivåer: **Avvikelser och rapporter** (docs/avvikelser.md).
+
 ## Så beskriver en modul sig själv
 
 En modul består av fyra delar:

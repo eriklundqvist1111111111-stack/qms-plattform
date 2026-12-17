@@ -40,6 +40,9 @@ model Company {
   fileUpload Boolean @default(false)
   /// De ansvariga måste ha tvåstegsinloggning (docs/sakerhet.md). Avstängt från början.
   requireTwoStep Boolean @default(false)
+  /// Nivån per modul (docs/moduler.md): { "reports": "extended" }. Bara det som inte är Enkel sparas.
+  /// Tomt = Enkel överallt.
+  levels      Json?
   /// Kundens läge (docs/kunder.md). Sätts av ägaren på ägarsidan.
   status      CompanyStatus @default(ACTIVE)
   /// Prov: provperiodens sista dag. Aktiv: dagen företaget pausas om inget ändras (en varning). Efter dagen
@@ -722,6 +725,16 @@ model Report {
   closedById    String?
   closedBy      User?        @relation("reportClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
   closedAt      DateTime?
+  /// Nivån Utökad (docs/avvikelser.md): klassningen. Typ av händelse (t.ex. "incident" för tillbud) och
+  /// allvarlighet ("low", "medium", "high", "critical"). Tomt = inte klassat. Dagen ärendet ska vara klart
+  /// följer av allvarligheten.
+  eventType     String       @default("")
+  severity      String       @default("")
+  dueDate       DateTime?    @db.Date
+  classifiedAt  DateTime?
+  /// Avfärdat: stängt utan åtgärd, t.ex. en felaktig rapport, med en orsak.
+  dismissedAt   DateTime?
+  dismissReason String       @default("")
   /// Det ärendet gäller i en annan modul, t.ex. en leverantör (docs/moduler.md): modulens nyckel, radens id
   /// och namnet när det valdes. Tomt = inget. Visas bara när den modulen är på.
   subjectKind   String       @default("")

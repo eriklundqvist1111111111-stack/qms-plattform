@@ -11,7 +11,7 @@ import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
 import { FIX_LINK_DAYS } from "@/modules/reports/rules";
 import { OTHER, SortPicker, type SortView } from "@/modules/reports/sort-picker";
 import type { PrivacyWords } from "@/packs/privacy-for";
-import { addReportAction, assessSerious, closeReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setSubject, takeReport, toggleTodo, type FormState } from "./actions";
+import { addReportAction, assessSerious, classifyReport, closeReport, dismissReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setSubject, takeReport, toggleTodo, type FormState } from "./actions";
 
 type Option = { id: string; name: string };
 /** Det ett ärende kan gälla i en annan påslagen modul, t.ex. leverantörerna. */
@@ -115,6 +115,68 @@ export function NewReportForm({ m, places, complaint, subjects = [], subject = "
 }
 
 /** Ta hand om (ett nytt ärende) eller byt ansvarig (ett som pågår). */
+/**
+ * Nivån Utökad: klassa ärendet. `withResponsible`: på ett nytt ärende väljs den ansvariga samtidigt.
+ * `current`: klassningen som gäller, när den ändras.
+ */
+export function ClassifyForm({ m, id, people, me, withResponsible, current, days }: {
+  m: ReportMessages; id: string; people: Option[]; me: string; withResponsible: boolean;
+  current: { eventType: string; severity: string }; days: Record<string, number>;
+}) {
+  const [state, action, pending] = useActionState(classifyReport.bind(null, id), START);
+  const types: [string, string][] = [["deviation", m.typeDeviation], ["complaint", m.typeComplaint], ["observation", m.typeObservation], ["incident", m.typeIncident], ["serious_incident", m.typeSeriousIncident], ["accident", m.typeAccident], ["serious_accident", m.typeSeriousAccident]];
+  const levels: [string, string][] = [["low", m.sevLow], ["medium", m.sevMedium], ["high", m.sevHigh], ["critical", m.sevCritical]];
+  const changing = current.eventType !== "";
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="cls-type" className="label">{m.eventType}</label>
+          <select id="cls-type" name="eventType" defaultValue={current.eventType} required className="field" aria-describedby="cls-type-help">
+            <option value="" disabled>{m.choose}</option>
+            {types.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="cls-sev" className="label">{m.severity}</label>
+          <select id="cls-sev" name="severity" defaultValue={current.severity} required className="field" aria-describedby="cls-sev-help">
+            <option value="" disabled>{m.choose}</option>
+            {levels.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </div>
+        {withResponsible && (
+          <div>
+            <label htmlFor="cls-who" className="label">{m.responsible}</label>
+            <select id="cls-who" name="responsibleId" defaultValue={me} className="field">
+              {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+        )}
+      </div>
+      <p id="cls-type-help" className="max-w-[75ch] text-sm text-muted">{m.typeHelp}</p>
+      <p id="cls-sev-help" className="max-w-[75ch] text-sm text-muted">{fmt(m.sevHelp, days)}</p>
+      <div><button type="submit" disabled={pending} className={changing ? "btn-secondary" : "btn-primary"}>{changing ? m.reclassifySave : m.classify}</button></div>
+      <Message state={state} />
+    </form>
+  );
+}
+
+/** Nivån Utökad: avfärda något som inte var en avvikelse. */
+export function DismissForm({ m, id }: { m: ReportMessages; id: string }) {
+  const [state, action, pending] = useActionState(dismissReport.bind(null, id), START);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
+      <p className="max-w-[75ch] text-sm text-muted">{m.dismissHelp}</p>
+      <div className="max-w-xl">
+        <label htmlFor="dismiss-reason" className="label">{m.dismissReason}</label>
+        <input id="dismiss-reason" name="reason" type="text" maxLength={500} required className="field" />
+      </div>
+      <div><button type="submit" disabled={pending} className="btn-secondary">{m.dismiss}</button></div>
+      <Message state={state} />
+    </form>
+  );
+}
+
 export function TakeForm({ m, id, people, me, current }: { m: ReportMessages; id: string; people: Option[]; me: string; current: string | null }) {
   const [state, action, pending] = useActionState(takeReport.bind(null, id), START);
   return (

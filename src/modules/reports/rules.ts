@@ -138,3 +138,56 @@ export function avSchema(today: string) {
     reference: z.string().trim().max(60).default(""),
   });
 }
+
+// --- Nivån Utökad (docs/avvikelser.md): klassning, dag då ärendet ska vara klart, och Avfärda. ---
+
+/**
+ * Typ av händelse: hur nära det var att någon skadades, så att en olycka aldrig blandas ihop med en
+ * felparkering. Ordningen är den i listan, från det lindrigaste.
+ */
+export const EVENT_TYPES = ["deviation", "complaint", "observation", "incident", "serious_incident", "accident", "serious_accident"] as const;
+export type EventType = (typeof EVENT_TYPES)[number];
+
+export const SEVERITIES = ["low", "medium", "high", "critical"] as const;
+export type Severity = (typeof SEVERITIES)[number];
+
+/** Så många dagar från klassningen har ärendet på sig, efter allvarlighet. */
+export const SEVERITY_DAYS: Record<Severity, number> = { low: 30, medium: 14, high: 7, critical: 1 };
+
+/** Typer som ska anmälas till Arbetsmiljöverket utan dröjsmål (3 kap. 3 a § arbetsmiljölagen). */
+export const SERIOUS_TYPES: readonly EventType[] = ["serious_incident", "serious_accident"];
+
+export function eventTypeLabel(type: string, m: ReportMessages): string {
+  return ({ deviation: m.typeDeviation, complaint: m.typeComplaint, observation: m.typeObservation, incident: m.typeIncident, serious_incident: m.typeSeriousIncident, accident: m.typeAccident, serious_accident: m.typeSeriousAccident } as Record<string, string>)[type] ?? "";
+}
+
+export function severityLabel(severity: string, m: ReportMessages): string {
+  return ({ low: m.sevLow, medium: m.sevMedium, high: m.sevHigh, critical: m.sevCritical } as Record<string, string>)[severity] ?? "";
+}
+
+/** Färgen på allvarligheten. Ordet bär alltid betydelsen. */
+export function severityTone(severity: string): "neutral" | "info" | "warn" | "danger" {
+  return ({ low: "neutral", medium: "info", high: "warn", critical: "danger" } as const)[severity as Severity] ?? "neutral";
+}
+
+/** Dagen ärendet ska vara klart: klassningens dag plus dagarna för allvarligheten. */
+export function dueFor(severity: Severity, classifiedDay: string): string {
+  const d = new Date(`${classifiedDay}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + SEVERITY_DAYS[severity]);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Ett öppet ärende vars dag har gått. */
+export function isLate(r: { status: string; dueDate: Date | null }, today: string): boolean {
+  return r.status !== "DONE" && r.dueDate !== null && r.dueDate.toISOString().slice(0, 10) < today;
+}
+
+/** Klassningen: typ av händelse och allvarlighet. Den ansvariga väljs samtidigt på ett nytt ärende. */
+export const classifySchema = z.object({
+  eventType: z.enum(EVENT_TYPES, "errEventType"),
+  severity: z.enum(SEVERITIES, "errSeverity"),
+  responsibleId: z.string().max(40).default(""),
+});
+
+/** Avfärda: stänga något som inte var en avvikelse, med en orsak. */
+export const dismissSchema = z.object({ reason: z.string().trim().min(3, "errDismissReason").max(500, "errDismissReason") });

@@ -9,6 +9,7 @@ import { prisma } from "@/core/db";
 import { dayKey, formatDay, formatStamp } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { isExtended } from "@/core/levels";
 import { isModuleOn } from "@/core/modules";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
@@ -17,10 +18,10 @@ import { subjectsFor } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { sortByKey } from "@/modules/reports/content-for";
 import { messages } from "@/modules/reports/messages";
-import { AV_NEEDS, avState, excerpt, kindLabel, statusLabel, statusTone, stepsFrom, todoState, type Status } from "@/modules/reports/rules";
+import { AV_NEEDS, avState, eventTypeLabel, excerpt, isLate, kindLabel, SEVERITY_DAYS, severityLabel, severityTone, statusLabel, statusTone, stepsFrom, todoState, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
 import { privacyFor } from "@/packs/privacy-for";
-import { ActionForm, AvReportForm, CloseForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, SubjectForm, TakeForm, TodoList } from "../forms";
+import { ActionForm, AvReportForm, ClassifyForm, CloseForm, DismissForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, SubjectForm, TakeForm, TodoList } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -56,6 +57,13 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const linkUntil = report.fixTokenHash && report.fixLinkUntil && report.fixLinkUntil > new Date() ? dayKey(report.fixLinkUntil) : null;
   const status = report.status as Status;
   const steps = canWrite(user.role) ? stepsFrom(status) : [];
+  // Nivån Utökad (docs/avvikelser.md): klassning, dag då ärendet ska vara klart, och Avfärda.
+  const extended = isExtended(user, "reports");
+  const classified = report.eventType !== "";
+  const late = isLate(report, todayIso());
+  const dismissed = report.dismissedAt !== null;
+  // Ett oklassat ärende ska klassas innan något annat görs med det.
+  const mustClassify = extended && !classified && status !== "DONE" && canWrite(user.role);
   // Arbetsmiljöverket: bara för avvikelser, och bara när modulen Arbetsmiljö är på.
   // Paketets sort, om ärendet har en: namnet, det som ska göras efteråt, och om Arbetsmiljöverket gäller.
   const sort = sortByKey(report.kind);
@@ -72,6 +80,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     [m.reportedBy, report.reporterName || m.unknownReporter],
     [m.cameIn, formatStamp(report.createdAt)],
     [m.howItCame, report.source === "qr" ? m.viaQr : m.viaApp],
+    // Klassningen visas när den finns, också om företaget har gått tillbaka till nivån Enkel.
+    ...(classified ? ([[m.eventType, eventTypeLabel(report.eventType, m)], [m.severity, severityLabel(report.severity, m)]] as [string, string][]) : []),
+    ...(report.dueDate ? ([[m.dueDate, toIso(report.dueDate)]] as [string, string][]) : []),
   ];
 
   return (
@@ -115,7 +126,14 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
 
         <section aria-labelledby="rep-state-title" className="bg-soft-card flex min-w-0 flex-[1_1_280px] flex-col gap-3 rounded-2xl p-6">
           <h2 id="rep-state-title" className="h2 text-brand-deep">{m.state}</h2>
-          <div><Chip tone={statusTone(status)}>{statusLabel(status, m)}</Chip></div>
+          <div className="flex flex-wrap gap-2">
+            <Chip tone={dismissed ? "neutral" : statusTone(status)}>{dismissed ? m.dismissed : statusLabel(status, m)}</Chip>
+            {classified && <Chip tone={severityTone(report.severity)}>{eventTypeLabel(report.eventType, m)} · {severityLabel(report.severity, m)}</Chip>}
+            {extended && !classified && status !== "DONE" && <Chip tone="warn">{m.notClassified}</Chip>}
+            {late && <Chip tone="danger">{m.late}</Chip>}
+          </div>
+          {report.dueDate && status !== "DONE" && <p className="text-sm"><span className="text-muted">{m.dueDate}:</span> <b className="font-semibold">{toIso(report.dueDate)}</b></p>}
+          {dismissed && <p className="text-sm">{fmt(m.dismissedLine, { date: dayKey(report.dismissedAt!), reason: report.dismissReason })}</p>}
           <p className="text-sm"><span className="text-muted">{m.responsible}:</span> <b className="font-semibold">{report.responsible?.name ?? m.noResponsible}</b></p>
           {report.fixedAt && (
             <p className="text-sm text-muted">
@@ -187,7 +205,15 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </section>
       )}
 
-      {steps.includes("take") && status === "NEW" && (
+      {mustClassify && (
+        <section aria-labelledby="rep-classify-title" className="no-print card flex flex-col gap-3 p-6">
+          <h2 id="rep-classify-title" className="h2">{m.classifyTitle}</h2>
+          <p className="max-w-[75ch] text-sm text-muted">{status === "NEW" ? m.classifyHelp : m.classifyHelpLater}</p>
+          <ClassifyForm m={m} id={report.id} people={people} me={user.id} withResponsible={status === "NEW"} current={{ eventType: report.kind === "complaint" ? "complaint" : "", severity: "" }} days={SEVERITY_DAYS} />
+        </section>
+      )}
+
+      {steps.includes("take") && status === "NEW" && !extended && (
         <section aria-labelledby="rep-take-title" className="no-print card flex flex-col gap-3 p-6">
           <h2 id="rep-take-title" className="h2">{m.takeTitle}</h2>
           <p className="text-sm text-muted">{m.takeHelp}</p>
@@ -199,7 +225,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </section>
       )}
 
-      {steps.includes("fix") && (
+      {steps.includes("fix") && !mustClassify && (
         <section aria-labelledby="rep-fix-title" className="no-print card flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
             <h2 id="rep-fix-title" className="h2">{m.markFixed}</h2>
@@ -217,13 +243,31 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </section>
       )}
 
-      {steps.includes("close") && (
+      {steps.includes("close") && !mustClassify && (
         <section aria-labelledby="rep-close-title" className="no-print card flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
             <h2 id="rep-close-title" className="h2">{m.verifyTitle}</h2>
             <p className="text-sm text-muted">{m.verifyHelp}</p>
           </div>
           {mustBeOther ? <p className="rounded-2xl bg-info-bg px-4 py-3 font-semibold text-info">{m.otherMustClose}</p> : <CloseForm m={m} id={report.id} needsCause={!report.cause} privacy={privacy} />}
+        </section>
+      )}
+
+      {/* Nivån Utökad: ändra klassningen, eller avfärda något som inte var en avvikelse. */}
+      {extended && status !== "DONE" && canWrite(user.role) && (classified || isAdmin(user.role)) && (
+        <section aria-label={m.extendedTools} className="no-print card flex flex-col gap-1 p-6">
+          {classified && (
+            <details>
+              <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.reclassify}</summary>
+              <div className="pb-4"><ClassifyForm m={m} id={report.id} people={people} me={user.id} withResponsible={false} current={{ eventType: report.eventType, severity: report.severity }} days={SEVERITY_DAYS} /></div>
+            </details>
+          )}
+          {isAdmin(user.role) && (
+            <details className={classified ? "border-t border-line pt-1" : ""}>
+              <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.dismissTitle}</summary>
+              <DismissForm m={m} id={report.id} />
+            </details>
+          )}
         </section>
       )}
 

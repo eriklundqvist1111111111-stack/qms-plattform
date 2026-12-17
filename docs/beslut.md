@@ -23,6 +23,17 @@ Nyaste överst.
   inte uppfylla regelverk som 21 CFR Part 11: det kräver validering hos kunden och är inte kontrollerat.
 - **Internrevision och Ändringshantering är nya moduler,** inte nivåer. De står i planen.
 
+Från bygget av utökade avvikelser, del 1:
+
+- **Klassningen ersätter Ta hand om** i Utökad, i stället för att bli ett steg till. Samma lägen som i Enkel
+  (Ny, Pågår, Väntar på kontroll, Klar), så att listor, siffror och gamla ärenden fungerar i båda nivåerna.
+- **Typerna och dagarna per allvarlighet är fasta** i första versionen: 30, 14, 7 och 1 dag, som i AeroClean.
+  De kan bli inställbara, eller komma från paketet, när en kund ber om det.
+- **Bara den ansvariga avfärdar.** Ett avfärdat ärende stängs utan orsak och åtgärd, så det ska inte kunna
+  användas för att slippa en utredning.
+- **Demoföretagen är kvar på Enkel.** Många tester bygger på dem, och ett flygpaket med egen demo är rätt
+  ställe att visa Utökad.
+
 ## December 2026 – hämta ut allt
 
 - **En egen export, utöver revisionsmappen.** Revisionsmappen är till för en revisor: en period, Excel, och

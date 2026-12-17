@@ -77,6 +77,11 @@ function label(field: string, m: Messages["audit"]): string {
 export function show(field: string, v: unknown, w: AuditWords): string {
   // Kundens läge (docs/kunder.md). Modulernas egna lägen visas av modulen själv, före det här.
   if (field === "status" && typeof v === "string" && (w.m as Record<string, string>)[`status${v}`]) return (w.m as Record<string, string>)[`status${v}`]!;
+  // Nivån per modul (src/core/levels.ts): "Avvikelser och rapporter: Utökad".
+  if (field === "levels") {
+    const keys = Object.keys(obj(v));
+    return keys.length ? keys.map((k) => `${w.moduleName(k)}: ${w.m.levelExtended}`).join(", ") : w.m.levelsNone;
+  }
   if (field === "modules" && Array.isArray(v)) return v.length ? v.map((k) => w.moduleName(String(k))).join(", ") : w.m.valueNone;
   if (field === "access") {
     // Behörighet per roll: "Personal: Leverantörer ser inte; Läsare: Dokument ser inte".

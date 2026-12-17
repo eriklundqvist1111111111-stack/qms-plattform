@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
+import { todayIso } from "@/core/dates";
 import { formatDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { isExtended } from "@/core/levels";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
 import { sortByKey } from "@/modules/reports/content-for";
 import { messages } from "@/modules/reports/messages";
-import { excerpt, statusLabel, statusTone, type Status } from "@/modules/reports/rules";
+import { eventTypeLabel, excerpt, isLate, severityLabel, severityTone, statusLabel, statusTone, type Status } from "@/modules/reports/rules";
 import { reportCounts, reportRows } from "@/modules/reports/store";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,6 +31,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const filter: Filter = FILTERS.includes(sp.status as Filter) ? (sp.status as Filter) : "open";
   const now = new Date();
+  const today = todayIso(now);
+  const extended = isExtended(user, "reports");
   const { rows, n } = await withUnit(user.unitId, async () => ({ rows: await reportRows(STATUS_OF[filter]), n: await reportCounts() }));
   const labels: Record<Filter, string> = { open: m.filterOpen, new: m.filterNew, ongoing: m.filterOngoing, verify: m.filterVerify, done: m.filterDone };
   const number: Record<Filter, number> = { open: n.open, new: n.NEW, ongoing: n.ONGOING, verify: n.VERIFY, done: n.DONE };
@@ -85,7 +89,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <td className="hidden px-2 py-3.5 md:table-cell md:px-3">{r.placeName || m.noPlace}</td>
                     <td className="hidden px-2 py-3.5 md:table-cell md:px-3">{r.responsible ?? m.noResponsible}</td>
                     <td className="px-2 py-3.5 whitespace-nowrap md:px-3">{formatDay(r.createdAt, now, lang)}</td>
-                    <td className="px-2 py-3.5 md:px-3"><Chip tone={statusTone(r.status)}>{statusLabel(r.status, m)}</Chip></td>
+                    <td className="px-2 py-3.5 md:px-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Chip tone={r.dismissed ? "neutral" : statusTone(r.status)}>{r.dismissed ? m.dismissed : statusLabel(r.status, m)}</Chip>
+                        {/* Nivån Utökad: klassningen, och om dagen har gått. */}
+                        {r.eventType && <Chip tone={severityTone(r.severity)}>{eventTypeLabel(r.eventType, m)} · {severityLabel(r.severity, m)}</Chip>}
+                        {extended && !r.eventType && r.status !== "DONE" && <Chip tone="warn">{m.notClassified}</Chip>}
+                        {isLate(r, today) && <Chip tone="danger">{m.late}</Chip>}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

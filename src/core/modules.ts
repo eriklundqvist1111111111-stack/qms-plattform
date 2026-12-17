@@ -50,6 +50,11 @@ export type ModuleDef = {
    * `path`/<kod>. `label` är knappen när flera moduler delar på koden, och `sign` raden på skylten.
    */
   place?: { path: string; label: Text; sign: Text };
+  /**
+   * Modulen har nivån Utökad (src/core/levels.ts): en rad om vad den lägger till, på sidan Moduler. Utan den
+   * finns modulen bara i en nivå.
+   */
+  extended?: Text;
 };
 
 type CompanyModules = { isDemo: boolean; modules: string[] };
