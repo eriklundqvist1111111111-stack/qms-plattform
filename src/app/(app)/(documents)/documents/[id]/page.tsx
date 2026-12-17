@@ -164,7 +164,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.draftEdit}</summary>
                 <DraftForm m={m} saved={c.saved} id={pending.id} mode="edit" defaults={{ version: pending.version, validMonths: pending.validMonths, reason: pending.reason, changes: pending.changes }} />
               </details>
-              <SignForm m={m} id={pending.id} mode="submit" />
+              <SignForm m={m} id={pending.id} mode="submit" demo={user.isDemo} />
               {admins < 2 && isAdmin(user.role) && <p className="text-sm text-muted">{m.approveNoOther}</p>}
             </div>
           )}
@@ -172,7 +172,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             <div className="no-print flex flex-col gap-4 border-t border-line pt-4">
               {canApprove({ id: user.id, isAdmin: isAdmin(user.role) }, pending) ? (
                 <>
-                  <SignForm m={m} id={pending.id} mode="approve" />
+                  <SignForm m={m} id={pending.id} mode="approve" demo={user.isDemo} />
                   <details className="rounded-2xl bg-surface-2 px-4">
                     <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.returnTitle}</summary>
                     <ReturnForm m={m} id={pending.id} />

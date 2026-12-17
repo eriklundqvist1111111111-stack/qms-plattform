@@ -163,7 +163,7 @@ const draftError = (res: string, m: Awaited<ReturnType<typeof writer>>["m"], ver
   res === "has-pending" ? m.errHasPending : res === "version-low" ? fmt(m.errVersionLow, { v: current }) : res === "version-used" ? fmt(m.errVersionUsed, { v: version }) : m.errNotFound;
 
 /** Lösenordet som underskrift. Svarar med felet som text, eller null. */
-async function signed(user: { accountId: string; email: string }, form: FormData, m: Awaited<ReturnType<typeof writer>>["m"]): Promise<string | null> {
+async function signed(user: { accountId: string; email: string; isDemo: boolean }, form: FormData, m: Awaited<ReturnType<typeof writer>>["m"]): Promise<string | null> {
   const res = await checkSignature(user, String(form.get("password") ?? ""));
   return res === "ok" ? null : res === "locked" ? m.errPasswordLocked : m.errPassword;
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { newCompany, unique } from "./helpers";
+import { demoLink, newCompany, openDemo, unique } from "./helpers";
 
 // Dokument med nivån Utökad (docs/dokument.md): fyra ögon. En ny version är ett utkast, den som skrev lämnar
 // det till granskning med sitt lösenord, och en annan ansvarig godkänner med sitt. Först då gäller versionen.
@@ -146,4 +146,45 @@ test("utökade dokument: utkast, granskning, tillbaka, och godkänt av en annan 
   await p2.goto("/documents");
   await expect(p2.getByRole("region", { name: "Väntar på godkännande" })).toHaveCount(0);
   await other.close();
+});
+
+test("utökade dokument i demon: underskriften går utan ett riktigt lösenord", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await openDemo(page);
+  await page.goto("/settings/modules");
+  const level = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Dokument och rutiner" }) }).getByRole("radiogroup", { name: "Nivå: Dokument och rutiner" });
+  await level.getByRole("radio", { name: "Utökad" }).click();
+  await expect(level.getByRole("radio", { name: "Utökad" })).toBeChecked();
+  const other = await browser.newContext();
+  try {
+    // Personalen skriver ett utkast och lämnar in det. I demon finns inga lösenord att kunna.
+    const p2 = await other.newPage();
+    await p2.goto(demoLink("staff"));
+    await expect(p2).toHaveURL(/\/overview$/);
+    await p2.goto("/documents");
+    await p2.getByRole("link", { name: "Arbetsmiljöpolicy" }).click();
+    await p2.getByText("+ Ny version (utkast)").click();
+    await p2.locator("#draft-new-reason").fill("Ny lag");
+    await p2.getByRole("button", { name: "Spara utkastet" }).click();
+    const pending = p2.getByRole("region", { name: "Ny version på väg" });
+    await expect(pending).toContainText("I demon finns inga lösenord");
+    await pending.getByLabel("Ditt lösenord").fill("vad som helst");
+    await pending.getByRole("button", { name: "Skriv under och lämna till granskning" }).click();
+    await expect(pending).toContainText("På granskning");
+    // Personalen får inte godkänna. Den ansvariga får det.
+    await expect(pending).toContainText("Du skrev den här versionen");
+    const doc = p2.url();
+    await page.goto(new URL(doc).pathname);
+    await expect(page.getByRole("region", { name: "Ny version på väg" }).getByRole("button", { name: "Skriv under och godkänn" })).toBeVisible();
+    // Städar: utkastet tas bort, så att demon är som förut.
+    p2.once("dialog", (d) => d.accept());
+    await pending.getByRole("button", { name: "Ta bort utkastet" }).click();
+    await expect(pending).toHaveCount(0);
+    await expect(p2.getByRole("region", { name: "Gällande version" })).toContainText("2");
+  } finally {
+    await other.close();
+    await page.goto("/settings/modules");
+    await level.getByRole("radio", { name: "Enkel" }).click();
+    await expect(level.getByRole("radio", { name: "Enkel" })).toBeChecked();
+  }
 });

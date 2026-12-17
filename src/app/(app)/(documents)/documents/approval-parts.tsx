@@ -52,7 +52,7 @@ export function DraftForm({ m, saved, id, mode, defaults }: { m: DocMessages; sa
 }
 
 /** Underskriften: den som skrev lämnar till granskning, eller en annan ansvarig godkänner. Lösenordet är underskriften. */
-export function SignForm({ m, id, mode }: { m: DocMessages; id: string; mode: "submit" | "approve" }) {
+export function SignForm({ m, id, mode, demo }: { m: DocMessages; id: string; mode: "submit" | "approve"; demo: boolean }) {
   const [state, action, pending] = useActionState((mode === "submit" ? submitVersion : approveDocVersion).bind(null, id), START);
   return (
     <form key={state.done} onSubmit={keepOnError(action)} aria-busy={pending} className="flex max-w-xl flex-col gap-3">
@@ -61,7 +61,7 @@ export function SignForm({ m, id, mode }: { m: DocMessages; id: string; mode: "s
       <div>
         <label htmlFor={`sign-${mode}`} className="label">{m.password}</label>
         <input id={`sign-${mode}`} name="password" type="password" autoComplete="current-password" required maxLength={200} className="field" />
-        <p className="pt-1.5 text-[13px] text-muted">{m.passwordHelp}</p>
+        <p className="pt-1.5 text-[13px] text-muted">{demo ? m.passwordDemo : m.passwordHelp}</p>
       </div>
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn-primary self-start">{mode === "submit" ? m.submit : m.approve}</button>

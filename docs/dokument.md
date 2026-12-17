@@ -179,7 +179,8 @@ Med Utökad får ingen ändra den gällande versionen ensam:
 - **Vem får godkänna:** vilken ansvarig som helst, utom den som skrev versionen. Det kontrolleras på servern,
   inte bara på sidan. Finns det bara en ansvarig säger sidan att en till behöver bjudas in.
 - **Lösenordet är underskriften.** Det kontrolleras mot inloggningen (`src/core/sign.ts`). Fel lösenord räknas
-  som ett misslyckat inloggningsförsök, med samma spärr. Underskrifterna sparas en rad per person
+  som ett misslyckat inloggningsförsök, med samma spärr. I demon finns inga lösenord som någon kan: där räcker
+  det att skriva något, och sidan säger det. Underskrifterna sparas en rad per person
   (`DocumentSignature`: vem, som vad och när) och visas på den gällande versionen: *Skriven av …*, *Godkänd av …*.
 - **Ingen fil krävs.** Vissa kunder vill inte ladda upp sina dokument. Den som skriver under intygar att hen
   har läst dokumentet där det finns. Har företaget slagit på uppladdning läggs filen på utkastet, innan det
