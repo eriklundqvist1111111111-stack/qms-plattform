@@ -91,7 +91,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <td className="px-2 py-3.5 whitespace-nowrap md:px-3">{formatDay(r.createdAt, now, lang)}</td>
                     <td className="px-2 py-3.5 md:px-3">
                       <div className="flex flex-wrap gap-1.5">
-                        <Chip tone={r.dismissed ? "neutral" : statusTone(r.status)}>{r.dismissed ? m.dismissed : statusLabel(r.status, m)}</Chip>
+                        <Chip tone={r.dismissed ? "neutral" : statusTone(r.status)}>{r.dismissed ? m.dismissed : extended && r.status === "VERIFY" ? m.statusFollowUp : statusLabel(r.status, m)}</Chip>
                         {/* Nivån Utökad: klassningen, och om dagen har gått. */}
                         {r.eventType && <Chip tone={severityTone(r.severity)}>{eventTypeLabel(r.eventType, m)} · {severityLabel(r.severity, m)}</Chip>}
                         {extended && !r.eventType && r.status !== "DONE" && <Chip tone="warn">{m.notClassified}</Chip>}

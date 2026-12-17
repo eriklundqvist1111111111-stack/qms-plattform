@@ -1,3 +1,4 @@
+import { isExtended } from "@/core/levels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Hero } from "@/components/app/hero";
@@ -23,7 +24,7 @@ export default async function ReportSettingsPage() {
         <Link href="/reports" className="btn-on-fade">{m.back}</Link>
       </Hero>
       <section className="card p-6">
-        <SettingsForm m={m} verifyByOther={settings.verifyByOther} />
+        <SettingsForm m={m} verifyByOther={settings.verifyByOther} followUpDays={isExtended(user, "reports") ? settings.followUpDays : null} />
       </section>
     </>
   );

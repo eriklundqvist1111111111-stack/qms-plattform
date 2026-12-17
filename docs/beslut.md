@@ -34,6 +34,17 @@ Från bygget av utökade avvikelser, del 1:
 - **Demoföretagen är kvar på Enkel.** Många tester bygger på dem, och ett flygpaket med egen demo är rätt
   ställe att visa Utökad.
 
+Från del 2:
+
+- **Det sista svaret på Varför? är grundorsaken,** och sparas i samma fält som i Enkel. Då fungerar listor,
+  revisionsmappen och ett byte av nivå utan särfall.
+- **Uppföljningen är samma läge som *Väntar på kontroll*,** med ett annat namn och en dag. Inga nya lägen.
+- **14 dagar som förval, inställbart per enhet** (användarens besked: "till exempel två veckor senare").
+- **Nej vid uppföljningen skickar ärendet tillbaka till utredning** och räknas, i stället för att ärendet
+  öppnas på nytt utan spår. Det ska synas när en åtgärd inte hjälpte.
+- **Sorterna av orsak är sju och fasta.** AeroClean har fyra (kunskap, färdighet, attityd, organisatoriskt),
+  som passar personal i en drift. Här ska de passa en verkstad, ett kök och ett flygbolag.
+
 ## December 2026 – hämta ut allt
 
 - **En egen export, utöver revisionsmappen.** Revisionsmappen är till för en revisor: en period, Excel, och

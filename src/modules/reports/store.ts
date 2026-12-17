@@ -4,7 +4,7 @@
  */
 import "server-only";
 import { prisma } from "@/core/db";
-import { MAX_QR_REPORTS_PER_10_MIN, type Status } from "./rules";
+import { FOLLOW_UP_DAYS, MAX_QR_REPORTS_PER_10_MIN, type Status } from "./rules";
 
 export type ReportRow = {
   id: string; number: number; kind: string; customer: string; text: string; placeName: string; responsible: string | null; status: Status; createdAt: Date; photos: number;
@@ -35,8 +35,9 @@ export async function reportCounts(): Promise<Record<Status, number> & { open: n
 }
 
 /** Enhetens inställningar för avvikelser. Finns ingen rad gäller förvalen. */
-export async function reportSettings(): Promise<{ verifyByOther: boolean }> {
-  return { verifyByOther: (await prisma.reportSettings.findFirst({ select: { verifyByOther: true } }))?.verifyByOther ?? false };
+export async function reportSettings(): Promise<{ verifyByOther: boolean; followUpDays: number }> {
+  const row = await prisma.reportSettings.findFirst({ select: { verifyByOther: true, followUpDays: true } });
+  return { verifyByOther: row?.verifyByOther ?? false, followUpDays: row?.followUpDays ?? FOLLOW_UP_DAYS };
 }
 
 /** Har det kommit in orimligt många rapporter via QR den senaste stunden? */
