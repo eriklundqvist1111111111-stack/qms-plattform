@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { fmt, type Messages } from "@/core/i18n";
 import type { Role } from "@/core/roles";
-import { inviteUser, passwordLink, reinviteUser, resetTwoStep, saveCompany, saveNotify, saveWarnDays, setRequireTwoStep, setUserActive, type InviteState } from "./actions";
+import { changePassword, inviteUser, passwordLink, reinviteUser, resetTwoStep, saveCompany, saveNotify, saveWarnDays, setRequireTwoStep, setUserActive, type InviteState } from "./actions";
 
 type S = Messages["settings"];
 
@@ -66,6 +66,33 @@ export function ActiveToggle({ userId, active, s }: { userId: string; active: bo
     <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => setUserActive(userId, !active))} className="btn-text text-sm">
       {active ? s.deactivate : s.activate}
     </button>
+  );
+}
+
+export function ChangePasswordForm({ s, labels }: { s: S; labels: { password: string; again: string } }) {
+  const [state, action, pending] = useActionState(changePassword, {});
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.ok) ref.current?.reset();
+  }, [state.ok]);
+  return (
+    <form ref={ref} onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
+      <div className="max-w-sm">
+        <label htmlFor="pw-current" className="label">{s.passwordCurrent}</label>
+        <input id="pw-current" name="current" type="password" autoComplete="current-password" required className="field" />
+      </div>
+      <div className="max-w-sm">
+        <label htmlFor="pw-new" className="label">{labels.password}</label>
+        <input id="pw-new" name="password" type="password" autoComplete="new-password" required className="field" />
+      </div>
+      <div className="max-w-sm">
+        <label htmlFor="pw-again" className="label">{labels.again}</label>
+        <input id="pw-again" name="again" type="password" autoComplete="new-password" required className="field" />
+      </div>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.ok && <p role="status" className="font-semibold text-ok">{s.passwordChanged}</p>}
+      <div><button type="submit" disabled={pending} className="btn-secondary">{s.passwordSave}</button></div>
+    </form>
   );
 }
 

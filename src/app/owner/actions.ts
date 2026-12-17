@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { resolveAllErrors, resolveError } from "@/core/alarms";
 import { STATUSES } from "@/core/company-status";
-import { setCompanyStatus } from "@/core/company-store";
+import { eraseCompany, setCompanyStatus } from "@/core/company-store";
 import { fromIso } from "@/core/dates";
 import { audited } from "@/core/audit";
 import { baseUrl } from "@/core/base-url";
@@ -81,6 +81,17 @@ export async function passwordLinkByOwner(_prev: LinkState, form: FormData): Pro
   const found = await withUnit(user.unitId, () => audited({ id: null, name: t.ownerActor, email: null }, (db) => createPasswordLink(db, userId)));
   if (!found) return { error: t.ownerPasswordNone };
   return { link: `${await baseUrl()}/invite/${found.token}`, name: found.name, email: found.email };
+}
+
+/** Ägaren tar bort ett avslutat företag med alla uppgifter (docs/kunder.md). Namnet ska skrivas av. */
+export async function eraseCompanyByOwner(_prev: AddState, form: FormData): Promise<AddState> {
+  await requireOwner();
+  const o = (await getT()).m.owner;
+  const result = await eraseCompany(String(form.get("companyId") ?? "").slice(0, 60), String(form.get("name") ?? "").slice(0, 200));
+  if (result === "name") return { error: o.eraseErrName };
+  if (result !== "ok") return { error: o.eraseErr };
+  revalidatePath("/owner");
+  return { ok: Date.now() };
 }
 
 export type KeyState = { error?: string };

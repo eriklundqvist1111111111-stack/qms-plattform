@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
+import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, eraseCompanyByOwner, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
 
 type O = Messages["owner"];
 
@@ -54,6 +54,23 @@ export function CompanyStatusForm({ o, id, status, until, note }: { o: O; id: st
       {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       {state.ok && <p role="status" className="font-semibold text-ok">{o.statusSaved}</p>}
       <div><button type="submit" disabled={pending} className="btn-secondary">{o.statusSave}</button></div>
+    </form>
+  );
+}
+
+/** Tar bort ett avslutat företag med alla uppgifter (docs/kunder.md). Namnet ska skrivas av. */
+export function EraseCompanyForm({ o, id }: { o: O; id: string }) {
+  const [state, action, pending] = useActionState(eraseCompanyByOwner, {});
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
+      <input type="hidden" name="companyId" value={id} />
+      <p className="max-w-[65ch] text-sm">{o.eraseLead}</p>
+      <div className="max-w-sm">
+        <label htmlFor={`erase-${id}`} className="label">{o.eraseConfirm}</label>
+        <input id={`erase-${id}`} name="name" type="text" autoComplete="off" required className="field" />
+      </div>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      <div><button type="submit" disabled={pending} className="min-h-12 rounded-full border-2 border-danger px-5 font-semibold text-danger">{o.erase}</button></div>
     </form>
   );
 }

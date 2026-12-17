@@ -5,7 +5,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { addPerson } from "@/core/accounts";
 import { actorOf, asUser } from "@/core/audit";
-import { requireUser } from "@/core/auth";
+import { endOtherSessions, requireUser } from "@/core/auth";
+import { fmt } from "@/core/i18n";
+import { isLocked, recordFailure, WINDOW_MINUTES } from "@/core/login-limit";
+import { hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from "@/core/password";
 import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
 import { getT } from "@/core/i18n/server";
@@ -133,6 +136,33 @@ export async function saveWarnDays(_prev: SaveState, form: FormData): Promise<Sa
   if (!days.success) return { error: (await getT()).m.settings.errWarnDays };
   await asUser(admin, (db) => db.unit.update({ where: { id: admin.unitId }, data: { warnDays: days.data } }));
   revalidatePath("/", "layout");
+  return { ok: Date.now() };
+}
+
+/**
+ * Den inloggade byter sitt eget lösenord (docs/kunder.md). Det gamla lösenordet krävs, och fel gamla lösenord
+ * räknas som ett misslyckat inloggningsförsök. Personen loggas ut överallt annars.
+ */
+export async function changePassword(_prev: SaveState, form: FormData): Promise<SaveState> {
+  const user = await requireUser();
+  const { m } = await getT();
+  const s = m.settings;
+  if (user.isDemo || user.readLinkUntil !== null) return { error: s.errPasswordDemo };
+  const current = String(form.get("current") ?? "");
+  const password = String(form.get("password") ?? "");
+  const again = String(form.get("again") ?? "");
+  if (await isLocked(user.email)) return { error: fmt(m.login.locked, { minutes: WINDOW_MINUTES }) };
+  const account = await prisma.account.findUnique({ where: { id: user.accountId }, select: { passwordHash: true } });
+  if (!account || !account.passwordHash || !(await verifyPassword(account.passwordHash, current))) {
+    await recordFailure(user.email);
+    return { error: s.errPasswordCurrent };
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) return { error: fmt(m.invite.tooShort, { n: MIN_PASSWORD_LENGTH }) };
+  if (password !== again) return { error: m.invite.mismatch };
+  if (password === current) return { error: s.errPasswordSame };
+  const passwordHash = await hashPassword(password);
+  await asUser(user, (db) => db.account.update({ where: { id: user.accountId }, data: { passwordHash } }));
+  await endOtherSessions(user.accountId);
   return { ok: Date.now() };
 }
 

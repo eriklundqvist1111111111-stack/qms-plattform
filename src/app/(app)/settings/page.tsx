@@ -9,13 +9,14 @@ import { emailConfigured, recentEmails } from "@/core/email";
 import { formatDay, formatStamp } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { MIN_PASSWORD_LENGTH } from "@/core/password";
 import { logoUrl } from "@/core/logo";
 import { availableModules, enabledModules } from "@/core/modules";
 import { canReadLog, isAdmin, ROLES } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { MODULES } from "@/modules/registry";
 import { warnDaysFor } from "@/core/unit-store";
-import { ActiveToggle, CompanyForm, InviteForm, NotifyForm, PasswordLinkButton, ReinviteButton, RequireTwoStepSwitch, ResetTwoStepButton, WarnDaysForm } from "./forms";
+import { ActiveToggle, ChangePasswordForm, CompanyForm, InviteForm, NotifyForm, PasswordLinkButton, ReinviteButton, RequireTwoStepSwitch, ResetTwoStepButton, WarnDaysForm } from "./forms";
 import { LogoForm } from "./logo-form";
 import { ThemeForm } from "./theme-form";
 
@@ -69,6 +70,12 @@ export default async function SettingsPage() {
             <span className="basis-full text-sm text-muted">{m.twoStep.cardLead}</span>
             <Link href="/two-step" className="btn-secondary">{m.twoStep.open}</Link>
           </div>
+        )}
+        {!viaLink && !user.isDemo && (
+          <details className="rounded-2xl bg-surface-2 px-4">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {s.passwordChange}</summary>
+            <ChangePasswordForm s={s} labels={{ password: fmt(s.passwordNew, { n: MIN_PASSWORD_LENGTH }), again: m.invite.again }} />
+          </details>
         )}
         <form action="/logout" method="post">
           <button type="submit" className="btn-secondary">{m.nav.logout}</button>

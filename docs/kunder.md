@@ -38,8 +38,8 @@ Betalar kunden: ta bort datumet. Sista dagen gäller hela dagen, med en dags mar
 - Den som är inloggad loggas ut, och inloggningen svarar *Företagets konto är avslutat.*
 - QR-sidorna, allergenlistan och länkarna för den som åtgärdar finns inte.
 - Påminnelserna slutar.
-- **Uppgifterna ligger kvar** tills någon tar bort dem. Hur länge de ska sparas efter att en kund har slutat
-  ska stå i avtalet med kunden. Att ta bort ett företags uppgifter görs inte från appen än.
+- **Uppgifterna ligger kvar** tills ägaren tar bort företaget (se *Ta bort ett företag*). Hur länge de ska
+  sparas efter att en kund har slutat ska stå i avtalet med kunden.
 
 ### Ägarens anteckning
 
@@ -50,6 +50,34 @@ bara på ägarsidan.
 
 Byte av läge står i kundens ändringslogg, i namnet *Ägaren av tjänsten*: *Företagets konto pausades*, med
 läget före och efter. Anteckningen ligger i en egen tabell (`OwnerNote`) just för att inte hamna där.
+
+## Ta bort ett företag
+
+En kund som har slutat har rätt att få sina uppgifter raderade (artikel 17 i dataskyddsförordningen). Ägaren
+gör det på ägarsidan, under företagets rad: *Ta bort företaget och alla uppgifter*.
+
+- **Bara ett avslutat företag** går att ta bort, och företagets namn ska skrivas av för att bekräfta.
+- **Allt försvinner:** enheter, personer och inloggningar, allt i modulerna, bilder, uppladdade filer i
+  fillagringen, ägarens anteckning och ändringsloggen. Det går inte att ångra.
+- **Kvar blir en rad** under *Borttagna företag*: namnet, när det lades upp, när det togs bort och hur många
+  enheter och personer det hade. Inga uppgifter om personer.
+- **Se till att kunden har fått ut sina uppgifter först.** Pausa i stället för att avsluta om kunden behöver
+  tid: då kan den ansvariga hämta revisionsmappen.
+- Det som finns i Neons historik (docs/sakerhet.md) försvinner när historiken har gått ut.
+
+Ändringsloggen är annars låst i databasen (docs/andringslogg.md). Borttagningen är ett uttalat undantag:
+databasen släpper bara igenom den för det företag som appen pekar ut i samma ändring, och appen kontrollerar
+först att företaget är avslutat.
+
+I koden: `eraseCompany` i `src/core/company-store.ts`, tabellen `ErasedCompany`, och undantaget i
+`prisma/migrations/20261231150000_ta_bort_foretag`. Tester: `erase-company.db.test.ts` och
+`e2e/account-end.spec.ts`.
+
+## Byta sitt eget lösenord
+
+Under *Inställningar → Ditt konto → Byt lösenord*. Det gamla lösenordet krävs, och fel gamla lösenord räknas
+som ett misslyckat inloggningsförsök. När lösenordet är bytt loggas personen ut på alla andra ställen. Inte i
+demon och inte för den som är inne med en läslänk.
 
 ## Nytt lösenord
 
@@ -74,10 +102,10 @@ inställningarna och `passwordLinkByOwner` på ägarsidan. Test: `e2e/password-l
 ## Inte med än
 
 - **Betalning i appen** (kort, automatisk paus). Lägena är desamma då, så inget behöver göras om.
-- **Att ta bort ett företag och dess uppgifter** från ägarsidan.
+- **En export av allt** för en kund som vill ha en egen kopia eller flytta: i dag finns revisionsmappen
+  (docs/revision.md), som gäller en period och inte har med uppladdade filer och bilder.
 - **"Glömt lösenord?" på inloggningssidan,** där personen får länken på mejl själv. Det kräver en egen domän
   för e-posten (docs/drift.md).
-- **Byta sitt eget lösenord** när man är inloggad.
 
 ## I koden
 

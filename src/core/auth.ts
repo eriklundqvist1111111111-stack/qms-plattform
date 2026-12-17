@@ -90,6 +90,12 @@ export async function lastUnitChoice(): Promise<string | null> {
   return (await cookies()).get(UNIT_COOKIE)?.value ?? null;
 }
 
+/** Loggar ut personen överallt utom i den här webbläsaren, t.ex. när lösenordet byts. */
+export async function endOtherSessions(accountId: string): Promise<void> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  await prisma.session.deleteMany({ where: { user: { accountId }, ...(token ? { id: { not: hashToken(token) } } : {}) } });
+}
+
 export async function endSession(): Promise<void> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;

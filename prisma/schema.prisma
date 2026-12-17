@@ -170,6 +170,18 @@ model OwnerNote {
   updatedAt DateTime @updatedAt
 }
 
+/// Ett företag som ägaren har tagit bort, med alla uppgifter (docs/kunder.md). Raden är det enda som finns kvar:
+/// att det fanns, vad det hette och när det togs bort. Inga uppgifter om personer.
+model ErasedCompany {
+  id        String   @id @default(cuid())
+  name      String
+  /// När företaget lades upp.
+  createdAt DateTime
+  erasedAt  DateTime @default(now())
+  units     Int
+  people    Int
+}
+
 enum CompanyStatus {
   /// Provar: allt fungerar till och med activeUntil.
   TRIAL

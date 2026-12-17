@@ -2,6 +2,16 @@
 
 Nyaste överst.
 
+## December 2026 – ta bort ett företag
+
+- **Ett företag går att ta bort, med ändringsloggen.** Loggen var låst helt, så att ett riktigt företag inte
+  kunde tas bort. Men en kund som har slutat har rätt att få sina uppgifter raderade, och loggen innehåller
+  namn. Låset finns kvar: undantaget gäller bara företaget som pekas ut i samma ändring.
+- **Bara avslutade företag, och namnet ska skrivas av.** Två steg gör det svårt att ta bort fel företag.
+- **En rad blir kvar** om att företaget fanns och togs bort, utan uppgifter om personer, så att det går att
+  svara på vad som har hänt.
+- **Ingen karenstid byggs in.** När uppgifterna ska bort bestäms av avtalet, och ägaren trycker själv.
+
 ## December 2026 – nytt lösenord
 
 - **En länk från någon som känner personen,** inte en länk på mejl: e-posten går bara i provläge än, och den
