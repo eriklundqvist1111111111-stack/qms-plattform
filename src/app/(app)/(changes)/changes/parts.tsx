@@ -59,7 +59,9 @@ export function AssessForm({ m, id, questions, value, riskNote }: { m: ChangeMes
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-5">
       {questions.map((q) => (
-        <fieldset key={q.key} className="flex flex-col gap-1 border-t border-line pt-4 first:border-t-0 first:pt-0">
+        // Linjen ligger utanför fältgruppen: annars hamnar frågan mitt på den.
+        <div key={q.key} className="border-t border-line pt-4 first:border-t-0 first:pt-0">
+        <fieldset className="flex flex-col gap-1">
           <legend className="font-semibold">{q.label}</legend>
           <p className="text-[13px] text-muted">{q.help}</p>
           <div className="flex flex-wrap gap-x-6">
@@ -77,6 +79,7 @@ export function AssessForm({ m, id, questions, value, riskNote }: { m: ChangeMes
             </div>
           )}
         </fieldset>
+        </div>
       ))}
       <div className="border-t border-line pt-4">
         <label htmlFor="change-risk" className="label">{m.riskNote}</label>
