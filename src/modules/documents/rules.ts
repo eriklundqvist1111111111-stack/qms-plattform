@@ -86,7 +86,7 @@ export { formObject } from "@/core/form";
 // --- Nivån Utökad (docs/dokument.md): fyra ögon. En ny version är först ett utkast, lämnas till granskning,
 // och blir gällande när en annan ansvarig har godkänt den. ---
 
-export const STAGES = ["draft", "review", "approved"] as const;
+export const STAGES = ["draft", "review", "scheduled", "approved"] as const;
 export type Stage = (typeof STAGES)[number];
 
 /** Den gällande versionen: godkänd och inte ersatt. Används i alla frågor mot databasen. */
@@ -96,9 +96,13 @@ export const CURRENT = { obsoleteAt: null, stage: "approved" } as const;
 export const isCurrent = (v: { obsoleteAt: Date | null; stage: string }) => v.obsoleteAt === null && v.stage === "approved";
 /** Väntar versionen på att bli godkänd (utkast eller på granskning)? */
 export const isPending = (v: { stage: string }) => v.stage === "draft" || v.stage === "review";
+/** Godkänd, men gäller först från ett senare datum? Den förra versionen gäller till dess. */
+export const isScheduled = (v: { stage: string }) => v.stage === "scheduled";
+/** En version på väg: den väntar på att godkännas, eller på sin dag. Högst en per dokument. */
+export const isUpcoming = (v: { stage: string }) => isPending(v) || isScheduled(v);
 
 export function stageLabel(stage: string, m: DocMessages): string {
-  return ({ draft: m.stageDraft, review: m.stageReview, approved: m.stageApproved } as Record<string, string>)[stage] ?? "";
+  return ({ draft: m.stageDraft, review: m.stageReview, scheduled: m.stageScheduled, approved: m.stageApproved } as Record<string, string>)[stage] ?? "";
 }
 
 /** Utkastet till en ny version: numret, giltighetstiden, varför den görs och vad som är ändrat. */
@@ -107,7 +111,19 @@ export const draftSchema = z.object({
   validMonths: z.coerce.number().int().refine((n) => (VALIDITY_MONTHS as readonly number[]).includes(n), "errValid"),
   reason: z.string().trim().min(3, "errReason").max(1000, "errReason"),
   changes: z.string().trim().max(2000).default(""),
+  /** Dagen versionen ska börja gälla. Tom: dagen den godkänns. */
+  validFrom: z.string().trim().refine((v) => v === "" || isIsoDate(v), "errValidFrom").default(""),
 });
+
+/** Dagen versionen börjar gälla: den önskade, men aldrig före dagen den godkänns. */
+export function effectiveDay(wanted: string, approvedOn: string): string {
+  return wanted > approvedOn ? wanted : approvedOn;
+}
+
+/** Ska personen läsa dokumentet? Utan utvalda läsare ska alla som arbetar på enheten det. */
+export function isReader(readers: string[], userId: string): boolean {
+  return readers.length === 0 || readers.includes(userId);
+}
 
 /** Granskaren skickar tillbaka utkastet, med en rad om varför. */
 export const returnSchema = z.object({ note: z.string().trim().min(3, "errReturnNote").max(1000, "errReturnNote") });

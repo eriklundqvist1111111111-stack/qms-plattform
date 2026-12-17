@@ -3,7 +3,7 @@ import type { AuditEntry } from "@/core/audit-text";
 import { addMonths, dateStatus, daysBetween, isIsoDate, todayIso } from "@/core/dates";
 import { hooks } from "../hooks";
 import { messages } from "../messages";
-import { canApprove, compareVersions, docStatus, documentSchema, draftSchema, firstError, isCurrent, isPending, monthsLabel, nextVersion, returnSchema, stageLabel, versionSchema } from "../rules";
+import { canApprove, effectiveDay, isReader, isScheduled, isUpcoming, compareVersions, docStatus, documentSchema, draftSchema, firstError, isCurrent, isPending, monthsLabel, nextVersion, returnSchema, stageLabel, versionSchema } from "../rules";
 
 const m = messages.sv;
 
@@ -129,7 +129,9 @@ describe("fyra ögon (nivån Utökad)", () => {
 
   it("utkastet ska ha en orsak, och granskaren en kommentar", () => {
     const ok = { version: " 2 ", validMonths: "12", reason: " Ny lag ", changes: "" };
-    expect(draftSchema.parse(ok)).toEqual({ version: "2", validMonths: 12, reason: "Ny lag", changes: "" });
+    expect(draftSchema.parse(ok)).toEqual({ version: "2", validMonths: 12, reason: "Ny lag", changes: "", validFrom: "" });
+    expect(draftSchema.parse({ ...ok, validFrom: "2027-02-01" }).validFrom).toBe("2027-02-01");
+    expect(draftSchema.safeParse({ ...ok, validFrom: "1 februari" }).error?.issues[0]?.message).toBe("errValidFrom");
     expect(draftSchema.safeParse({ ...ok, reason: "x" }).error?.issues[0]?.message).toBe("errReason");
     expect(draftSchema.safeParse({ ...ok, validMonths: "7" }).error?.issues[0]?.message).toBe("errValid");
     expect(returnSchema.safeParse({ note: " " }).error?.issues[0]?.message).toBe("errReturnNote");
@@ -148,5 +150,23 @@ describe("fyra ögon (nivån Utökad)", () => {
     expect(hooks.audit!(entry("DELETE", { ...v, stage: "review" }, null), "sv")!.title).toBe("Tog bort utkastet till version 4 av RUT-012");
     const sign = hooks.audit!({ tableName: "DocumentSignature", operation: "INSERT", oldData: null, newData: { role: "approver", name: "Omar", label: "RUT-012 v4" }, context: null }, "sv")!;
     expect(sign.title).toBe("Omar skrev under RUT-012 v4 som den som godkände");
+  });
+
+  it("gäller från ett datum, men aldrig före dagen versionen godkänns", () => {
+    expect(effectiveDay("2027-02-01", "2027-01-10")).toBe("2027-02-01");
+    expect(effectiveDay("2027-01-01", "2027-01-10")).toBe("2027-01-10");
+    expect(effectiveDay("2027-01-10", "2027-01-10")).toBe("2027-01-10");
+    expect([isScheduled({ stage: "scheduled" }), isCurrent({ obsoleteAt: null, stage: "scheduled" }), isPending({ stage: "scheduled" }), isUpcoming({ stage: "scheduled" }), isUpcoming({ stage: "draft" }), isUpcoming({ stage: "approved" })]).toEqual([true, false, false, true, true, false]);
+    expect(stageLabel("scheduled", messages.sv)).toBe("Godkänd, gäller senare");
+    const entry = (oldData: unknown, newData: unknown): AuditEntry => ({ tableName: "DocumentVersion", operation: "UPDATE", oldData, newData, context: { documentCode: "RUT-012" } });
+    expect(hooks.audit!(entry({ version: "4", stage: "review" }, { version: "4", stage: "scheduled", signedAt: "2027-02-01T00:00:00" }), "sv")!.title).toBe("Godkände version 4 av RUT-012, som börjar gälla 2027-02-01");
+    expect(hooks.audit!(entry({ version: "4", stage: "scheduled" }, { version: "4", stage: "approved" }), "en")!.title).toBe("Version 4 of RUT-012 took effect");
+  });
+
+  it("utvalda läsare, eller alla", () => {
+    expect(isReader([], "kim")).toBe(true);
+    expect(isReader(["kim", "omar"], "kim")).toBe(true);
+    expect(isReader(["omar"], "kim")).toBe(false);
+    expect(hooks.audit!({ tableName: "DocumentReader", operation: "INSERT", oldData: null, newData: { name: "Kim", label: "RUT-012" }, context: null }, "sv")!.title).toBe("Kim ska läsa RUT-012");
   });
 });

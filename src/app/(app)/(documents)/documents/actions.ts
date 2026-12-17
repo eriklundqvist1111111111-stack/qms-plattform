@@ -9,7 +9,7 @@ import { prisma } from "@/core/db";
 import { fmt } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { fileStore } from "@/core/files";
-import { acknowledge, acknowledgeFor, removeAck, setMustRead } from "@/modules/documents/acks";
+import { acknowledge, acknowledgeFor, removeAck, setMustRead, setReaders } from "@/modules/documents/acks";
 import { approveVersion, createDraft, returnDraft, submitDraft, updateDraft, withdrawDraft } from "@/modules/documents/approval";
 import { attachFile, detachFile, filesOfDocument, versionForUpload } from "@/modules/documents/files";
 import { removeFile } from "@/core/files";
@@ -59,7 +59,7 @@ export async function createDocument(_prev: FormState, form: FormData): Promise<
       const refs = await checkRefs(db, doc.data);
       if (typeof refs === "string") return refs;
       const created = await db.document.create({ data: { ...doc.data, ownerId: refs.ownerId } });
-      if (extended) await createDraft(db, created.id, { version, validMonths, reason: m.reasonNew, changes: "" }, user);
+      if (extended) await createDraft(db, created.id, { version, validMonths, reason: m.reasonNew, changes: "", validFrom: signedAt }, user);
       else await db.documentVersion.create({
         data: { documentId: created.id, version, validMonths, signedAt: fromIso(signedAt), reviewAt: fromIso(addMonths(signedAt, validMonths)), createdById: user.id },
       });
@@ -239,9 +239,11 @@ export async function returnVersion(versionId: string, _prev: FormState, form: F
 export async function withdrawVersion(versionId: string): Promise<void> {
   // Går även med nivån Enkel, så att ett utkast inte blir liggande om företaget byter tillbaka.
   const { user } = await writer();
-  const version = await withUnit(user.unitId, () => prisma.documentVersion.findFirst({ where: { id: versionId }, select: { createdById: true } }));
+  const version = await withUnit(user.unitId, () => prisma.documentVersion.findFirst({ where: { id: versionId }, select: { createdById: true, stage: true } }));
   if (!version || (version.createdById !== user.id && user.role !== "ADMIN")) return;
-  const gone = await asUser(user, (db) => withdrawDraft(db, versionId));
+  // En version som redan är godkänd och väntar på sin dag tar bara en ansvarig bort.
+  if (version.stage === "scheduled" && user.role !== "ADMIN") return;
+  const gone = await asUser(user, (db) => withdrawDraft(db, versionId, true));
   if (gone?.pathname) await removeFile(gone.pathname);
   revalidatePath("/", "layout");
 }
@@ -383,6 +385,19 @@ export async function addPaperAck(id: string, _prev: FormState, form: FormData):
   if (name.length < 2) return { error: m.errAckName };
   const res = await asUser(user, (db) => acknowledgeFor(db, docId(id), name, user.name));
   if (res !== "ok") return { error: res === "has" ? m.errAckHas : m.errAckGone };
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
+}
+
+/** Nivån Utökad: vilka som ska läsa dokumentet. Alla, eller utvalda personer. Bara den ansvariga. */
+export async function saveReaders(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const w = await extendedWriter({ admin: true });
+  if ("error" in w) return { error: w.error };
+  const { user, m } = w;
+  const some = form.get("who") === "some";
+  const ids = some ? form.getAll("reader").map((v) => String(v).slice(0, 40)).slice(0, 500) : [];
+  if (some && ids.length === 0) return { error: m.errReadersNone };
+  if ((await asUser(user, (db) => setReaders(db, docId(id), ids))) !== "ok") return { error: m.errNotFound };
   revalidatePath("/", "layout");
   return { error: null, done: Date.now() };
 }

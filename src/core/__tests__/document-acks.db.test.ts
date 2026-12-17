@@ -50,7 +50,7 @@ describe("kvittens på att ett dokument är läst", () => {
     expect(await c.run((db) => acknowledge(db, c.doc.id, kim))).toBe("gone");
 
     await c.run((db) => setMustRead(db, c.doc.id, true));
-    expect(await mine(kim.id)).toEqual([{ id: c.doc.id, code: "RUT-1", title: "Rutin för hämtning" }]);
+    expect(await mine(kim.id)).toEqual([{ id: c.doc.id, code: "RUT-1", title: "Rutin för hämtning", before: null }]);
     // Läsaren räknas inte bland dem som ska kvittera, och får det inte bland det som ska göras.
     expect(await mine(reader.id)).toEqual([]);
     expect(await withUnit(c.unitId, () => ackState(c.doc.versionId))).toMatchObject({ done: [], missing: ["Kim", "Rut"], users: { done: 0, total: 2 } });

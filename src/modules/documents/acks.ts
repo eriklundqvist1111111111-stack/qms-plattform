@@ -2,10 +2,14 @@
  * Kvittens på att personalen har läst ett dokument (docs/dokument.md). Den ansvariga markerar att ett dokument
  * ska kvitteras. Var och en som är inloggad kvitterar då den gällande versionen själv, och för den som saknar
  * inloggning skriver någon in namnet. En ny version ska kvitteras på nytt. Körs inom enheten.
+ *
+ * Nivån Utökad: en godkänd version som gäller från ett senare datum ska läsas före det, så det är den som
+ * kvitteras. Och dokumentet kan ha utvalda läsare (`DocumentReader`): då ska bara de kvittera.
  */
-import { CURRENT } from "./rules";
+import { CURRENT, isReader } from "./rules";
 import "server-only";
 import type { Db } from "@/core/audit";
+import { toIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { byName } from "@/core/sort";
 
@@ -24,10 +28,13 @@ export type AckState = {
 
 /** Läget för den gällande versionen av ett dokument. */
 export async function ackState(versionId: string): Promise<AckState> {
-  const [acks, people] = await Promise.all([
+  const [acks, everyone, chosen] = await Promise.all([
     prisma.documentAck.findMany({ where: { versionId }, orderBy: { createdAt: "desc" }, select: { id: true, name: true, how: true, createdAt: true, userId: true } }),
     prisma.user.findMany({ where: READERS, select: { id: true, name: true } }),
+    prisma.documentReader.findMany({ where: { document: { versions: { some: { id: versionId } } } }, select: { userId: true } }),
   ]);
+  const readers = chosen.map((r) => r.userId);
+  const people = everyone.filter((p) => isReader(readers, p.id));
   const acked = new Set(acks.map((a) => a.userId).filter(Boolean));
   return {
     versionId,
@@ -37,21 +44,59 @@ export async function ackState(versionId: string): Promise<AckState> {
   };
 }
 
-/** Dokumenten som personen ska läsa och kvittera: de som ska kvitteras, och där hen inte har kvitterat den gällande versionen. */
-export async function toAcknowledge(userId: string): Promise<{ id: string; code: string; title: string }[]> {
+/** Versionen som ska kvitteras: den som är godkänd och väntar på sin dag om det finns en, annars den gällande. */
+const TO_READ = { OR: [CURRENT, { stage: "scheduled" }] };
+const target = <T extends { stage: string }>(versions: T[]): T | undefined => versions.find((v) => v.stage === "scheduled") ?? versions[0];
+
+/**
+ * Dokumenten som personen ska läsa och kvittera: de som ska kvitteras, där hen är bland läsarna och inte har
+ * kvitterat versionen. `before` är dagen versionen börjar gälla, när den ska läsas före det.
+ */
+export async function toAcknowledge(userId: string): Promise<{ id: string; code: string; title: string; before: string | null }[]> {
   // Bara den som arbetar på enheten: inte en läsare, och inte någon från en annan enhet.
   const person = await prisma.user.findFirst({ where: { id: userId, active: true, role: { not: "READER" }, readLink: null }, select: { id: true } });
   if (!person) return [];
   const docs = await prisma.document.findMany({
     where: { mustRead: true },
     orderBy: { code: "asc" },
-    select: { id: true, code: true, title: true, versions: { where: CURRENT, select: { acks: { where: { userId }, select: { id: true } } } } },
+    select: { id: true, code: true, title: true, readers: { select: { userId: true } }, versions: { where: TO_READ, select: { stage: true, signedAt: true, acks: { where: { userId }, select: { id: true } } } } },
   });
-  return docs.filter((d) => d.versions.length > 0 && d.versions.every((v) => v.acks.length === 0)).map((d) => ({ id: d.id, code: d.code, title: d.title }));
+  return docs.flatMap((d) => {
+    const v = target(d.versions);
+    if (!v || v.acks.length > 0 || !isReader(d.readers.map((r) => r.userId), userId)) return [];
+    return [{ id: d.id, code: d.code, title: d.title, before: v.stage === "scheduled" ? toIso(v.signedAt) : null }];
+  });
 }
 
 async function current(db: Db, documentId: string) {
-  return db.documentVersion.findFirst({ where: { documentId, ...CURRENT, document: { mustRead: true } }, select: { id: true, version: true, document: { select: { code: true } } } });
+  const versions = await db.documentVersion.findMany({ where: { documentId, ...TO_READ, document: { mustRead: true } }, select: { id: true, version: true, stage: true, document: { select: { code: true } } } });
+  return target(versions) ?? null;
+}
+
+/**
+ * Nivån Utökad: vilka som ska läsa dokumentet. En tom lista betyder alla. Bara de som arbetar på enheten kan
+ * väljas. Rader som inte ändras rörs inte, så att ändringsloggen bara visar det som ändrades.
+ */
+export async function setReaders(db: Db, documentId: string, userIds: string[]): Promise<"ok" | "gone"> {
+  const doc = await db.document.findFirst({ where: { id: documentId }, select: { id: true, code: true, readers: { select: { id: true, userId: true } } } });
+  if (!doc) return "gone";
+  const people = await db.user.findMany({ where: { ...READERS, id: { in: userIds } }, select: { id: true, name: true } });
+  const wanted = new Set(people.map((p) => p.id));
+  const has = new Set(doc.readers.map((r) => r.userId));
+  const gone = doc.readers.filter((r) => !wanted.has(r.userId)).map((r) => r.id);
+  if (gone.length) await db.documentReader.deleteMany({ where: { id: { in: gone } } });
+  const added = people.filter((p) => !has.has(p.id));
+  if (added.length) await db.documentReader.createMany({ data: added.map((p) => ({ documentId: doc.id, userId: p.id, label: doc.code, name: p.name })) });
+  return "ok";
+}
+
+/** De som går att välja som läsare, och de som är valda. */
+export async function readerChoice(documentId: string): Promise<{ people: { id: string; name: string }[]; chosen: string[] }> {
+  const [people, chosen] = await Promise.all([
+    prisma.user.findMany({ where: READERS, select: { id: true, name: true } }),
+    prisma.documentReader.findMany({ where: { documentId }, select: { userId: true } }),
+  ]);
+  return { people: byName(people), chosen: chosen.map((r) => r.userId) };
 }
 
 /** Slår på eller av att dokumentet ska kvitteras. Samma läge sparas inte om. Kvittenserna som finns ligger kvar. */

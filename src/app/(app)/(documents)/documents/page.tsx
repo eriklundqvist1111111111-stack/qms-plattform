@@ -1,8 +1,9 @@
+import { startDue } from "@/modules/documents/start-due";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
-import { fromIso } from "@/core/dates";
+import { fromIso, toIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { formatDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
@@ -34,6 +35,7 @@ export default async function DocumentsPage({ searchParams }: Props) {
   const obsolete = sp.obsolete === "1";
   const now = new Date();
   const { rows, all, areas, types, warnDays, waiting } = await withUnit(user.unitId, async () => {
+    await startDue();
     const warnDays = await warnDaysFor(user.unitId);
     const filter = { q, areaId: sp.area, typeId: sp.type, obsolete };
     return {
@@ -78,9 +80,9 @@ export default async function DocumentsPage({ searchParams }: Props) {
               <li key={w.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line py-2 first:border-t-0">
                 <span className="min-w-0">
                   <Link href={`/documents/${w.document.id}`} className="font-semibold hover:underline">{fmt(m.waitingLine, { code: w.document.code, title: w.document.title, v: w.version })}</Link>
-                  <small className="block text-xs text-muted">{fmt(m.writtenBy, { name: w.createdBy?.name ?? "–" })}</small>
+                  <small className="block text-xs text-muted">{fmt(m.writtenBy, { name: w.createdBy?.name ?? "–" })}{w.stage === "scheduled" && <> · {fmt(m.waitingFrom, { date: toIso(w.signedAt) })}</>}</small>
                 </span>
-                <Chip tone={w.stage === "review" ? "warn" : "neutral"}>{stageLabel(w.stage, m)}</Chip>
+                <Chip tone={w.stage === "review" ? "warn" : w.stage === "scheduled" ? "ok" : "neutral"}>{stageLabel(w.stage, m)}</Chip>
               </li>
             ))}
           </ul>

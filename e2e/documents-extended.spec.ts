@@ -188,3 +188,101 @@ test("utökade dokument i demon: underskriften går utan ett riktigt lösenord",
     await expect(level.getByRole("radio", { name: "Enkel" })).toBeChecked();
   }
 });
+
+test("utökade dokument: gäller från ett senare datum, läses före det, och utvalda läsare", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const email = await newCompany(page, { company: unique(page, "Verkstaden"), admin: "Rut Rektor" });
+  const later = new Date(Date.now() + 10 * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
+  await page.goto("/documents/new");
+  await page.getByLabel("ID-nummer").fill("rut-002");
+  await page.getByLabel("Titel").fill("Skyddsutrustning");
+  await page.getByRole("button", { name: "Lägg in dokumentet" }).click();
+  await expect(page.getByRole("heading", { name: "Skyddsutrustning", level: 1 })).toBeVisible();
+  const doc = new URL(page.url()).pathname;
+  await page.goto("/settings/modules");
+  const level = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Dokument och rutiner" }) }).getByRole("radiogroup", { name: "Nivå: Dokument och rutiner" });
+  await level.getByRole("radio", { name: "Utökad" }).click();
+  await expect(level.getByRole("radio", { name: "Utökad" })).toBeChecked();
+  // En ansvarig till, som ska godkänna.
+  await page.goto("/settings");
+  await page.getByText("+ Bjud in en användare").click();
+  await page.getByLabel("Namn", { exact: true }).fill("Omar Said");
+  await page.getByLabel("E-post", { exact: true }).fill(`omar-${email}`);
+  await page.getByLabel("Roll", { exact: true }).selectOption("ADMIN");
+  await page.getByRole("button", { name: "Skapa inbjudan" }).click();
+  const invite = await page.getByLabel("Länk till inbjudan").inputValue();
+  const other = await browser.newContext();
+  const p2 = await other.newPage();
+  await p2.goto(new URL(invite).pathname);
+  await p2.getByLabel("Lösenord (minst 12 tecken)").fill("omars-losenord-22");
+  await p2.getByLabel("Samma lösenord igen").fill("omars-losenord-22");
+  await p2.getByRole("button", { name: "Spara och logga in" }).click();
+  await expect(p2).toHaveURL(/\/overview$/);
+
+  // Dokumentet ska kvitteras. Från början av alla, sedan bara av Omar.
+  await page.goto(doc);
+  const ack = page.getByRole("region", { name: "Kvittens" });
+  await ack.getByRole("button", { name: "Personalen ska kvittera" }).click();
+  await expect(ack).toContainText("Ska läsas av alla som arbetar här.");
+  await expect(ack).toContainText("0 av 2 har kvitterat");
+  await ack.getByText("Vem ska läsa?").click();
+  await ack.getByRole("radio", { name: "Bara de här personerna" }).check();
+  await ack.getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(ack.locator("p[role=alert]")).toHaveText("Välj minst en person, eller Alla som arbetar här.");
+  await ack.getByRole("checkbox", { name: "Omar Said" }).check();
+  await ack.getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(ack).toContainText("Ska läsas av: Omar Said.");
+  await expect(ack).toContainText("0 av 1 har kvitterat");
+  // Rut är inte bland läsarna, och har inget att kvittera.
+  await expect(ack.getByRole("button", { name: /Jag har läst/ })).toHaveCount(0);
+  // Formuläret står kvar öppet efter sparningen.
+  await ack.getByRole("radio", { name: "Alla som arbetar här" }).check();
+  await ack.getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(ack).toContainText("0 av 2 har kvitterat");
+
+  // En ny version som ska gälla om tio dagar.
+  await page.getByText("+ Ny version (utkast)").click();
+  await page.locator("#draft-new-reason").fill("Nya handskar");
+  await page.locator("#draft-new-from").fill(later);
+  await page.getByRole("button", { name: "Spara utkastet" }).click();
+  const pending = page.getByRole("region", { name: "Ny version på väg" });
+  await expect(pending.locator("dl")).toContainText(later);
+  await pending.getByLabel("Ditt lösenord").fill("testets-losenord-1");
+  await pending.getByRole("button", { name: "Skriv under och lämna till granskning" }).click();
+  await expect(pending).toContainText("På granskning");
+
+  await p2.goto(doc);
+  const pending2 = p2.getByRole("region", { name: "Ny version på väg" });
+  await pending2.getByLabel("Ditt lösenord").fill("omars-losenord-22");
+  await pending2.getByRole("button", { name: "Skriv under och godkänn" }).click();
+  // Godkänd, men version 1 gäller till dagen kommer.
+  await expect(pending2).toContainText("Godkänd, gäller senare");
+  await expect(pending2).toContainText(`Versionen är godkänd och börjar gälla ${later}. Till dess gäller version 1.`);
+  await expect(pending2).toContainText("Godkänd av Omar Said");
+  await expect(p2.getByRole("region", { name: "Gällande version" }).locator("p").first()).toHaveText("1");
+  await expect(p2.getByText("+ Ny version (utkast)")).toHaveCount(0);
+  // Den nya versionen ska läsas före dagen: det står på översikten, och det är den som kvitteras.
+  await p2.goto("/overview");
+  const todo2 = p2.getByRole("region", { name: "Gör det här först" });
+  await expect(todo2).toContainText("Läs och kvittera: RUT-002 Skyddsutrustning");
+  await expect(todo2).toContainText(`Den nya versionen börjar gälla ${later}. Läs och kvittera före det.`);
+  await p2.goto(doc);
+  const ack2 = p2.getByRole("region", { name: "Kvittens" });
+  await expect(ack2).toContainText(`Version 2 börjar gälla ${later}. Läs och kvittera den före det.`);
+  await ack2.getByRole("button", { name: /Jag har läst/ }).click();
+  await expect(ack2).toContainText("Du kvitterade version 2");
+  await expect(ack2).toContainText("1 av 2 har kvitterat");
+  await p2.goto("/documents");
+  const waiting = p2.getByRole("region", { name: "Väntar på godkännande" });
+  await expect(waiting).toContainText(`Gäller från ${later}`);
+  await expect(waiting).toContainText("Godkänd, gäller senare");
+  await expect(p2.getByRole("row").filter({ hasText: "Skyddsutrustning" })).toContainText("RUT-002 · version 1");
+
+  // En ansvarig kan ta bort en godkänd version som väntar på sin dag, t.ex. om datumet blev fel.
+  await p2.goto(doc);
+  p2.once("dialog", (d) => d.accept());
+  await pending2.getByRole("button", { name: "Ta bort den godkända versionen" }).click();
+  await expect(pending2).toHaveCount(0);
+  await expect(p2.getByText("+ Ny version (utkast)")).toBeVisible();
+  await other.close();
+});

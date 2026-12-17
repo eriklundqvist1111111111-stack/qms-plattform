@@ -78,11 +78,11 @@ export function counts(rows: DocRow[]): { all: number; late: number; soon: numbe
   return { all: current.length, late: of("late"), soon: of("soon"), planned: of("planned") };
 }
 
-/** Nivån Utökad: versioner som väntar (utkast eller på granskning), de som har väntat längst först. */
+/** Nivån Utökad: versioner som väntar (utkast, på granskning, eller godkända som väntar på sin dag), de som har väntat längst först. */
 export async function pendingVersions() {
   return prisma.documentVersion.findMany({
-    where: { stage: { in: ["draft", "review"] } },
-    select: { id: true, version: true, stage: true, createdById: true, createdBy: { select: { name: true } }, document: { select: { id: true, code: true, title: true } } },
+    where: { stage: { in: ["draft", "review", "scheduled"] } },
+    select: { id: true, version: true, stage: true, signedAt: true, createdById: true, createdBy: { select: { name: true } }, document: { select: { id: true, code: true, title: true } } },
     orderBy: { createdAt: "asc" },
   });
 }

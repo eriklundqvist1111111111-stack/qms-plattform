@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – dokument som gäller från ett datum, och vem som ska läsa (Utökad)
+
+- **Den som skriver väljer dagen versionen ska gälla från** (användarens val). Den står i utkastet, så att
+  granskaren godkänner dagen tillsammans med innehållet. Aldrig före dagen versionen godkänns.
+- **Versionen börjar gälla på dagen även om alla inte har läst** (användarens val). Appen påminner på
+  översikten och visar vilka som saknas.
+- **Vem som ska läsa: alla, eller utvalda personer per dokument** (användarens val). Inga grupper: ett
+  register till att hålla aktuellt, och företagen har 5–50 anställda.
+- **En godkänd version som väntar har ett eget läge,** så att *den gällande versionen* fortfarande är en enkel
+  fråga (godkänd och inte ersatt). Den börjar gälla genom morgonens körning, och när någon öppnar dokumenten
+  som reserv, så att ett missat morgonjobb inte lämnar en gammal version som gällande.
+- **Den nya versionen är den som kvitteras medan den väntar.** Att läsa den gamla några dagar innan den
+  ersätts hjälper ingen, och kvittensen följer med när versionen börjar gälla.
+- **Ingen egen e-post om att läsa före dagen** i den här delen. Översikten räcker till att börja med.
+
 ## December 2026 – fyra ögon på dokumenten (Utökad)
 
 - **En ny version är en egen rad med läget utkast,** bredvid den gällande. Den gällande versionen ändras inte

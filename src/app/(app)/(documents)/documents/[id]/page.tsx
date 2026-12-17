@@ -10,16 +10,17 @@ import { getT } from "@/core/i18n/server";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { messages } from "@/modules/documents/messages";
-import { canApprove, docStatus, isCurrent, isPending, monthsLabel, nextVersion, stageLabel } from "@/modules/documents/rules";
+import { canApprove, docStatus, isCurrent, isScheduled, isUpcoming, monthsLabel, nextVersion, stageLabel } from "@/modules/documents/rules";
 import { warnDaysFor } from "@/modules/documents/store";
 import { requireUser } from "@/core/auth";
 import { requireModule } from "@/modules/guard";
 import { fileSizeText } from "@/core/file-rules";
 import { fileStore, prefixFor } from "@/core/files";
 import { ownerOf } from "@/modules/documents/files";
-import { ackState } from "@/modules/documents/acks";
+import { ackState, readerChoice } from "@/modules/documents/acks";
 import { AckButton, FileUpload, MustReadSwitch, PaperAckForm, RemoveAck, RemoveFile } from "../file-parts";
-import { DraftForm, ReturnForm, SignForm, WithdrawButton } from "../approval-parts";
+import { DraftForm, ReadersForm, ReturnForm, SignForm, WithdrawButton } from "../approval-parts";
+import { startDue } from "@/modules/documents/start-due";
 import { DeleteForm, EditDocumentForm, VersionForm } from "../forms";
 import { isExtended } from "@/core/levels";
 
@@ -35,17 +36,21 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const today = todayIso();
   const data = await withUnit(user.unitId, async () => {
+    // En godkänd version vars dag har kommit börjar gälla, om morgonens körning inte redan har gjort det.
+    await startDue();
     const doc = await prisma.document.findFirst({
       where: { id },
       include: { area: true, type: true, owner: { select: { name: true } }, versions: { orderBy: [{ signedAt: "desc" }, { createdAt: "desc" }], include: { createdBy: { select: { name: true } }, signatures: { select: { role: true, name: true, signedAt: true }, orderBy: { signedAt: "asc" } }, file: { select: { id: true, name: true, size: true, uploadedByName: true, createdAt: true } } } } },
     });
     if (!doc) return null;
-    const now = doc.versions.find(isCurrent);
+    // Versionen som ska läsas: den som är godkänd och väntar på sin dag om det finns en, annars den gällande.
+    const now = doc.versions.find(isScheduled) ?? doc.versions.find(isCurrent);
     return {
       doc,
-      // Kvittenserna för den gällande versionen, när dokumentet ska kvitteras.
+      // Kvittenserna för den versionen, när dokumentet ska kvitteras.
       acks: doc.mustRead && now ? await ackState(now.id) : null,
       mine: doc.mustRead && now ? await prisma.documentAck.findFirst({ where: { versionId: now.id, userId: user.id }, select: { createdAt: true } }) : null,
+      readers: await readerChoice(doc.id),
       warnDays: await warnDaysFor(user.unitId),
       // Finns det någon annan ansvarig som kan godkänna? Annars blir utkastet liggande.
       admins: await prisma.user.count({ where: { active: true, role: "ADMIN" } }),
@@ -55,7 +60,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     };
   });
   if (!data) notFound();
-  const { doc, warnDays, areas, types, people, acks, mine, admins } = data;
+  const { doc, warnDays, areas, types, people, acks, mine, admins, readers } = data;
   // Den som bara får se Dokument ska också kunna kvittera: rollen i delen är då läsare, så den egentliga rollen avgör.
   const reads = (await requireUser()).role !== "READER";
   const current = doc.versions.find(isCurrent);
@@ -63,7 +68,11 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const write = canWrite(user.role);
   // Nivån Utökad: en ny version är ett utkast tills en annan ansvarig har godkänt den.
   const extended = isExtended(user, "documents");
-  const pending = doc.versions.find(isPending);
+  const pending = doc.versions.find(isUpcoming);
+  const scheduled = !!pending && isScheduled(pending);
+  // Versionen som ska läsas och kvitteras.
+  const toRead = scheduled ? pending : current;
+  const mayRead = readers.chosen.length === 0 || readers.chosen.includes(user.id);
   const myDraft = !!pending && pending.createdById === user.id;
   const signLine = (s: { role: string; name: string; signedAt: Date }) => fmt(s.role === "author" ? m.signedAuthor : m.signedApprover, { name: s.name, day: toIso(s.signedAt) });
   // Uppladdning är ett val per företag. En fil som redan finns visas även när uppladdningen är avstängd.
@@ -127,11 +136,12 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         <section aria-labelledby="doc-pending-title" className="card flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="doc-pending-title" className="h2">{m.pendingTitle}</h2>
-            <Chip tone={pending.stage === "review" ? "warn" : "neutral"}>{stageLabel(pending.stage, m)}</Chip>
+            <Chip tone={pending.stage === "review" ? "warn" : scheduled ? "ok" : "neutral"}>{stageLabel(pending.stage, m)}</Chip>
           </div>
-          <p className="max-w-[75ch] text-muted">{m.pendingLead}</p>
+          <p className="max-w-[75ch] text-muted">{scheduled ? `${fmt(m.scheduledLead, { date: toIso(pending.signedAt) })}${current ? ` ${fmt(m.scheduledUntil, { v: current.version })}` : ""}` : m.pendingLead}</p>
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
             <div className="contents"><dt className="text-sm text-muted">{m.version}</dt><dd className="font-medium">{pending.version} · {m.validFor.toLowerCase()} {monthsLabel(pending.validMonths, m)}</dd></div>
+            <div className="contents"><dt className="text-sm text-muted">{m.validFrom}</dt><dd className="id font-medium">{toIso(pending.signedAt)}</dd></div>
             <div className="contents"><dt className="text-sm text-muted">{m.reason}</dt><dd className="min-w-0 font-medium break-words whitespace-pre-line">{pending.reason || "–"}</dd></div>
             <div className="contents"><dt className="text-sm text-muted">{m.changes}</dt><dd className="min-w-0 font-medium break-words whitespace-pre-line">{pending.changes || "–"}</dd></div>
           </dl>
@@ -139,6 +149,11 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             {fmt(m.writtenBy, { name: pending.createdBy?.name ?? "–" })}
             {pending.submittedAt && <> · {fmt(m.submittedOn, { day: toIso(pending.submittedAt) })}</>}
           </p>
+          {pending.signatures.length > 0 && (
+            <ul aria-label={m.signatures} className="flex flex-col text-sm text-muted">
+              {pending.signatures.map((s) => <li key={s.role}>{signLine(s)}</li>)}
+            </ul>
+          )}
           {pending.returnNote && <p role="note" className="rounded-2xl bg-surface-2 px-4 py-3 font-semibold">{fmt(m.returnedLine, { note: pending.returnNote })}</p>}
 
           {(pending.file || store) && (
@@ -162,7 +177,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             <div className="no-print flex flex-col gap-4 border-t border-line pt-4">
               <details className="rounded-2xl bg-surface-2 px-4">
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.draftEdit}</summary>
-                <DraftForm m={m} saved={c.saved} id={pending.id} mode="edit" defaults={{ version: pending.version, validMonths: pending.validMonths, reason: pending.reason, changes: pending.changes }} />
+                <DraftForm m={m} saved={c.saved} id={pending.id} mode="edit" today={today} defaults={{ version: pending.version, validMonths: pending.validMonths, reason: pending.reason, changes: pending.changes, validFrom: toIso(pending.signedAt) < today ? today : toIso(pending.signedAt) }} />
               </details>
               <SignForm m={m} id={pending.id} mode="submit" demo={user.isDemo} />
               {admins < 2 && isAdmin(user.role) && <p className="text-sm text-muted">{m.approveNoOther}</p>}
@@ -183,7 +198,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               )}
             </div>
           )}
-          {write && (myDraft || isAdmin(user.role)) && <div className="no-print"><WithdrawButton m={m} id={pending.id} /></div>}
+          {write && (scheduled ? isAdmin(user.role) : myDraft || isAdmin(user.role)) && <div className="no-print"><WithdrawButton m={m} id={pending.id} scheduled={scheduled} /></div>}
         </section>
       )}
 
@@ -209,7 +224,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         </section>
       )}
 
-      {current && (acks || isAdmin(user.role)) && (
+      {toRead && (acks || isAdmin(user.role)) && (
         <section aria-labelledby="doc-ack-title" className="card flex flex-col gap-3 p-6">
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="doc-ack-title" className="h2">{m.ackTitle}</h2>
@@ -219,8 +234,9 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             <p className="max-w-[75ch] text-muted">{m.ackOffLead}</p>
           ) : (
             <>
-              <p className="text-muted">{fmt(m.ackLead, { v: current.version })}</p>
-              {reads && (mine ? <p className="font-semibold text-ok">{fmt(m.ackMineDone, { v: current.version, day: toIso(mine.createdAt) })}</p> : <div className="no-print"><AckButton m={m} id={doc.id} version={current.version} /></div>)}
+              <p className="text-muted">{scheduled ? fmt(m.ackLeadBefore, { v: toRead.version, date: toIso(toRead.signedAt) }) : fmt(m.ackLead, { v: toRead.version })}</p>
+              <p className="text-sm text-muted">{readers.chosen.length === 0 ? m.readersLineAll : fmt(m.readersLineSome, { names: readers.people.filter((p) => readers.chosen.includes(p.id)).map((p) => p.name).join(", ") })}</p>
+              {reads && (mine ? <p className="font-semibold text-ok">{fmt(m.ackMineDone, { v: toRead.version, day: toIso(mine.createdAt) })}</p> : mayRead && <div className="no-print"><AckButton m={m} id={doc.id} version={toRead.version} /></div>)}
               <div className="grid gap-4 border-t border-line pt-4 md:grid-cols-2">
                 <div>
                   <h3 className="font-semibold">{m.ackDone}</h3>
@@ -250,6 +266,12 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               )}
             </>
           )}
+          {extended && acks && isAdmin(user.role) && (
+            <details className="no-print rounded-2xl bg-surface-2 px-4">
+              <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.readersTitle}</summary>
+              <ReadersForm m={m} save={c.save} saved={c.saved} id={doc.id} people={readers.people} chosen={readers.chosen} />
+            </details>
+          )}
           {isAdmin(user.role) && <div className="no-print"><MustReadSwitch m={m} id={doc.id} on={doc.mustRead} /></div>}
         </section>
       )}
@@ -258,7 +280,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         <section className="no-print card flex flex-col p-6">
           <details>
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {m.proposeTitle}</summary>
-            <DraftForm m={m} saved={c.saved} id={doc.id} mode="new" defaults={{ version: current ? nextVersion(current.version) : "1", validMonths: current?.validMonths ?? 12, reason: "", changes: "" }} />
+            <DraftForm m={m} saved={c.saved} id={doc.id} mode="new" today={today} defaults={{ version: current ? nextVersion(current.version) : "1", validMonths: current?.validMonths ?? 12, reason: "", changes: "", validFrom: today }} />
           </details>
         </section>
       )}
@@ -291,7 +313,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               </tr>
             </thead>
             <tbody>
-              {doc.versions.filter((v) => !isPending(v)).map((v) => {
+              {doc.versions.filter((v) => !isUpcoming(v)).map((v) => {
                 const s = docStatus(toIso(v.reviewAt), !!v.obsoleteAt, today, warnDays, m);
                 return (
                   <tr key={v.id} className="border-t border-line first:border-t-0">
