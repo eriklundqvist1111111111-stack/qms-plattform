@@ -409,7 +409,7 @@ Byggs i den här ordningen, ett steg per PR:
 4. ~~**Dokument, Utökad, del 1**~~ Klart (docs/dokument.md, *Nivån Utökad: fyra ögon*): fyra ögon (en skriver, en annan ansvarig godkänner), stegen Utkast → På
    granskning → Godkänd → Gällande → Ersatt, orsak till ändringen, och underskrift med lösenord. Ingen
    uppladdad fil krävs.
-5. **Dokument, Utökad, del 2:** gäller från ett datum, läst före giltighet, och vem som ska läsa.
+5. ~~**Dokument, Utökad, del 2**~~ Klart (docs/dokument.md, *Gäller från ett datum* och *Vem ska läsa*): gäller från ett datum, läst före giltighet, och vem som ska läsa.
 6. **Dokument, Utökad, del 3:** utskrifter märkta *Okontrollerad kopia*, dra in ett dokument, hur länge gamla
    versioner sparas, och externa dokument.
 

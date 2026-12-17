@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import type { DocMessages } from "@/modules/documents/messages";
 import { monthsLabel, VALIDITY_MONTHS } from "@/modules/documents/rules";
-import { approveDocVersion, proposeVersion, returnVersion, saveDraft, submitVersion, withdrawVersion, type FormState } from "./actions";
+import { approveDocVersion, proposeVersion, returnVersion, saveDraft, saveReaders, submitVersion, withdrawVersion, type FormState } from "./actions";
 
 /** Nivån Utökad (docs/dokument.md): formulären för fyra ögon på ett dokuments versioner. */
 const START: FormState = { error: null };
@@ -15,7 +15,7 @@ function Message({ state, saved }: { state: FormState; saved?: string }) {
 }
 
 /** Ett utkast till en ny version, eller ändringar i utkastet: numret, giltighetstiden, varför och vad. */
-export function DraftForm({ m, saved, id, mode, defaults }: { m: DocMessages; saved: string; id: string; mode: "new" | "edit"; defaults: { version: string; validMonths: number; reason: string; changes: string } }) {
+export function DraftForm({ m, saved, id, mode, defaults, today }: { m: DocMessages; saved: string; id: string; mode: "new" | "edit"; defaults: { version: string; validMonths: number; reason: string; changes: string; validFrom: string }; today: string }) {
   const [state, action, pending] = useActionState((mode === "new" ? proposeVersion : saveDraft).bind(null, id), START);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -24,7 +24,7 @@ export function DraftForm({ m, saved, id, mode, defaults }: { m: DocMessages; sa
   return (
     <form ref={ref} onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-4 pt-3 pb-4">
       {mode === "new" && <p className="max-w-[75ch] text-sm text-muted">{m.proposeHelp}</p>}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor={`draft-${mode}-version`} className="label">{m.version}</label>
           <input id={`draft-${mode}-version`} name="version" defaultValue={defaults.version} required maxLength={20} className="field" />
@@ -35,7 +35,12 @@ export function DraftForm({ m, saved, id, mode, defaults }: { m: DocMessages; sa
             {VALIDITY_MONTHS.map((n) => <option key={n} value={n}>{monthsLabel(n, m)}</option>)}
           </select>
         </div>
+        <div>
+          <label htmlFor={`draft-${mode}-from`} className="label">{m.validFrom}</label>
+          <input id={`draft-${mode}-from`} name="validFrom" type="date" defaultValue={defaults.validFrom} min={today} required className="field" aria-describedby={`draft-${mode}-from-help`} />
+        </div>
       </div>
+      <p id={`draft-${mode}-from-help`} className="-mt-2 max-w-[75ch] text-[13px] text-muted">{m.validFromHelp}</p>
       <div>
         <label htmlFor={`draft-${mode}-reason`} className="label">{m.reason}</label>
         <textarea id={`draft-${mode}-reason`} name="reason" defaultValue={defaults.reason} required minLength={3} maxLength={1000} rows={2} className="field" />
@@ -85,11 +90,35 @@ export function ReturnForm({ m, id }: { m: DocMessages; id: string }) {
 }
 
 /** Tar bort en version som väntar. */
-export function WithdrawButton({ m, id }: { m: DocMessages; id: string }) {
+export function WithdrawButton({ m, id, scheduled = false }: { m: DocMessages; id: string; scheduled?: boolean }) {
   const [pending, start] = useTransition();
   return (
     <button type="button" disabled={pending} aria-busy={pending} className="btn-text text-sm text-danger" onClick={() => { if (window.confirm(m.withdrawConfirm)) start(() => withdrawVersion(id)); }}>
-      {m.withdraw}
+      {scheduled ? m.withdrawScheduled : m.withdraw}
     </button>
+  );
+}
+
+/** Vem som ska läsa och kvittera dokumentet: alla som arbetar här, eller utvalda personer. */
+export function ReadersForm({ m, save, saved, id, people, chosen }: { m: DocMessages; save: string; saved: string; id: string; people: { id: string; name: string }[]; chosen: string[] }) {
+  const [state, action, pending] = useActionState(saveReaders.bind(null, id), START);
+  const [some, setSome] = useState(chosen.length > 0);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
+      <div role="radiogroup" aria-label={m.readersTitle} className="flex flex-col">
+        <label className="flex min-h-12 items-center gap-3"><input type="radio" name="who" value="all" checked={!some} onChange={() => setSome(false)} className="size-5 accent-[var(--color-brand)]" />{m.readersAll}</label>
+        <label className="flex min-h-12 items-center gap-3"><input type="radio" name="who" value="some" checked={some} onChange={() => setSome(true)} className="size-5 accent-[var(--color-brand)]" />{m.readersSome}</label>
+      </div>
+      {some && (
+        <fieldset className="grid gap-x-6 sm:grid-cols-2">
+          <legend className="label">{m.readersPeople}</legend>
+          {people.map((p) => (
+            <label key={p.id} className="flex min-h-12 items-center gap-3"><input type="checkbox" name="reader" value={p.id} defaultChecked={chosen.includes(p.id)} className="size-5 accent-[var(--color-brand)]" />{p.name}</label>
+          ))}
+        </fieldset>
+      )}
+      <Message state={state} saved={saved} />
+      <button type="submit" disabled={pending} className="btn-secondary self-start">{save}</button>
+    </form>
   );
 }

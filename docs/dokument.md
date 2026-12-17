@@ -66,6 +66,7 @@ Hur långt i förväg ett dokument visas som *Snart* styrs av enhetens **varning
 | Lägga in och ändra dokument, registrera och rätta versioner | ja | ja | nej |
 | Utökad: skriva ett utkast och lämna det till granskning | ja | ja | nej |
 | Utökad: godkänna eller skicka tillbaka en version (aldrig sin egen) | ja | nej | nej |
+| Utökad: välja vem som ska läsa, ta bort en godkänd version som väntar | ja | nej | nej |
 | Ta bort dokument, sköta områden och typer | ja | nej | nej |
 | Kvittera att man har läst, skriva in någon utan inloggning | ja | ja | nej |
 | Bestämma att ett dokument ska kvitteras, ta bort en inskriven kvittens | ja | nej | nej |
@@ -173,7 +174,8 @@ Med Utökad får ingen ändra den gällande versionen ensam:
 2. **På granskning.** Den som skrev lämnar utkastet till granskning, och skriver under med sitt lösenord.
    Efter det går utkastet inte att ändra.
 3. **Godkänd.** En **annan ansvarig** än den som skrev godkänner, med sitt lösenord. Versionen blir då
-   gällande **samma dag** (dagen räknas härifrån, liksom nästa granskning), och den förra blir ersatt.
+   gällande **samma dag**, eller dagen som står i utkastet om den är senare (se *Gäller från ett datum*),
+   och den förra blir ersatt.
    Granskaren kan i stället skicka tillbaka utkastet med en rad om vad som behöver ändras.
 
 - **Vem får godkänna:** vilken ansvarig som helst, utom den som skrev versionen. Det kontrolleras på servern,
@@ -208,8 +210,36 @@ och `returnNote`, tabellen `DocumentSignature`, `src/modules/documents/approval.
 `approval-parts.tsx`. Tester: `src/core/__tests__/document-approval.db.test.ts`,
 `src/modules/documents/__tests__/rules.test.ts` och `e2e/documents-extended.spec.ts`.
 
-Kommer i nästa delar (docs/plan.md): gäller från ett datum, läst före giltighet, utskrifter märkta
-*Okontrollerad kopia*, och att dra in ett dokument.
+### Gäller från ett datum, och läst före det
+
+- **Gäller från.** Den som skriver utkastet väljer dagen versionen ska börja gälla. Dagens datum är förvalt,
+  och betyder *så snart den är godkänd*. Granskaren ser dagen innan hen skriver under. Godkänns versionen
+  efter den dagen gäller den från dagen den godkänns: aldrig bakåt i tiden.
+- **Godkänd, gäller senare.** Är dagen längre fram väntar den godkända versionen på den (`stage` är
+  `scheduled`). Den förra versionen gäller till dess, i registret, påminnelserna och revisionsmappen. När
+  dagen kommer börjar den nya gälla och den förra blir ersatt samma dag. Det görs av morgonens körning
+  (krokens `due`), och när någon öppnar dokumenten ifall körningen inte har gått (`start-due.ts`). I
+  ändringsloggen står det som gjort av systemet: *Version 2 av RUT-001 började gälla*.
+- **Läst före giltighet.** Ska dokumentet kvitteras är det den nya versionen som läses och kvitteras, från
+  dagen den är godkänd. Var och en får *Läs och kvittera* på översikten med dagen den börjar gälla, och den
+  ansvariga ser vilka som inte har kvitterat. **Versionen börjar gälla på dagen även om någon inte har läst**
+  (användarens val): en sjukskriven ska inte kunna stoppa ett dokument. Den som kvitterade före dagen behöver
+  inte göra det igen. Påminnelsen är översikten, inte ett eget mejl.
+- **En ansvarig kan ta bort en godkänd version som väntar,** till exempel om datumet blev fel. Det står i
+  ändringsloggen. Så länge en version väntar går det inte att börja på ett nytt utkast.
+
+### Vem ska läsa
+
+Från början ska alla som arbetar på enheten kvittera ett dokument som ska kvitteras. Med Utökad kan den
+ansvariga välja **Bara de här personerna** och bocka i dem, under *Vem ska läsa?* i delen Kvittens. Då räknas
+och påminns bara de, och bara de får knappen för att kvittera. Valet gäller dokumentet, inte versionen.
+Det sparas en rad per person (`DocumentReader`); inga rader betyder alla. Byter företaget tillbaka till Enkel
+gäller valet fortfarande, men går inte att ändra.
+
+Tester för de här delarna finns i samma filer som ovan.
+
+Kommer i nästa del (docs/plan.md): utskrifter märkta *Okontrollerad kopia*, att dra in ett dokument, hur
+länge gamla versioner sparas, och externa dokument.
 
 ## Inte med än
 

@@ -136,6 +136,7 @@ model Unit {
   competenceSetup       CompetenceSetup?
   documentFiles         DocumentFile[]
   documentSignatures    DocumentSignature[]
+  documentReaders       DocumentReader[]
   documentAcks          DocumentAck[]
   introRuns             IntroRun[]
   crisisRoutines        CrisisRoutine[]
@@ -255,6 +256,7 @@ model User {
   abusePlansAdopted     AbusePlan[]
   excursionsLed         Excursion[]
   documentSignatures    DocumentSignature[]
+  documentReaders       DocumentReader[]
   documentAcks          DocumentAck[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
@@ -547,6 +549,8 @@ model Document {
   updatedAt DateTime @updatedAt
 
   versions DocumentVersion[]
+  /// Nivån Utökad: de som ska läsa och kvittera. Inga rader: alla som arbetar på enheten.
+  readers  DocumentReader[]
 
   @@unique([unitId, code])
 }
@@ -588,6 +592,24 @@ model DocumentVersion {
 
 /// En underskrift på en version (docs/dokument.md, nivån Utökad): den som skrev och den som godkände. Den som
 /// skriver under har skrivit sitt lösenord igen. Namnet sparas, så att raden går att läsa när personen är borta.
+/// Nivån Utökad (docs/dokument.md): en person som ska läsa och kvittera dokumentet, när inte alla ska det.
+model DocumentReader {
+  id         String   @id @default(cuid())
+  unitId     String   @default("")
+  unit       Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Dokumentets ID-nummer och personens namn som de hette, så att ändringsloggen går att läsa.
+  label      String   @default("")
+  name       String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@unique([documentId, userId])
+  @@index([unitId, documentId])
+}
+
 model DocumentSignature {
   id        String          @id @default(cuid())
   unitId    String          @default("")

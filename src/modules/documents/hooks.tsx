@@ -16,6 +16,7 @@ import { messages } from "./messages";
 import { CURRENT, monthsLabel, stageLabel } from "./rules";
 import { isExtended } from "@/core/levels";
 import { demo, onEnable } from "./setup";
+import { startDue } from "./start-due";
 import { counts, registerRows, warnDaysFor } from "./store";
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -72,6 +73,9 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
         hidden: ["versionId", "label", "name", "type", "pathname", "uploadedById", "uploadedByName"],
         show: (field, value) => (field === "size" && typeof value === "number" ? fileSizeText(value, lang) : undefined),
       };
+    case "DocumentReader":
+      // Nivån Utökad: vem som ska läsa dokumentet.
+      return { title: fmt(op === "DELETE" ? m.auditReaderRemoved : m.auditReaderAdded, { name: s(r.name), label: s(r.label) }), labels: {}, hidden: ["documentId", "userId", "label", "name"] };
     case "DocumentSignature":
       // Underskriften i fyra ögon: vem som skrev under, och som vad.
       if (op !== "INSERT") return { title: fmt(m.auditSignatureRemoved, { name: s(r.name), label: s(r.label) }), labels: {}, hidden: ["versionId", "label", "role", "userId", "name", "signedAt"] };
@@ -80,6 +84,9 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       const code = s(ctx.documentCode) || m.auditDeletedDoc;
       const v = s(r.version);
       // Nivån Utökad: stegen i fyra ögon har egna meningar.
+      // En godkänd version som gäller från ett senare datum, och dagen den börjar gälla.
+      if (op === "UPDATE" && o.stage === "review" && n.stage === "scheduled") return { title: fmt(m.auditApprovedLater, { v, code, date: s(n.signedAt).slice(0, 10) }), labels, hidden: ["documentId", "createdById", "stage"], show: (field, value) => (field === "validMonths" && typeof value === "number" ? monthsLabel(value, m) : day(field, value)) };
+      if (op === "UPDATE" && o.stage === "scheduled" && n.stage === "approved") return { title: fmt(m.auditActivated, { v, code }), labels, hidden: ["documentId", "createdById", "stage"] };
       const step =
         op === "INSERT" && r.stage === "draft" ? m.auditDraft
         : op === "DELETE" && r.stage !== "approved" && r.stage !== undefined ? m.auditWithdrawn
@@ -119,7 +126,7 @@ export const hooks: ModuleHooks = {
     const rows = await withUnit(user.unitId, async () => registerRows(await warnDaysFor(user.unitId), m, { status: "late" }));
     // Det personen själv ska läsa och kvittera. Inte en läsare: hen arbetar inte här.
     const mine = await withUnit(user.unitId, () => toAcknowledge(user.id));
-    const read = mine.length === 1 ? [{ key: `doc-ack-${mine[0]!.id}`, title: fmt(m.todoAckOne, mine[0]!), text: m.todoAckOneText, href: `/documents/${mine[0]!.id}`, urgent: false }]
+    const read = mine.length === 1 ? [{ key: `doc-ack-${mine[0]!.id}`, title: fmt(m.todoAckOne, { code: mine[0]!.code, title: mine[0]!.title }), text: mine[0]!.before ? fmt(m.todoAckBefore, { date: mine[0]!.before }) : m.todoAckOneText, href: `/documents/${mine[0]!.id}`, urgent: false }]
       : mine.length > 1 ? [{ key: "docs-ack", title: fmt(m.todoAckMany, { n: mine.length }), text: `${mine.slice(0, 3).map((d) => d.code).join(", ")}${mine.length > 3 ? " …" : ""}`, href: `/documents/${mine[0]!.id}`, urgent: false }]
       : [];
     // Nivån Utökad: versioner som väntar på personens godkännande, och utkast som skickades tillbaka till hen.
@@ -193,6 +200,8 @@ export const hooks: ModuleHooks = {
   /** Granskningar till påminnelserna: den gällande versionen av varje dokument, till dokumentets ägare. */
   async due(lang) {
     const m = messages[lang];
+    // Morgonens körning: godkända versioner vars dag har kommit börjar gälla (nivån Utökad).
+    await startDue();
     const versions = await prisma.documentVersion.findMany({ where: CURRENT, select: { reviewAt: true, document: { select: { id: true, code: true, title: true, ownerId: true } } } });
     return versions.map((v) => ({ key: `document:${v.document.id}`, ownerId: v.document.ownerId, title: fmt(m.dueTitle, { code: v.document.code, title: v.document.title }), due: toIso(v.reviewAt), source: m.title }));
   },

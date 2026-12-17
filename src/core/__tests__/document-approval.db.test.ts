@@ -7,8 +7,9 @@ import { prisma } from "../db";
 import { MESSAGES } from "../i18n";
 import { unscoped, withUnit } from "../scope";
 import { auditWords } from "../../modules/audit-words";
-import { ackState, setMustRead, toAcknowledge } from "../../modules/documents/acks";
-import { approveVersion, createDraft, returnDraft, submitDraft, updateDraft, withdrawDraft } from "../../modules/documents/approval";
+import { acknowledge, ackState, readerChoice, setMustRead, setReaders, toAcknowledge } from "../../modules/documents/acks";
+import { activateDue, approveVersion, createDraft, returnDraft, submitDraft, updateDraft, withdrawDraft } from "../../modules/documents/approval";
+import { startDue } from "../../modules/documents/start-due";
 import { versionForUpload } from "../../modules/documents/files";
 import { messages } from "../../modules/documents/messages";
 import { pendingVersions, registerRows } from "../../modules/documents/store";
@@ -64,7 +65,7 @@ describe("fyra ögon på dokumentens versioner", () => {
     // Den gällande versionen är orörd: registret, kvittenserna och filerna ser bara version 1.
     expect(await register()).toEqual([["RUT-1", "1", "", "", ""]]);
     await c.run((db) => setMustRead(db, c.doc.id, true));
-    expect(await c.read(() => toAcknowledge(kim.id))).toEqual([{ id: c.doc.id, code: "RUT-1", title: "Rutin för hämtning" }]);
+    expect(await c.read(() => toAcknowledge(kim.id))).toEqual([{ id: c.doc.id, code: "RUT-1", title: "Rutin för hämtning", before: null }]);
     expect((await c.read(() => ackState(c.doc.versionId))).users.total).toBe(3);
     await c.run((db) => setMustRead(db, c.doc.id, false));
 
@@ -147,5 +148,102 @@ describe("fyra ögon på dokumentens versioner", () => {
     // Sedan går det att börja om.
     expect(await c.run((db) => createDraft(db, c.doc.id, draft, kim))).toBe("ok");
     expect(await c.run(async (db) => withdrawDraft(db, (await db.documentVersion.findFirstOrThrow({ where: { stage: "draft" } })).id))).toEqual({ pathname: null });
+  });
+
+  it("en version som gäller från ett senare datum väntar på sin dag, och läses före det", async () => {
+    const c = await company("Ogon4");
+    const kim = await c.person("Kim", "STAFF");
+    const omar = await c.person("Omar", "ADMIN");
+    const later = addMonths(today, 1);
+    const day = new Date(`${later}T09:00:00Z`);
+    const stages = () => c.read(async () => (await prisma.documentVersion.findMany({ where: { documentId: c.doc.id }, orderBy: { version: "asc" } })).map((v) => [v.version, v.stage, toIso(v.signedAt), v.obsoleteAt ? toIso(v.obsoleteAt) : null]));
+    await c.run((db) => setMustRead(db, c.doc.id, true));
+    // Alla har läst den gällande versionen.
+    for (const p of [kim, omar, c.rut]) expect(await c.run((db) => acknowledge(db, c.doc.id, p))).toBe("ok");
+    expect(await c.read(() => toAcknowledge(kim.id))).toEqual([]);
+
+    expect(await c.run((db) => createDraft(db, c.doc.id, { ...draft, validFrom: later }, kim))).toBe("ok");
+    const v2 = await c.read(() => prisma.documentVersion.findFirstOrThrow({ where: { documentId: c.doc.id, stage: "draft" } }));
+    expect(await c.run((db) => submitDraft(db, v2.id, kim))).toBe("ok");
+    // Ett utkast ska ingen läsa än.
+    expect(await c.read(() => toAcknowledge(omar.id))).toEqual([]);
+    expect(await c.run((db) => approveVersion(db, v2.id, omar))).toBe("ok");
+    // Godkänd, men den förra gäller till dagen kommer. Registret visar fortfarande version 1.
+    expect(await stages()).toEqual([["1", "approved", "2026-06-01", null], ["2", "scheduled", later, null]]);
+    expect(await c.read(async () => (await registerRows(30, m)).map((r) => r.version))).toEqual(["1"]);
+    expect(await c.read(async () => (await pendingVersions()).map((p) => [p.version, p.stage]))).toEqual([["2", "scheduled"]]);
+    // Ett nytt utkast går inte att börja på så länge en version väntar.
+    expect(await c.run((db) => createDraft(db, c.doc.id, { ...draft, version: "3" }, kim))).toBe("has-pending");
+
+    // Den nya versionen ska läsas före dagen, och det är den som kvitteras.
+    expect(await c.read(() => toAcknowledge(kim.id))).toEqual([{ id: c.doc.id, code: "RUT-1", title: "Rutin för hämtning", before: later }]);
+    expect(await c.run((db) => acknowledge(db, c.doc.id, kim))).toBe("ok");
+    expect(await c.read(() => toAcknowledge(kim.id))).toEqual([]);
+    expect(await c.read(() => ackState(v2.id))).toMatchObject({ missing: ["Omar", "Rut"], users: { done: 1, total: 3 } });
+
+    // Före dagen händer inget. På dagen börjar versionen gälla, och den förra ersätts samma dag.
+    expect(await c.read(() => startDue())).toBe(0);
+    expect(await c.run((db) => activateDue(db))).toBe(0);
+    expect(await c.read(() => startDue(day))).toBe(1);
+    expect(await c.read(() => startDue(day))).toBe(0);
+    expect(await stages()).toEqual([["1", "approved", "2026-06-01", later], ["2", "approved", later, null]]);
+    expect(await c.read(async () => (await registerRows(30, m, {}, later)).map((r) => [r.version, r.reviewAt]))).toEqual([["2", addMonths(later, 24)]]);
+    // Kvittensen följer med versionen: den som läste före dagen behöver inte läsa igen.
+    expect(await c.read(() => toAcknowledge(kim.id))).toEqual([]);
+    expect(await c.read(() => toAcknowledge(omar.id))).toEqual([{ id: c.doc.id, code: "RUT-1", title: "Rutin för hämtning", before: null }]);
+
+    const log = await unscoped(() => prisma.auditLog.findMany({ where: { companyId: c.companyId, tableName: "DocumentVersion" }, orderBy: { seq: "asc" } }));
+    const titles = log.map((e) => describeEntry(e, auditWords(MESSAGES.sv, "sv", "general")).title);
+    expect(titles.slice(-3)).toEqual([`Godkände version 2 av RUT-1, som börjar gälla ${later}`, "Version 1 av RUT-1 ersattes", "Version 2 av RUT-1 började gälla"]);
+    expect(log.at(-1)!.actorName).toBe("System");
+    await c.run((db) => setMustRead(db, c.doc.id, false));
+  });
+
+  it("en godkänd version som väntar kan tas bort av den ansvariga, och ett datum som har passerat blir dagen den godkänns", async () => {
+    const c = await company("Ogon5");
+    const kim = await c.person("Kim", "STAFF");
+    const omar = await c.person("Omar", "ADMIN");
+    const later = addMonths(today, 2);
+    expect(await c.run((db) => createDraft(db, c.doc.id, { ...draft, validFrom: later }, kim))).toBe("ok");
+    const v2 = await c.read(() => prisma.documentVersion.findFirstOrThrow({ where: { stage: "draft" } }));
+    await c.run((db) => submitDraft(db, v2.id, kim));
+    await c.run((db) => approveVersion(db, v2.id, omar));
+    expect(await c.run((db) => withdrawDraft(db, v2.id))).toBeNull();
+    expect(await c.run((db) => withdrawDraft(db, v2.id, true))).toEqual({ pathname: null });
+    // Utkastet skrevs med ett datum som hinner passera innan det godkänns.
+    expect(await c.run((db) => createDraft(db, c.doc.id, { ...draft, validFrom: "2026-01-01" }, kim))).toBe("ok");
+    const again = await c.read(() => prisma.documentVersion.findFirstOrThrow({ where: { stage: "draft" } }));
+    await c.run((db) => submitDraft(db, again.id, kim));
+    expect(await c.run((db) => approveVersion(db, again.id, omar))).toBe("ok");
+    expect(await c.read(() => prisma.documentVersion.findFirstOrThrow({ where: { id: again.id }, select: { stage: true, signedAt: true } }))).toEqual({ stage: "approved", signedAt: fromIso(today) });
+  });
+
+  it("utvalda läsare: bara de ska kvittera", async () => {
+    const c = await company("Ogon6");
+    const other = await company("Ogon7");
+    const kim = await c.person("Kim", "STAFF");
+    const omar = await c.person("Omar", "ADMIN");
+    const stranger = await other.person("Främling", "STAFF");
+    await c.run((db) => setMustRead(db, c.doc.id, true));
+    expect((await c.read(() => ackState(c.doc.versionId))).users.total).toBe(3);
+    expect(await c.read(() => readerChoice(c.doc.id))).toMatchObject({ people: [{ name: "Kim" }, { name: "Omar" }, { name: "Rut" }], chosen: [] });
+
+    // Någon från ett annat företag går inte att välja.
+    expect(await c.run((db) => setReaders(db, c.doc.id, [kim.id, stranger.id]))).toBe("ok");
+    expect((await c.read(() => readerChoice(c.doc.id))).chosen).toEqual([kim.id]);
+    expect(await c.read(() => ackState(c.doc.versionId))).toMatchObject({ missing: ["Kim"], users: { done: 0, total: 1 } });
+    expect(await c.read(() => toAcknowledge(kim.id))).toHaveLength(1);
+    expect(await c.read(() => toAcknowledge(omar.id))).toEqual([]);
+    expect(await other.run((db) => setReaders(db, c.doc.id, [stranger.id]))).toBe("gone");
+
+    // Bara det som ändras skrivs: Kim står kvar, Omar läggs till.
+    expect(await c.run((db) => setReaders(db, c.doc.id, [kim.id, omar.id]))).toBe("ok");
+    expect(await c.read(() => toAcknowledge(omar.id))).toHaveLength(1);
+    // Tillbaka till alla.
+    expect(await c.run((db) => setReaders(db, c.doc.id, []))).toBe("ok");
+    expect((await c.read(() => ackState(c.doc.versionId))).users.total).toBe(3);
+    const log = await unscoped(() => prisma.auditLog.findMany({ where: { companyId: c.companyId, tableName: "DocumentReader" }, orderBy: { seq: "asc" } }));
+    expect(log.map((e) => describeEntry(e, auditWords(MESSAGES.sv, "sv", "general")).title).sort()).toEqual(["Kim ska inte längre läsa RUT-1", "Kim ska läsa RUT-1", "Omar ska inte längre läsa RUT-1", "Omar ska läsa RUT-1"]);
+    await c.run((db) => setMustRead(db, c.doc.id, false));
   });
 });
