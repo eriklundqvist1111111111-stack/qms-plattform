@@ -1852,7 +1852,8 @@ model Change {
   why            String    @default("")
   /// När ändringen är tänkt att göras.
   plannedAt      DateTime?
-  /// "proposed" (förslag), "assessed" (bedömd, väntar på godkännande), "doing" (godkänd, genomförs) eller "rejected" (avslagen).
+  /// "proposed" (förslag), "assessed" (bedömd, väntar på godkännande), "doing" (godkänd, genomförs),
+  /// "followup" (genomförd, följs upp), "closed" (stängd) eller "rejected" (avslagen).
   stage          String    @default("proposed")
   proposedById   String?
   proposedBy     User?     @relation("changeProposedBy", fields: [proposedById], references: [id], onDelete: SetNull)
@@ -1871,6 +1872,15 @@ model Change {
   approvedAt     DateTime?
   rejectedAt     DateTime?
   rejectReason   String    @default("")
+  /// Dagen ändringen var genomförd, och dagen den ska följas upp.
+  doneAt         DateTime?
+  doneByName     String    @default("")
+  followUpAt     DateTime?
+  /// Uppföljningen: blev det som tänkt, och vad man såg. Nej skickar ändringen tillbaka till bedömning.
+  followUpOk     Boolean?
+  followUpNote   String    @default("")
+  closedAt       DateTime?
+  closedByName   String    @default("")
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 

@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import type { ChangeMessages } from "@/modules/changes/messages";
 import type { Assessment } from "@/modules/changes/rules";
-import { approve, assess, createChange, editChange, reject, type FormState } from "./actions";
+import { approve, assess, createChange, editChange, finish, followUp, reject, type FormState } from "./actions";
 
 const START: FormState = { error: null };
 type Option = { id: string; name: string };
@@ -117,6 +117,49 @@ export function RejectForm({ m, id }: { m: ChangeMessages; id: string }) {
       </div>
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn-secondary self-start">{m.reject}</button>
+    </form>
+  );
+}
+
+/** Ändringen är genomförd: välj dagen den ska följas upp. */
+export function FinishForm({ m, id, followUpAt, today }: { m: ChangeMessages; id: string; followUpAt: string; today: string }) {
+  const [state, action, pending] = useActionState(finish.bind(null, id), START);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex max-w-xl flex-col gap-3">
+      <p className="text-muted">{m.finishLead}</p>
+      <div>
+        <label htmlFor="change-follow-at" className="label">{m.finishFollowUp}</label>
+        <input id="change-follow-at" name="followUpAt" type="date" defaultValue={followUpAt} min={today} required className="field" aria-describedby="change-follow-at-help" />
+        <p id="change-follow-at-help" className="pt-1.5 text-[13px] text-muted">{m.finishFollowUpHelp}</p>
+      </div>
+      <Message state={state} />
+      <button type="submit" disabled={pending} className="btn-primary self-start">{m.finish}</button>
+    </form>
+  );
+}
+
+/** Uppföljningen: blev det som tänkt, och vad man såg. */
+export function FollowUpForm({ m, id }: { m: ChangeMessages; id: string }) {
+  const [state, action, pending] = useActionState(followUp.bind(null, id), START);
+  const [ok, setOk] = useState("");
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex max-w-xl flex-col gap-3">
+      <fieldset className="flex flex-col">
+        <legend className="font-semibold">{m.followLead}</legend>
+        {(["yes", "no"] as const).map((a) => (
+          <label key={a} className="flex min-h-12 items-center gap-3">
+            <input type="radio" name="ok" value={a} required checked={ok === a} onChange={() => setOk(a)} className="size-5 accent-[var(--color-brand)]" />
+            {a === "yes" ? m.followYes : m.followNo}
+          </label>
+        ))}
+      </fieldset>
+      {ok === "no" && <p className="text-sm text-muted">{m.followNoHelp}</p>}
+      <div>
+        <label htmlFor="change-follow-note" className="label">{m.followNote}</label>
+        <textarea id="change-follow-note" name="note" required minLength={3} maxLength={2000} rows={3} className="field" />
+      </div>
+      <Message state={state} />
+      <button type="submit" disabled={pending} className="btn-primary self-start">{m.followSave}</button>
     </form>
   );
 }

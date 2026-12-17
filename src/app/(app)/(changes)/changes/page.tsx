@@ -22,10 +22,11 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
   const m = messages[user.lang];
   const all = (await searchParams).all === "1";
   const { rows, n } = await withUnit(user.unitId, async () => ({ rows: await loadChanges(all), n: await counts() }));
-  const open = n.proposed + n.assessed + n.doing;
+  const open = n.proposed + n.assessed + n.doing + n.followup;
+  const hidden = n.rejected + n.closed;
   return (
     <>
-      <Hero eyebrow={m.eyebrow} title={m.title} summary={open + n.rejected ? fmt(m.summary, { n: open, proposed: n.proposed, assessed: n.assessed }) : m.summaryEmpty}>
+      <Hero eyebrow={m.eyebrow} title={m.title} summary={open + hidden ? fmt(m.summary, { n: open, proposed: n.proposed, assessed: n.assessed }) : m.summaryEmpty}>
         {canWrite(user.role) && <Link href="/changes/new" className="btn-light">{m.newChange}</Link>}
       </Hero>
 
@@ -34,10 +35,10 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
       <section aria-labelledby="changes-list-title" className="card flex flex-col gap-4 p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="changes-list-title" className="h2">{m.title}</h2>
-          {n.rejected > 0 && <Link href={all ? "/changes" : "/changes?all=1"} className="no-print text-sm font-semibold text-brand-text underline">{all ? m.showOpen : m.showAll}</Link>}
+          {hidden > 0 && <Link href={all ? "/changes" : "/changes?all=1"} className="no-print text-sm font-semibold text-brand-text underline">{all ? m.showOpen : m.showClosed}</Link>}
         </div>
         {rows.length === 0 ? (
-          <p className="py-4 text-center text-muted">{open + n.rejected ? m.emptyOpen : m.empty}</p>
+          <p className="py-4 text-center text-muted">{open + hidden ? m.emptyOpen : m.empty}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm leading-5 md:min-w-[600px]">
@@ -54,7 +55,7 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
                   <tr key={r.id} className="border-t border-line first:border-t-0">
                     <td className="px-2 py-3.5 md:px-3">
                       <Link href={`/changes/${r.id}`} className="block font-semibold hover:underline">{r.title}</Link>
-                      <small className="text-xs text-muted">{changeNo(r.number)}</small>
+                      <small className="text-xs text-muted">{changeNo(r.number)}{r.stage === "followup" && r.followUpAt && ` · ${fmt(m.colFollowUp, { day: toIso(r.followUpAt) })}`}</small>
                       {/* På mobilen ryms inte alla kolumner: datum och vem som håller i den står under titeln. */}
                       <small className="block text-xs text-muted md:hidden">{r.plannedAt ? toIso(r.plannedAt) : m.noDate} · {r.responsible?.name ?? m.noResponsible}</small>
                     </td>

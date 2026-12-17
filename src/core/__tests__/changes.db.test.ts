@@ -7,8 +7,10 @@ import { MESSAGES } from "../i18n";
 import { unscoped, withUnit } from "../scope";
 import { auditWords } from "../../modules/audit-words";
 import { messages } from "../../modules/changes/messages";
-import { changeActions, counts, loadChanges } from "../../modules/changes/store";
-import { approveChange, assessChange, proposeChange, rejectChange, updateProposal } from "../../modules/changes/write";
+import { changeActions, counts, followUps, loadChanges, readyToFinish } from "../../modules/changes/store";
+import { approveChange, assessChange, followUpChange, markDone, proposeChange, rejectChange, updateProposal } from "../../modules/changes/write";
+import { dueItems, evidenceFor, exportsFor } from "../../modules/hook-registry";
+import { addMonths, todayIso } from "../dates";
 import { setUpCompany } from "../../packs/setup";
 
 // Ändringshanteringen mot databasen (docs/andringar.md): förslag, bedömning, godkännande av en annan ansvarig,
@@ -53,7 +55,7 @@ describe("ändringshantering", () => {
     expect(await c.run((db) => approveChange(db, made.id, omar, m))).toBe("gone");
     expect(await c.run((db) => assessChange(db, made.id, assessment, "Röken kan bli värre", c.rut))).toBe("ok");
     expect(await stage(made.id)).toBe("assessed");
-    expect(await c.read(() => counts())).toEqual({ proposed: 1, assessed: 1, doing: 0, rejected: 0 });
+    expect(await c.read(() => counts())).toEqual({ proposed: 1, assessed: 1, doing: 0, followup: 0, closed: 0, rejected: 0 });
     // Ändras förslaget efter bedömningen går det tillbaka till bedömning.
     expect(await c.run((db) => updateProposal(db, made.id, { ...proposal, what: "Två svetsar", responsibleId: kim.id }))).toBe("ok");
     expect(await stage(made.id)).toBe("proposed");
@@ -108,5 +110,67 @@ describe("ändringshantering", () => {
     if (theirs === "user") throw new Error("förslaget gick inte att lägga in");
     expect(await other.read(async () => (await loadChanges(false)).map((r) => r.number))).toEqual([1]);
     expect(await c.read(async () => (await prisma.change.findFirstOrThrow({ where: { id: made.id } })).stage)).toBe("proposed");
+  });
+
+  it("genomförd först när åtgärderna är klara, uppföljning som stänger eller skickar tillbaka", async () => {
+    const c = await company("Andr4");
+    const omar = await c.person("Omar", "ADMIN");
+    const kim = await c.person("Kim", "STAFF");
+    const row = await unscoped(() => prisma.company.findUniqueOrThrow({ where: { id: c.companyId } }));
+    const on = { ...row, modules: [...row.modules, "changes"] };
+    const today = todayIso();
+    const later = addMonths(today, 1);
+    const stage = (id: string) => c.read(async () => (await prisma.change.findFirstOrThrow({ where: { id } })).stage);
+    const evidence = () => c.read(async () => (await evidenceFor(on, { lang: "sv", warnDays: 30, pack: on.pack })).get("changes.handled"));
+    expect(await evidence()).toMatchObject({ status: "review", text: "Inga ändringar är inlagda." });
+
+    const made = await c.run((db) => proposeChange(db, { ...proposal, responsibleId: kim.id }, kim));
+    if (made === "user") throw new Error("förslaget gick inte att lägga in");
+    await c.run((db) => assessChange(db, made.id, assessment, "", c.rut));
+    // Inte genomförd innan den är godkänd, och inte medan något i handlingsplanen är öppet.
+    expect(await c.run((db) => markDone(db, made.id, later, kim))).toBe("gone");
+    await c.run((db) => approveChange(db, made.id, omar, m));
+    expect(await c.read(() => readyToFinish())).toEqual([]);
+    expect(await c.run((db) => markDone(db, made.id, later, kim))).toBe("open-actions");
+    await c.run((db) => db.action.updateMany({ where: { source: "changes" }, data: { doneAt: new Date() } }));
+    expect((await c.read(() => readyToFinish())).map((r) => r.number)).toEqual([1]);
+    expect(await c.run((db) => followUpChange(db, made.id, true, "För tidigt", kim))).toBe("gone");
+    expect(await c.run((db) => markDone(db, made.id, later, kim))).toBe("ok");
+    expect(await stage(made.id)).toBe("followup");
+    expect(await c.read(() => readyToFinish())).toEqual([]);
+
+    // Uppföljningen står i Året och påminnelserna, hos den som håller i ändringen.
+    expect((await c.read(() => followUps())).map((f) => [f.number, f.responsibleId])).toEqual([[1, kim.id]]);
+    expect((await c.read(() => dueItems({ company: on }, "sv"))).filter((d) => d.key.startsWith("changes:"))).toEqual([{ key: `changes:${made.id}`, ownerId: kim.id, title: "Följ upp ändringen Ä-1 Ny svets i hall B", due: later, source: "Ändringshantering" }]);
+    expect(await evidence()).toMatchObject({ status: "ok" });
+    // En uppföljning som skulle ha gjorts: se över.
+    await c.run((db) => db.change.update({ where: { id: made.id }, data: { followUpAt: new Date(Date.now() - 3 * 86_400_000) } }));
+    expect(await evidence()).toMatchObject({ status: "review", text: "Ändringar som skulle ha följts upp: 1." });
+
+    // Det blev inte som tänkt: tillbaka till bedömning, och ändringen ska godkännas på nytt.
+    expect(await c.run((db) => followUpChange(db, made.id, false, "Röken blev värre", kim))).toBe("ok");
+    expect(await c.read(() => prisma.change.findFirstOrThrow({ where: { id: made.id }, select: { stage: true, followUpOk: true, followUpNote: true, approvedAt: true, assessedAt: true, doneAt: true, followUpAt: true } }))).toEqual({ stage: "proposed", followUpOk: false, followUpNote: "Röken blev värre", approvedAt: null, assessedAt: null, doneAt: null, followUpAt: null });
+    expect(await c.run((db) => markDone(db, made.id, later, kim))).toBe("gone");
+    await c.run((db) => assessChange(db, made.id, { ...assessment, dokument: no, risker: { answer: "yes", todo: "Sätt upp ett utsug" } }, "", c.rut));
+    await c.run((db) => approveChange(db, made.id, omar, m));
+    // Den nya omgången gav en ny åtgärd. De gamla ligger kvar som klara.
+    expect((await c.read(() => changeActions(made.id))).map((a) => `${a.title}: ${a.doneAt ? "klar" : "öppen"}`).sort()).toEqual(["Ä-1 Ny svets i hall B: Riskbedöm svetsröken: klar", "Ä-1 Ny svets i hall B: Skriv om svetsinstruktionen: klar", "Ä-1 Ny svets i hall B: Sätt upp ett utsug: öppen"]);
+    await c.run((db) => db.action.updateMany({ where: { source: "changes" }, data: { doneAt: new Date() } }));
+    expect(await c.run((db) => markDone(db, made.id, today, kim))).toBe("ok");
+    expect(await c.run((db) => followUpChange(db, made.id, true, "Utsuget tar röken", kim))).toBe("ok");
+    expect(await c.run((db) => followUpChange(db, made.id, true, "En gång till", kim))).toBe("gone");
+    expect(await c.read(() => prisma.change.findFirstOrThrow({ where: { id: made.id }, select: { stage: true, followUpOk: true, closedByName: true } }))).toEqual({ stage: "closed", followUpOk: true, closedByName: "Kim" });
+    // En stängd ändring pågår inte längre, och står i revisionsmappen.
+    expect(await c.read(async () => (await loadChanges(false)).length)).toBe(0);
+    expect((await c.read(() => followUps())).length).toBe(0);
+    const files = await c.read(() => exportsFor(on, { lang: "sv", from: addMonths(today, -1), to: today, warnDays: 30, pack: on.pack }));
+    const file = files.find((f) => f.name === "Ändringar")!;
+    expect(file.rows.map((r) => [r[0], r[1], r[2], r[4], r[6], r[8], r[10], r[12]])).toEqual([["Ä-1", "Ny svets i hall B", "Stängd", "Kim", "Kim", "Sätt upp ett utsug", "Omar", "Ja: Utsuget tar röken"]]);
+    for (const r of file.rows) expect(r.length).toBe(file.columns.length);
+    const log = await unscoped(() => prisma.auditLog.findMany({ where: { companyId: c.companyId, tableName: "Change" }, orderBy: { seq: "asc" } }));
+    expect(log.map((e) => describeEntry(e, auditWords(MESSAGES.sv, "sv", "general")).title).slice(-5)).toEqual([
+      "Följde upp ändringen Ä-1 Ny svets i hall B: tillbaka till bedömning", "Bedömde ändringen Ä-1 Ny svets i hall B", "Godkände ändringen Ä-1 Ny svets i hall B",
+      "Markerade ändringen Ä-1 Ny svets i hall B som genomförd", "Följde upp och stängde ändringen Ä-1 Ny svets i hall B",
+    ]);
   });
 });

@@ -12,7 +12,12 @@ Nyaste överst.
 - **Bedömningen har fasta frågor** (användarens val), som branschpaketet kan byta ut. Ett Ja kräver en rad om
   vad som ska göras, så att inget glöms.
 - **All personal får föreslå** (användarens val). En ansvarig bedömer.
-- **Uppföljning efter en tid** (användarens val) kommer i del 2.
+- **Uppföljning efter en tid** (användarens val): trettio dagar är förvalt och går att ändra för varje ändring.
+  Blev det inte som tänkt går ändringen tillbaka till bedömning och ska godkännas på nytt.
+- **Genomförd går bara att markera när åtgärderna är klara.** Annars skulle en ändring kunna stängas med
+  saker ogjorda.
+- **Den som håller i ändringen markerar och följer upp,** inte bara ansvariga: det är hen som vet.
+- **ISO-listans krav 6.3 får sitt underlag från modulen.**
 - **Åtgärderna läggs i handlingsplanen först vid godkännandet.** Ingen ska kunna börja genomföra en ändring
   som inte är godkänd.
 - **Ändras förslaget efter bedömningen bedöms det om.** Det som godkänns ska vara det som bedömdes.

@@ -7,8 +7,8 @@ import { addMonths, fromIso, todayIso } from "@/core/dates";
 import type { DemoIds } from "@/core/demo";
 
 /**
- * Två ändringar: en som är godkänd och genomförs, och en som avslogs. Ingen väntar på bedömning eller
- * godkännande (då skulle demons översikt ändras), och inga åtgärder läggs in: testerna räknar handlingsplanens
+ * Två ändringar: en som är genomförd och följs upp om två månader, och en som avslogs. Ingen väntar på något
+ * i dag (då skulle demons översikt ändras), och inga åtgärder läggs in: testerna räknar handlingsplanens
  * rader. Den som vill se flödet föreslår en egen ändring.
  */
 export async function demo(db: Db, { people, now }: DemoIds): Promise<void> {
@@ -17,10 +17,10 @@ export async function demo(db: Db, { people, now }: DemoIds): Promise<void> {
   await db.change.createMany({
     data: [
       {
-        number: 1, title: "Byte av städleverantör", what: "Städningen av kontor och personalrum går över till en ny leverantör från nästa kvartal.", why: "Avtalet går ut, och den nya har bättre tider.",
-        plannedAt: fromIso(addMonths(today, 2)), stage: "doing", proposedById: people.staff, proposedByName: "Johan Berg", responsibleId: people.admin,
+        number: 1, title: "Byte av städleverantör", what: "Städningen av kontor och personalrum går över till en ny leverantör.", why: "Avtalet går ut, och den nya har bättre tider.",
+        plannedAt: fromIso(addMonths(today, -1)), stage: "followup", doneAt: fromIso(addMonths(today, -1)), doneByName: "Anna Ek", followUpAt: fromIso(addMonths(today, 2)), proposedById: people.staff, proposedByName: "Johan Berg", responsibleId: people.admin,
         assessment: { dokument: no, risker: no, utbildning: no, utrustning: no, omvarld: no }, riskNote: "Den nya leverantören får nycklar först när avtalet är påskrivet.",
-        assessedByName: "Anna Ek", assessedAt: fromIso(addMonths(today, -1)), approvedById: people.admin, approvedByName: "Anna Ek", approvedAt: fromIso(addMonths(today, -1)),
+        assessedByName: "Anna Ek", assessedAt: fromIso(addMonths(today, -2)), approvedById: people.admin, approvedByName: "Anna Ek", approvedAt: fromIso(addMonths(today, -2)),
       },
       {
         number: 2, title: "Nattskift i måleriet", what: "Måleriet körs i två skift under vintern.", why: "För att korta leveranstiden.",

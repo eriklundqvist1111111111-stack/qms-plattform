@@ -177,7 +177,7 @@ describe("revisionsmappen", () => {
     expect(files.map((f) => `${f.module}: ${f.name}`)).toEqual([
       "reports: Avvikelser", "abuse: Kränkande behandling", "abuse: Plan mot kränkande behandling", "excursions: Utflykter", "excursions: Utflyktsmål", "checks: Kontroller", "logs: Loggar", "logs: Mätvärden under perioden", "deliveries: Leveranser under perioden", "allergens: Allergener", "risks: Risker", "risks: Riskgenomgångar", "workenv: Arbetsmiljö", "fire: Brandskydd", "crisis: Krisplan", "crisis: Krisplanens telefonlista",
       "competence: Kompetens", "competence: Introduktion", "suppliers: Leverantörer", "suppliers: Leverantörernas intyg och avtal", "suppliers: Leverantörsbedömningar",
-      "equipment: Utrustning", "equipment: Utrustning, gjort under perioden", "compliance: Handlingsplan", "compliance: Ledningens genomgång", "documents: Kvittenser", "documents: Dokument", "year: Året", "year: Året, gjort under perioden",
+      "equipment: Utrustning", "equipment: Utrustning, gjort under perioden", "changes: Ändringar", "compliance: Handlingsplan", "compliance: Ledningens genomgång", "documents: Kvittenser", "documents: Dokument", "year: Året", "year: Året, gjort under perioden",
     ]);
     for (const f of files) {
       expect(f.columns.length, f.name).toBeGreaterThan(2);

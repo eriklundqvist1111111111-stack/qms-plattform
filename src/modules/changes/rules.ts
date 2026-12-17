@@ -8,18 +8,21 @@ export const SOURCE = "changes";
 /** En åtgärd per fråga med svaret Ja. */
 export const actionKey = (changeId: string, question: string) => `${changeId}:${question}`;
 
-export const STAGES = ["proposed", "assessed", "doing", "rejected"] as const;
+export const STAGES = ["proposed", "assessed", "doing", "followup", "closed", "rejected"] as const;
 export type Stage = (typeof STAGES)[number];
 
 /** Ändringar som någon har något kvar att göra med. */
-export const OPEN_STAGES: Stage[] = ["proposed", "assessed", "doing"];
+export const OPEN_STAGES: Stage[] = ["proposed", "assessed", "doing", "followup"];
+
+/** Så många dagar efter genomförandet föreslås uppföljningen. Går att ändra för varje ändring. */
+export const FOLLOW_UP_DAYS = 30;
 
 export function stageLabel(stage: string, m: ChangeMessages): string {
-  return ({ proposed: m.stageProposed, assessed: m.stageAssessed, doing: m.stageDoing, rejected: m.stageRejected } as Record<string, string>)[stage] ?? stage;
+  return ({ proposed: m.stageProposed, assessed: m.stageAssessed, doing: m.stageDoing, followup: m.stageFollowUp, closed: m.stageClosed, rejected: m.stageRejected } as Record<string, string>)[stage] ?? stage;
 }
 
-export function stageTone(stage: string): "neutral" | "warn" | "brand" | "danger" {
-  return stage === "assessed" ? "warn" : stage === "doing" ? "brand" : "neutral";
+export function stageTone(stage: string): "neutral" | "warn" | "brand" | "danger" | "ok" {
+  return stage === "assessed" ? "warn" : stage === "doing" || stage === "followup" ? "brand" : stage === "closed" ? "ok" : "neutral";
 }
 
 /** "Ä-7" */
@@ -70,6 +73,16 @@ export function todosOf(assessment: Assessment): { key: string; todo: string }[]
 }
 
 export const riskSchema = z.object({ riskNote: z.string().trim().max(3000).default("") });
+/** Ändringen är genomförd: dagen den ska följas upp. */
+export const doneSchema = z.object({ followUpAt: z.string().trim().refine(isIsoDate, "errDate") });
+/** Uppföljningen: blev det som tänkt, och vad man såg. */
+export const followUpSchema = z.object({ ok: z.enum(["yes", "no"], { message: "errFollowUpAnswer" }), note: z.string().trim().min(3, "errFollowUpNote").max(2000, "errFollowUpNote") });
+
+/** Får personen markera ändringen som genomförd och följa upp den? En ansvarig, eller den som håller i ändringen. */
+export function canDrive(user: { id: string; isAdmin: boolean; canWrite: boolean }, change: { responsibleId: string | null }): boolean {
+  return user.isAdmin || (user.canWrite && change.responsibleId === user.id);
+}
+
 export const rejectSchema = z.object({ reason: z.string().trim().min(3, "errRejectReason").max(1000, "errRejectReason") });
 
 /**

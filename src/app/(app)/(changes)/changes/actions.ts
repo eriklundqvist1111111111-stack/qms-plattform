@@ -7,8 +7,8 @@ import { formObject } from "@/core/form";
 import { checkSignature } from "@/core/sign";
 import { changesContent } from "@/modules/changes/content-for";
 import { messages } from "@/modules/changes/messages";
-import { firstError, proposalSchema, readAssessment, rejectSchema, riskSchema } from "@/modules/changes/rules";
-import { approveChange, assessChange, proposeChange, rejectChange, updateProposal } from "@/modules/changes/write";
+import { canDrive, doneSchema, firstError, followUpSchema, proposalSchema, readAssessment, rejectSchema, riskSchema } from "@/modules/changes/rules";
+import { approveChange, assessChange, followUpChange, markDone, proposeChange, rejectChange, updateProposal } from "@/modules/changes/write";
 import { requireModule } from "@/modules/guard";
 
 export type FormState = { error: string | null; done?: number };
@@ -81,6 +81,39 @@ export async function reject(id: string, _prev: FormState, form: FormData): Prom
   if (!parsed.success) return { error: firstError(parsed.error, m) };
   const res = await asUser(user, (db) => rejectChange(db, key(id), parsed.data.reason, user));
   if (res !== "ok") return { error: res === "own" ? m.errOwn : m.errStage };
+  refresh();
+  return { error: null, done: Date.now() };
+}
+
+/** Den som håller i ändringen, eller en ansvarig. Svarar med användaren, eller null. */
+async function driver(id: string) {
+  const user = await requireModule("changes", { write: true });
+  const ok = await asUser(user, async (db) => {
+    const row = await db.change.findFirst({ where: { id: key(id) }, select: { responsibleId: true } });
+    return !!row && canDrive({ id: user.id, isAdmin: user.role === "ADMIN", canWrite: true }, row);
+  });
+  return { user, ok, m: messages[user.lang] };
+}
+
+/** Ändringen är genomförd: allt i handlingsplanen är klart, och den får en dag för uppföljning. */
+export async function finish(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const { user, ok, m } = await driver(id);
+  if (!ok) return { error: m.errStage };
+  const parsed = doneSchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  const res = await asUser(user, (db) => markDone(db, key(id), parsed.data.followUpAt, user));
+  if (res !== "ok") return { error: res === "open-actions" ? m.errOpenActions : m.errStage };
+  refresh();
+  return { error: null, done: Date.now() };
+}
+
+/** Uppföljningen: blev det som tänkt? Ja stänger ändringen, Nej skickar den tillbaka till bedömning. */
+export async function followUp(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const { user, ok, m } = await driver(id);
+  if (!ok) return { error: m.errStage };
+  const parsed = followUpSchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  if ((await asUser(user, (db) => followUpChange(db, key(id), parsed.data.ok === "yes", parsed.data.note, user))) !== "ok") return { error: m.errStage };
   refresh();
   return { error: null, done: Date.now() };
 }

@@ -53,7 +53,7 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 | Utflykter | För förskolor: utflyktsmål med risker, kontroll före avfärd och räkning av barnen vid hemkomst, också via QR-kod (docs/utflykter.md) | Checklista, Rapport | forskola-app | 11c, klar |
 | Kränkande behandling | För förskolor: rapport utan barnens namn, anmälan till huvudmannen och utredning i steg, och årets plan (docs/krankande-behandling.md) | Rapport, Dokument, Åtgärd, Årshjul | forskola-app | 11c, klar |
 | Flera enheter | Översikt över alla enheter, samlad lägesrapport | Översikten | forskola-app | 12 |
-| Ändringshantering | En planerad ändring föreslås, bedöms med fasta frågor och godkänns av en annan ansvarig innan den görs. Det som behöver göras hamnar i handlingsplanen (docs/andringar.md) | Frågelista, Åtgärd | ny | del 1 klar |
+| Ändringshantering | En planerad ändring föreslås, bedöms med fasta frågor och godkänns av en annan ansvarig innan den görs. Det som behöver göras hamnar i handlingsplanen (docs/andringar.md) | Frågelista, Åtgärd, Årshjul | ny | klar |
 
 Senare, när ett paket behöver dem: kemikalier, lokalen, personalenkäten, arbetsplatsträffen,
 och förskolans egna (kränkande behandling, utflykter, gården).

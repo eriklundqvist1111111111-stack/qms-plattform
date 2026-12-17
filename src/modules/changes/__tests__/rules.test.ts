@@ -4,7 +4,7 @@ import { contentProblems } from "../content";
 import { DEFAULT_CONTENT } from "../defaults";
 import { hooks } from "../hooks";
 import { messages } from "../messages";
-import { actionKey, assessmentOf, canApprove, changeNo, proposalSchema, readAssessment, rejectSchema, stageLabel, todosOf } from "../rules";
+import { actionKey, assessmentOf, canApprove, canDrive, changeNo, doneSchema, followUpSchema, stageTone, proposalSchema, readAssessment, rejectSchema, stageLabel, todosOf } from "../rules";
 
 const m = messages.sv;
 const questions = DEFAULT_CONTENT.questions;
@@ -66,5 +66,23 @@ describe("ändringshanteringens regler", () => {
     expect(hooks.audit!(entry("UPDATE", a, { ...a, stage: "doing" }), "sv")!.title).toBe("Godkände ändringen Ä-7 Ny svets");
     expect(hooks.audit!(entry("UPDATE", a, { ...a, stage: "rejected" }), "en")!.title).toBe("Rejected the change Ä-7 Ny svets");
     expect(hooks.audit!({ tableName: "Action", operation: "INSERT", oldData: null, newData: {}, context: null }, "sv")).toBeNull();
+  });
+
+  it("genomförd och uppföljd: vem som får, och vad som ska fyllas i", () => {
+    expect(canDrive({ id: "kim", isAdmin: false, canWrite: true }, { responsibleId: "kim" })).toBe(true);
+    expect(canDrive({ id: "kim", isAdmin: false, canWrite: true }, { responsibleId: "omar" })).toBe(false);
+    expect(canDrive({ id: "kim", isAdmin: false, canWrite: false }, { responsibleId: "kim" })).toBe(false);
+    expect(canDrive({ id: "rut", isAdmin: true, canWrite: true }, { responsibleId: null })).toBe(true);
+    expect(doneSchema.safeParse({ followUpAt: "snart" }).error?.issues[0]?.message).toBe("errDate");
+    expect(followUpSchema.safeParse({ note: "Fungerar bra" }).error?.issues[0]?.message).toBe("errFollowUpAnswer");
+    expect(followUpSchema.safeParse({ ok: "yes", note: " " }).error?.issues[0]?.message).toBe("errFollowUpNote");
+    expect(followUpSchema.parse({ ok: "no", note: " Röken blev värre " })).toEqual({ ok: "no", note: "Röken blev värre" });
+    expect([stageLabel("followup", m), stageLabel("closed", m), stageTone("closed"), stageTone("followup")]).toEqual(["Genomförd, följs upp", "Stängd", "ok", "brand"]);
+    const entry = (oldData: unknown, newData: unknown): AuditEntry => ({ tableName: "Change", operation: "UPDATE", oldData, newData, context: null });
+    const c = { id: "c", number: 7, title: "Ny svets", stage: "doing" };
+    expect(hooks.audit!(entry(c, { ...c, stage: "followup" }), "sv")!.title).toBe("Markerade ändringen Ä-7 Ny svets som genomförd");
+    const closed = hooks.audit!(entry({ ...c, stage: "followup" }, { ...c, stage: "closed", followUpOk: true }), "sv")!;
+    expect([closed.title, closed.show!("followUpOk", true), closed.show!("followUpOk", false)]).toEqual(["Följde upp och stängde ändringen Ä-7 Ny svets", "Ja", "Nej"]);
+    expect(hooks.audit!(entry({ ...c, stage: "followup" }, { ...c, stage: "proposed" }), "sv")!.title).toBe("Följde upp ändringen Ä-7 Ny svets: tillbaka till bedömning");
   });
 });
