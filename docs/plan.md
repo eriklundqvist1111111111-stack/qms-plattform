@@ -406,7 +406,7 @@ Byggs i den här ordningen, ett steg per PR:
    (*Fungerade åtgärden?* Nej skickar ärendet tillbaka till utredning).
 3. ~~**Avvikelser, Utökad, del 3**~~ Klart (docs/avvikelser.md, *Koppling till riskerna*): koppling till riskerna när modulen Risker är på (krävs inte), och
    återkommande och liknande ärenden.
-4. **Dokument, Utökad, del 1:** fyra ögon (en skriver, en annan ansvarig godkänner), stegen Utkast → På
+4. ~~**Dokument, Utökad, del 1**~~ Klart (docs/dokument.md, *Nivån Utökad: fyra ögon*): fyra ögon (en skriver, en annan ansvarig godkänner), stegen Utkast → På
    granskning → Godkänd → Gällande → Ersatt, orsak till ändringen, och underskrift med lösenord. Ingen
    uppladdad fil krävs.
 5. **Dokument, Utökad, del 2:** gäller från ett datum, läst före giltighet, och vem som ska läsa.

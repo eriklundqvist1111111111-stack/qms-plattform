@@ -135,6 +135,7 @@ model Unit {
   excursionSetup        ExcursionSetup?
   competenceSetup       CompetenceSetup?
   documentFiles         DocumentFile[]
+  documentSignatures    DocumentSignature[]
   documentAcks          DocumentAck[]
   introRuns             IntroRun[]
   crisisRoutines        CrisisRoutine[]
@@ -253,6 +254,7 @@ model User {
   abuseCasesClosed      AbuseCase[]           @relation("abuseCloser")
   abusePlansAdopted     AbusePlan[]
   excursionsLed         Excursion[]
+  documentSignatures    DocumentSignature[]
   documentAcks          DocumentAck[]
   documentsOwned   Document[]
   versionsCreated  DocumentVersion[]
@@ -567,11 +569,41 @@ model DocumentVersion {
   createdById String?
   createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime  @default(now())
+  /// Nivån Utökad (docs/dokument.md): "draft" (utkast), "review" (på granskning) eller "approved". Bara en
+  /// godkänd version kan vara den gällande. Utan Utökad är alla versioner godkända direkt.
+  stage       String    @default("approved")
+  /// Varför versionen görs, och vad som är ändrat.
+  reason      String    @default("")
+  changes     String    @default("")
+  /// När utkastet lämnades till granskning, och vad granskaren skrev om det skickades tillbaka.
+  submittedAt DateTime?
+  returnNote  String    @default("")
   file        DocumentFile?
   acks        DocumentAck[]
+  signatures  DocumentSignature[]
 
   @@unique([documentId, version])
   @@index([unitId, obsoleteAt, reviewAt])
+}
+
+/// En underskrift på en version (docs/dokument.md, nivån Utökad): den som skrev och den som godkände. Den som
+/// skriver under har skrivit sitt lösenord igen. Namnet sparas, så att raden går att läsa när personen är borta.
+model DocumentSignature {
+  id        String          @id @default(cuid())
+  unitId    String          @default("")
+  unit      Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  versionId String
+  version   DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  /// Dokumentet och versionen som de hette, t.ex. "RUT-001 v2", så att ändringsloggen går att läsa.
+  label     String          @default("")
+  /// "author" (skrev) eller "approver" (godkände).
+  role      String
+  userId    String?
+  user      User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  signedAt  DateTime        @default(now())
+
+  @@index([unitId, versionId])
 }
 
 /// Ändringsloggen. Skrivs av databasen själv (triggern `audit`) och kan inte ändras eller tas bort.

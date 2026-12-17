@@ -3,7 +3,7 @@ import type { AuditEntry } from "@/core/audit-text";
 import { addMonths, dateStatus, daysBetween, isIsoDate, todayIso } from "@/core/dates";
 import { hooks } from "../hooks";
 import { messages } from "../messages";
-import { compareVersions, docStatus, documentSchema, firstError, monthsLabel, nextVersion, versionSchema } from "../rules";
+import { canApprove, compareVersions, docStatus, documentSchema, draftSchema, firstError, isCurrent, isPending, monthsLabel, nextVersion, returnSchema, stageLabel, versionSchema } from "../rules";
 
 const m = messages.sv;
 
@@ -105,5 +105,48 @@ describe("dokumenten i ändringsloggen", () => {
     expect(hooks.audit!(entry("DocumentArea", "UPDATE", { id: "a", name: "Kvalitet" }, { id: "a", name: "Kvalitet och miljö" }), "sv")!.title).toBe("Bytte namn på området Kvalitet till Kvalitet och miljö");
     expect(hooks.audit!(entry("DocumentType", "DELETE", { id: "t", name: "Manual" }, null), "sv")!.title).toBe("Tog bort dokumenttypen Manual");
     expect(hooks.audit!(entry("Action", "INSERT", null, { id: "x" }), "sv")).toBeNull();
+  });
+});
+
+describe("fyra ögon (nivån Utökad)", () => {
+  it("bara en godkänd version som inte är ersatt gäller", () => {
+    expect(isCurrent({ obsoleteAt: null, stage: "approved" })).toBe(true);
+    expect(isCurrent({ obsoleteAt: null, stage: "draft" })).toBe(false);
+    expect(isCurrent({ obsoleteAt: null, stage: "review" })).toBe(false);
+    expect(isCurrent({ obsoleteAt: new Date(), stage: "approved" })).toBe(false);
+    expect([isPending({ stage: "draft" }), isPending({ stage: "review" }), isPending({ stage: "approved" })]).toEqual([true, true, false]);
+    expect([stageLabel("draft", messages.sv), stageLabel("review", messages.sv), stageLabel("approved", messages.en), stageLabel("annat", messages.sv)]).toEqual(["Utkast", "På granskning", "Approved", ""]);
+  });
+
+  it("den som skrev godkänner aldrig själv, och bara en ansvarig godkänner", () => {
+    const v = { stage: "review", createdById: "kim" };
+    expect(canApprove({ id: "omar", isAdmin: true }, v)).toBe(true);
+    expect(canApprove({ id: "kim", isAdmin: true }, v)).toBe(false);
+    expect(canApprove({ id: "omar", isAdmin: false }, v)).toBe(false);
+    expect(canApprove({ id: "omar", isAdmin: true }, { ...v, stage: "draft" })).toBe(false);
+    expect(canApprove({ id: "omar", isAdmin: true }, { ...v, stage: "approved" })).toBe(false);
+  });
+
+  it("utkastet ska ha en orsak, och granskaren en kommentar", () => {
+    const ok = { version: " 2 ", validMonths: "12", reason: " Ny lag ", changes: "" };
+    expect(draftSchema.parse(ok)).toEqual({ version: "2", validMonths: 12, reason: "Ny lag", changes: "" });
+    expect(draftSchema.safeParse({ ...ok, reason: "x" }).error?.issues[0]?.message).toBe("errReason");
+    expect(draftSchema.safeParse({ ...ok, validMonths: "7" }).error?.issues[0]?.message).toBe("errValid");
+    expect(returnSchema.safeParse({ note: " " }).error?.issues[0]?.message).toBe("errReturnNote");
+    expect(returnSchema.parse({ note: " Avsnitt 4 " })).toEqual({ note: "Avsnitt 4" });
+  });
+
+  it("stegen i ändringsloggen", () => {
+    const entry = (operation: string, oldData: unknown, newData: unknown): AuditEntry => ({ tableName: "DocumentVersion", operation, oldData, newData, context: { documentCode: "RUT-012" } });
+    const v = { id: "v", version: "4", stage: "draft" };
+    expect(hooks.audit!(entry("INSERT", null, v), "sv")!.title).toBe("Skrev ett utkast till version 4 av RUT-012");
+    expect(hooks.audit!(entry("UPDATE", v, { ...v, stage: "review" }), "sv")!.title).toBe("Lämnade version 4 av RUT-012 till granskning");
+    const approved = hooks.audit!(entry("UPDATE", { ...v, stage: "review" }, { ...v, stage: "approved" }), "sv")!;
+    expect(approved.title).toBe("Godkände version 4 av RUT-012");
+    expect(approved.show!("stage", "approved")).toBe("Godkänd");
+    expect(hooks.audit!(entry("UPDATE", { ...v, stage: "review" }, v), "en")!.title).toBe(messages.en.auditReturned.replace("{v}", "4").replace("{code}", "RUT-012"));
+    expect(hooks.audit!(entry("DELETE", { ...v, stage: "review" }, null), "sv")!.title).toBe("Tog bort utkastet till version 4 av RUT-012");
+    const sign = hooks.audit!({ tableName: "DocumentSignature", operation: "INSERT", oldData: null, newData: { role: "approver", name: "Omar", label: "RUT-012 v4" }, context: null }, "sv")!;
+    expect(sign.title).toBe("Omar skrev under RUT-012 v4 som den som godkände");
   });
 });

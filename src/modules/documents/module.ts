@@ -9,4 +9,8 @@ export const documents: ModuleDef = {
   search: { sv: "Sök dokument", en: "Search documents" },
   facts: ["documents.any"],
   evidence: ["documents.register"],
+  extended: {
+    sv: "Fyra ögon: en ny version börjar som ett utkast, och blir gällande först när en annan ansvarig än den som skrev den har godkänt den. Båda skriver under med sitt lösenord, och det syns varför ändringen gjordes.",
+    en: "Four eyes: a new version starts as a draft, and becomes current only when another admin than the author has approved it. Both sign with their password, and the reason for the change is recorded.",
+  },
 };

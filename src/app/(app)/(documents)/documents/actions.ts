@@ -10,11 +10,14 @@ import { fmt } from "@/core/i18n";
 import { withUnit } from "@/core/scope";
 import { fileStore } from "@/core/files";
 import { acknowledge, acknowledgeFor, removeAck, setMustRead } from "@/modules/documents/acks";
-import { attachFile, detachFile, filesOfDocument } from "@/modules/documents/files";
+import { approveVersion, createDraft, returnDraft, submitDraft, updateDraft, withdrawDraft } from "@/modules/documents/approval";
+import { attachFile, detachFile, filesOfDocument, versionForUpload } from "@/modules/documents/files";
 import { removeFile } from "@/core/files";
 import { messages } from "@/modules/documents/messages";
-import { compareVersions, documentSchema, firstError, formObject, nameSchema, versionSchema } from "@/modules/documents/rules";
+import { compareVersions, CURRENT, documentSchema, draftSchema, returnSchema, firstError, formObject, nameSchema, versionSchema } from "@/modules/documents/rules";
 import { requireUser } from "@/core/auth";
+import { isExtended } from "@/core/levels";
+import { checkSignature } from "@/core/sign";
 import { requireModule } from "@/modules/guard";
 
 export type FormState = { error: string | null; done?: number };
@@ -48,13 +51,16 @@ export async function createDocument(_prev: FormState, form: FormData): Promise<
   const ver = versionSchema.safeParse(raw);
   if (!ver.success) return { error: firstError(ver.error, m) };
   const { version, signedAt, validMonths } = ver.data;
+  // Nivån Utökad: också ett nytt dokuments första version är ett utkast, som en annan ansvarig godkänner.
+  const extended = isExtended(user, "documents");
   let id: string | "errArea" | "errType";
   try {
     id = await asUser(user, async (db) => {
       const refs = await checkRefs(db, doc.data);
       if (typeof refs === "string") return refs;
       const created = await db.document.create({ data: { ...doc.data, ownerId: refs.ownerId } });
-      await db.documentVersion.create({
+      if (extended) await createDraft(db, created.id, { version, validMonths, reason: m.reasonNew, changes: "" }, user);
+      else await db.documentVersion.create({
         data: { documentId: created.id, version, validMonths, signedAt: fromIso(signedAt), reviewAt: fromIso(addMonths(signedAt, validMonths)), createdById: user.id },
       });
       return created.id;
@@ -95,10 +101,11 @@ export async function updateDocument(id: string, _prev: FormState, form: FormDat
  */
 export async function addVersion(documentId: string, _prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer();
+  if (isExtended(user, "documents")) return { error: m.extendedNoDirect };
   const ver = versionSchema.safeParse(formObject(form));
   if (!ver.success) return { error: firstError(ver.error, m) };
   const { version, signedAt, validMonths } = ver.data;
-  const current = await withUnit(user.unitId, () => prisma.documentVersion.findFirst({ where: { documentId, obsoleteAt: null }, orderBy: { signedAt: "desc" } }));
+  const current = await withUnit(user.unitId, () => prisma.documentVersion.findFirst({ where: { documentId, ...CURRENT }, orderBy: { signedAt: "desc" } }));
   if (!current) return { error: m.errNotFound };
   if (compareVersions(version, current.version) <= 0) return { error: fmt(m.errVersionLow, { v: current.version }) };
   if (signedAt < toIso(current.signedAt)) return { error: fmt(m.errSignedEarly, { date: toIso(current.signedAt), v: current.version }) };
@@ -120,10 +127,11 @@ export async function addVersion(documentId: string, _prev: FormState, form: For
 /** Rättar den gällande versionen (fel nummer, datum eller giltighetstid). */
 export async function correctVersion(documentId: string, _prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer();
+  if (isExtended(user, "documents")) return { error: m.extendedNoDirect };
   const ver = versionSchema.safeParse(formObject(form));
   if (!ver.success) return { error: firstError(ver.error, m) };
   const { version, signedAt, validMonths } = ver.data;
-  const versions = await withUnit(user.unitId, () => prisma.documentVersion.findMany({ where: { documentId }, orderBy: [{ signedAt: "desc" }, { createdAt: "desc" }] }));
+  const versions = await withUnit(user.unitId, () => prisma.documentVersion.findMany({ where: { documentId, stage: "approved" }, orderBy: [{ signedAt: "desc" }, { createdAt: "desc" }] }));
   const current = versions.find((v) => !v.obsoleteAt);
   if (!current) return { error: m.errNotFound };
   const previous = versions.find((v) => v.obsoleteAt && v.id !== current.id);
@@ -141,6 +149,101 @@ export async function correctVersion(documentId: string, _prev: FormState, form:
   }
   revalidatePath("/", "layout");
   return { error: null, done: Date.now() };
+}
+
+// --- Nivån Utökad (docs/dokument.md): fyra ögon. ---
+
+/** Den inloggade med nivån Utökad, eller ett fel. */
+async function extendedWriter(opts: { admin?: boolean } = {}) {
+  const w = await writer(opts);
+  return isExtended(w.user, "documents") ? w : { ...w, error: w.m.errExtendedOnly };
+}
+
+const draftError = (res: string, m: Awaited<ReturnType<typeof writer>>["m"], version: string, current = ""): string =>
+  res === "has-pending" ? m.errHasPending : res === "version-low" ? fmt(m.errVersionLow, { v: current }) : res === "version-used" ? fmt(m.errVersionUsed, { v: version }) : m.errNotFound;
+
+/** Lösenordet som underskrift. Svarar med felet som text, eller null. */
+async function signed(user: { accountId: string; email: string }, form: FormData, m: Awaited<ReturnType<typeof writer>>["m"]): Promise<string | null> {
+  const res = await checkSignature(user, String(form.get("password") ?? ""));
+  return res === "ok" ? null : res === "locked" ? m.errPasswordLocked : m.errPassword;
+}
+
+/** Ett utkast till en ny version. Den gällande versionen ändras inte förrän utkastet är godkänt. */
+export async function proposeVersion(documentId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const w = await extendedWriter();
+  if ("error" in w) return { error: w.error };
+  const { user, m } = w;
+  const parsed = draftSchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  const current = await withUnit(user.unitId, () => prisma.documentVersion.findFirst({ where: { documentId, ...CURRENT }, select: { version: true } }));
+  const res = await asUser(user, (db) => createDraft(db, documentId, parsed.data, user));
+  if (res !== "ok") return { error: draftError(res, m, parsed.data.version, current?.version) };
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
+}
+
+/** Den som skrev ändrar sitt utkast. */
+export async function saveDraft(versionId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const w = await extendedWriter();
+  if ("error" in w) return { error: w.error };
+  const { user, m } = w;
+  const parsed = draftSchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  const version = await withUnit(user.unitId, () => prisma.documentVersion.findFirst({ where: { id: versionId }, select: { documentId: true } }));
+  const current = version ? await withUnit(user.unitId, () => prisma.documentVersion.findFirst({ where: { documentId: version.documentId, ...CURRENT }, select: { version: true } })) : null;
+  const res = await asUser(user, (db) => updateDraft(db, versionId, parsed.data, user));
+  if (res !== "ok") return { error: res === "gone" ? m.errStage : draftError(res, m, parsed.data.version, current?.version) };
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
+}
+
+/** Den som skrev lämnar utkastet till granskning, och skriver under med sitt lösenord. */
+export async function submitVersion(versionId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const w = await extendedWriter();
+  if ("error" in w) return { error: w.error };
+  const { user, m } = w;
+  const wrong = await signed(user, form, m);
+  if (wrong) return { error: wrong };
+  if ((await asUser(user, (db) => submitDraft(db, versionId, user))) !== "ok") return { error: m.errStage };
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
+}
+
+/** En annan ansvarig godkänner, med sitt lösenord. Versionen blir gällande i dag. */
+export async function approveDocVersion(versionId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const w = await extendedWriter({ admin: true });
+  if ("error" in w) return { error: w.error };
+  const { user, m } = w;
+  const wrong = await signed(user, form, m);
+  if (wrong) return { error: wrong };
+  const res = await asUser(user, (db) => approveVersion(db, versionId, user));
+  if (res !== "ok") return { error: res === "own" ? m.errOwn : m.errStage };
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
+}
+
+/** Granskaren skickar tillbaka utkastet, med en rad om vad som behöver ändras. */
+export async function returnVersion(versionId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const w = await extendedWriter({ admin: true });
+  if ("error" in w) return { error: w.error };
+  const { user, m } = w;
+  const parsed = returnSchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  const res = await asUser(user, (db) => returnDraft(db, versionId, parsed.data.note, user));
+  if (res !== "ok") return { error: res === "own" ? m.errOwn : m.errStage };
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
+}
+
+/** Tar bort en version som väntar. Den som skrev den, eller en ansvarig. */
+export async function withdrawVersion(versionId: string): Promise<void> {
+  // Går även med nivån Enkel, så att ett utkast inte blir liggande om företaget byter tillbaka.
+  const { user } = await writer();
+  const version = await withUnit(user.unitId, () => prisma.documentVersion.findFirst({ where: { id: versionId }, select: { createdById: true } }));
+  if (!version || (version.createdById !== user.id && user.role !== "ADMIN")) return;
+  const gone = await asUser(user, (db) => withdrawDraft(db, versionId));
+  if (gone?.pathname) await removeFile(gone.pathname);
+  revalidatePath("/", "layout");
 }
 
 /** Tar bort ett dokument med alla versioner, t.ex. ett som lades in av misstag. Bara den ansvariga. */
@@ -213,6 +316,11 @@ export async function removeName(kind: Kind, id: string): Promise<string | null>
 export async function attachUploaded(versionId: string, pathname: string, name: string): Promise<string | null> {
   const { user, m } = await writer();
   if (!user.fileUpload || user.isDemo || !fileStore()) return m.errFileOff;
+  // Nivån Utökad: filen hör till utkastet.
+  if (isExtended(user, "documents") && (await withUnit(user.unitId, () => versionForUpload(String(versionId).slice(0, 40), true))) === "locked") {
+    await removeFile(String(pathname).slice(0, 400));
+    return m.errFileLocked;
+  }
   const res = await asUser(user, (db) => attachFile(db, user.unitId, user, String(versionId).slice(0, 40), String(pathname).slice(0, 400), String(name).slice(0, 110)));
   if (res !== "ok") {
     // En fil som inte gick att koppla ska inte ligga kvar i lagringen.
@@ -226,7 +334,13 @@ export async function attachUploaded(versionId: string, pathname: string, name: 
 /** Tar bort filen från en version. Alla som får arbeta i Dokument. */
 export async function removeUploaded(fileId: string): Promise<void> {
   const { user } = await writer();
-  await asUser(user, (db) => detachFile(db, String(fileId).slice(0, 40)));
+  const id = String(fileId).slice(0, 40);
+  // Nivån Utökad: filen på en version som granskas eller är godkänd tas inte bort.
+  if (isExtended(user, "documents")) {
+    const file = await withUnit(user.unitId, () => prisma.documentFile.findFirst({ where: { id }, select: { version: { select: { stage: true } } } }));
+    if (file && file.version.stage !== "draft") return;
+  }
+  await asUser(user, (db) => detachFile(db, id));
   revalidatePath("/", "layout");
 }
 

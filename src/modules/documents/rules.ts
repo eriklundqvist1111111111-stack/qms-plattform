@@ -82,3 +82,40 @@ export function firstError(e: z.ZodError, m: DocMessages): string {
 }
 
 export { formObject } from "@/core/form";
+
+// --- Nivån Utökad (docs/dokument.md): fyra ögon. En ny version är först ett utkast, lämnas till granskning,
+// och blir gällande när en annan ansvarig har godkänt den. ---
+
+export const STAGES = ["draft", "review", "approved"] as const;
+export type Stage = (typeof STAGES)[number];
+
+/** Den gällande versionen: godkänd och inte ersatt. Används i alla frågor mot databasen. */
+export const CURRENT = { obsoleteAt: null, stage: "approved" } as const;
+
+/** Är versionen den gällande? */
+export const isCurrent = (v: { obsoleteAt: Date | null; stage: string }) => v.obsoleteAt === null && v.stage === "approved";
+/** Väntar versionen på att bli godkänd (utkast eller på granskning)? */
+export const isPending = (v: { stage: string }) => v.stage === "draft" || v.stage === "review";
+
+export function stageLabel(stage: string, m: DocMessages): string {
+  return ({ draft: m.stageDraft, review: m.stageReview, approved: m.stageApproved } as Record<string, string>)[stage] ?? "";
+}
+
+/** Utkastet till en ny version: numret, giltighetstiden, varför den görs och vad som är ändrat. */
+export const draftSchema = z.object({
+  version: z.string().trim().min(1, "errVersion").max(20, "errVersion"),
+  validMonths: z.coerce.number().int().refine((n) => (VALIDITY_MONTHS as readonly number[]).includes(n), "errValid"),
+  reason: z.string().trim().min(3, "errReason").max(1000, "errReason"),
+  changes: z.string().trim().max(2000).default(""),
+});
+
+/** Granskaren skickar tillbaka utkastet, med en rad om varför. */
+export const returnSchema = z.object({ note: z.string().trim().min(3, "errReturnNote").max(1000, "errReturnNote") });
+
+/**
+ * Får personen godkänna versionen? Bara en ansvarig, och aldrig den som skrev den: det är hela poängen med
+ * fyra ögon.
+ */
+export function canApprove(user: { id: string; isAdmin: boolean }, version: { stage: string; createdById: string | null }): boolean {
+  return user.isAdmin && version.stage === "review" && version.createdById !== user.id;
+}

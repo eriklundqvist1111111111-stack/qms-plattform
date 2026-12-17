@@ -2,6 +2,27 @@
 
 Nyaste överst.
 
+## December 2026 – fyra ögon på dokumenten (Utökad)
+
+- **En ny version är en egen rad med läget utkast,** bredvid den gällande. Den gällande versionen ändras inte
+  förrän utkastet är godkänt, så registret, kvittenserna och påminnelserna märker inget under tiden.
+- **Dagen då versionen börjar gälla är dagen då den godkänns.** *Gäller från ett senare datum* kommer i nästa del.
+- **Den som skrev får inte godkänna, och bara en ansvarig får.** Personal får skriva och lämna in. Det
+  kontrolleras på servern.
+- **Underskriften är lösenordet,** inte koden från tvåstegsinloggningen: alla har ett lösenord, men
+  tvåstegsinloggning är frivilligt. Fel lösenord räknas som ett misslyckat inloggningsförsök.
+- **Underskrifterna sparas i en egen tabell,** en rad per person, i stället för som fält på versionen. Då står
+  de också i ändringsloggen, som inte går att ändra.
+- **Ingen fil krävs** (användarens val). Finns uppladdning läggs filen på utkastet, och låses när det lämnas in.
+- **Ett nytt dokument börjar också som ett utkast** med Utökad. Annars kunde fyra ögon kringgås genom att
+  lägga in dokumentet på nytt.
+- **Excel-inläsningen är kvar utan fyra ögon.** Den lägger in dokument som redan är godkända på papper, och
+  bara en ansvarig får läsa in. Det står i ändringsloggen vem som gjorde det.
+- **Högst ett utkast per dokument.** Två utkast samtidigt ger frågor om vilket som gäller, och små företag
+  behöver det inte.
+- **Appen påstår inte att den uppfyller 21 CFR Part 11.** Målgruppen är små nystartade företag som senare byter
+  till ett större system.
+
 ## December 2026 – två nivåer, Enkel och Utökad
 
 - **Ett flöde med två nivåer, inte två olika delar** (användarens val, före reglage per del). En kund som

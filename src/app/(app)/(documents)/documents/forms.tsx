@@ -63,20 +63,23 @@ function DocumentFields({ m, areas, types, people, doc }: { m: DocMessages; area
 }
 
 /** Fälten om en version. Visar direkt när dokumentet ska granskas. */
-function VersionFields({ m, prefix, defaults }: { m: DocMessages; prefix: string; defaults: { version: string; signedAt: string; validMonths: number } }) {
+function VersionFields({ m, prefix, defaults, draft = false }: { m: DocMessages; prefix: string; defaults: { version: string; signedAt: string; validMonths: number }; draft?: boolean }) {
   const [signedAt, setSignedAt] = useState(defaults.signedAt);
   const [months, setMonths] = useState(defaults.validMonths);
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={`grid gap-3 ${draft ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
         <div>
           <label htmlFor={`${prefix}-version`} className="label">{m.version}</label>
           <input id={`${prefix}-version`} name="version" defaultValue={defaults.version} required maxLength={20} className="field" />
         </div>
-        <div>
-          <label htmlFor={`${prefix}-signed`} className="label">{m.signedAt}</label>
-          <input id={`${prefix}-signed`} name="signedAt" type="date" value={signedAt} onChange={(e) => setSignedAt(e.target.value)} required className="field" />
-        </div>
+        {/* Ett utkast (nivån Utökad) får sin dag när det godkänns. */}
+        {draft ? <input type="hidden" name="signedAt" value={signedAt} /> : (
+          <div>
+            <label htmlFor={`${prefix}-signed`} className="label">{m.signedAt}</label>
+            <input id={`${prefix}-signed`} name="signedAt" type="date" value={signedAt} onChange={(e) => setSignedAt(e.target.value)} required className="field" />
+          </div>
+        )}
         <div>
           <label htmlFor={`${prefix}-valid`} className="label">{m.validFor}</label>
           <select id={`${prefix}-valid`} name="validMonths" value={months} onChange={(e) => setMonths(Number(e.target.value))} className="field">
@@ -84,17 +87,17 @@ function VersionFields({ m, prefix, defaults }: { m: DocMessages; prefix: string
           </select>
         </div>
       </div>
-      {isIsoDate(signedAt) && <p className="id text-muted">{fmt(m.reviewOn, { date: addMonths(signedAt, months) })}</p>}
+      {draft ? <p className="max-w-[75ch] text-sm text-muted">{m.newDraftNote}</p> : isIsoDate(signedAt) && <p className="id text-muted">{fmt(m.reviewOn, { date: addMonths(signedAt, months) })}</p>}
     </>
   );
 }
 
-export function NewDocumentForm({ m, areas, types, people, today }: { m: DocMessages; areas: Option[]; types: Option[]; people: Option[]; today: string }) {
+export function NewDocumentForm({ m, areas, types, people, today, draft = false }: { m: DocMessages; areas: Option[]; types: Option[]; people: Option[]; today: string; draft?: boolean }) {
   const [state, action, pending] = useActionState(createDocument, START);
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-4">
       <DocumentFields m={m} areas={areas} types={types} people={people} />
-      <VersionFields m={m} prefix="new" defaults={{ version: "1", signedAt: today, validMonths: 12 }} />
+      <VersionFields m={m} prefix="new" draft={draft} defaults={{ version: "1", signedAt: today, validMonths: 12 }} />
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn-primary self-start">{m.create}</button>
     </form>
