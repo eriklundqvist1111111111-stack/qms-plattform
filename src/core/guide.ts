@@ -4,6 +4,7 @@
  * åtgärd i handlingsplanen. En fråga som appen själv kan se svaret på besvaras av sig själv.
  * Bara rena funktioner här, så att de går att testa utan databas.
  */
+import type { Lang } from "./i18n";
 import type { Text } from "./modules";
 
 export type Answer = "YES" | "NO" | "UNSURE";
@@ -153,4 +154,17 @@ export function guideProblems(areas: GuideArea[], moduleKeys: Set<string>, factK
     }
   }
   return out;
+}
+
+/**
+ * Guidens åtgärder på det språk som är valt nu. Titeln och förklaringen sparas när åtgärden skapas, på det
+ * språk som gällde då. Byter företaget språk efteråt skulle de stå kvar på det gamla. Därför visas frågans
+ * text på det valda språket, så länge ingen har skrivit om titeln för hand.
+ */
+export function guideActionWords<T extends { title: string; why?: string | null; source?: string | null; sourceKey?: string | null }>(action: T, areas: GuideArea[], lang: Lang): T {
+  if (action.source !== GUIDE_SOURCE || !action.sourceKey) return action;
+  const q = findQuestion(areas, action.sourceKey);
+  if (!q) return action;
+  const same = (text: Text, value: string | null | undefined) => value === text.sv || value === text.en;
+  return { ...action, title: same(q.action, action.title) ? q.action[lang] : action.title, ...(action.why !== undefined && same(q.why, action.why) ? { why: q.why[lang] } : {}) };
 }

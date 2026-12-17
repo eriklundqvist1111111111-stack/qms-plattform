@@ -2,6 +2,26 @@
 
 Nyaste överst.
 
+## December 2026 – rättningar efter testet den 17 december
+
+- **Guidens åtgärder följer språket.** Texten sparas när åtgärden skapas, men visas på det språk som är valt
+  nu, så länge ingen har skrivit om titeln för hand. Annars stod de kvar på engelska hos ett företag som hade
+  provat engelska.
+- **Menyn är hopfälld bakom en knapp på smal skärm,** och fälls ihop igen vid varje sidbyte. Sidans innehåll
+  ska synas direkt.
+- **Dokument och Året står först bland modulerna i menyn, och Inställningar står alltid kvar längst ner.**
+  Bara menyn ändras: modulernas ordning i registret (sidan Moduler, revisionsmappen, översikten) är som förut.
+- **Webbläsartesterna på mobil kör med menyn utfälld** (kakan `qms_menu`), eftersom de klickar i menyn på
+  nästan varje sida. Menyknappen har ett eget test.
+- **Ett fullt fält säger till.** Webbläsaren stoppar tyst vid fältets gräns, också vid inklistring. Nu visas
+  en rad om det, för alla fält i appen, i stället för att ändra varje formulär.
+- **En åtgärd får inte ett datum som redan har varit.** En försenad åtgärd får behålla sitt datum när något
+  annat ändras. Andra datumfält (signerad, gjord, kalibrerad) ska kunna ligga bakåt i tiden och är som förut.
+- **Felet står vid fältet** i utrustningens formulär och på handlingsplanens datum (`FieldError`). Övriga
+  formulär har felet vid knappen som förut, och görs om modul för modul.
+- **Excel-filer kontrolleras innan de packas upp:** att det är en zip, och att den inte packar upp till mer
+  än 40 MB. Bilder kontrollerades redan på innehållet, inte på namnet.
+
 ## December 2026 – ändringshantering
 
 - **En egen modul,** inte en utbyggnad av avvikelserna eller riskerna: en ändring är något som planeras, och

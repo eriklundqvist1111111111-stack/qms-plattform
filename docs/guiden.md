@@ -21,6 +21,9 @@ menyn (*Kom igång*) för alla företag vars paket har frågor.
   ändra där, men inte att ta bort.
 - **Översikten** visar *Börja med* eller *Fortsätt Kom igång-guiden* bland de tre första sakerna tills
   alla frågor är besvarade. Det som brådskar går ändå före.
+- **Åtgärderna följer språket.** Texten sparas när åtgärden skapas, på det språk som gällde då. På
+  handlingsplanen och översikten visas den på det språk som är valt nu (`guideActionWords` i
+  `src/core/guide.ts`), så länge ingen har skrivit om titeln för hand.
 - **Bara den ansvariga svarar.** Övriga ser frågorna och svaren.
 - **Svaren står i ändringsloggen,** med frågans text.
 

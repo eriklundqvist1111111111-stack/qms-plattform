@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { FieldError } from "@/components/app/field-error";
 import { keepOnError } from "@/components/app/keep-on-error";
 import type { EquipmentMessages } from "@/modules/equipment/messages";
 import { addEquipment, checkActive, createCheck, createRecord, deleteRecord, editCheck, editEquipment, equipmentActive, type FormState } from "./actions";
@@ -9,12 +10,16 @@ const START: FormState = { error: null };
 type M = EquipmentMessages;
 type Option = { id: string; name: string };
 
+/** Fälten som visar sitt eget fel. */
+const FIELDS = new Set(["actionTitle", "doneAt", "lastAt", "location", "months", "name", "nextAt", "note", "tag"]);
+
 const CHECK = "size-5 shrink-0 accent-[var(--color-brand)]";
 
 function Result({ state, pending, saved }: { state: FormState; pending: boolean; saved: string }) {
   return (
     <>
-      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {/* Ett fel som gäller ett fält står vid fältet (FieldError). Här står det som gäller hela formuläret. */}
+      {state.error && !(state.field && FIELDS.has(state.field)) && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       {state.done && !pending && <p role="status" className="font-semibold text-ok">{saved}</p>}
     </>
   );
@@ -36,11 +41,13 @@ export function EquipmentForm({ m, users, places, equipment }: { m: M; users: Op
         <div>
           <label htmlFor={`${id}-name`} className="label">{m.name}</label>
           <input id={`${id}-name`} name="name" defaultValue={equipment?.name} required minLength={2} maxLength={120} autoComplete="off" className="field" />
+          <FieldError state={state} name="name" id={`${id}-name`} />
           {!equipment && <p className="pt-1.5 text-[13px] text-muted">{m.nameHelp}</p>}
         </div>
         <div>
           <label htmlFor={`${id}-tag`} className="label">{m.tag}</label>
           <input id={`${id}-tag`} name="tag" defaultValue={equipment?.tag} maxLength={40} autoComplete="off" className="field" />
+          <FieldError state={state} name="tag" id={`${id}-tag`} />
           <p className="pt-1.5 text-[13px] text-muted">{m.tagHelp}</p>
         </div>
         {places.length > 0 && (
@@ -65,6 +72,7 @@ export function EquipmentForm({ m, users, places, equipment }: { m: M; users: Op
       <div>
         <label htmlFor={`${id}-note`} className="label">{m.note}</label>
         <textarea id={`${id}-note`} name="note" defaultValue={equipment?.note} rows={2} maxLength={1000} className="field" />
+          <FieldError state={state} name="note" id={`${id}-note`} />
       </div>
       <Result state={state} pending={pending} saved={m.saved} />
       <button type="submit" disabled={pending} className={`${equipment ? "btn-secondary" : "btn-primary"} self-start`}>{equipment ? m.save : m.create}</button>
@@ -129,10 +137,12 @@ export function CheckForm({ m, equipmentId, today, suggestions = [], check }: { 
         <div>
           <label htmlFor={`${id}-name`} className="label">{m.checkName}</label>
           <input id={`${id}-name`} name="name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={80} autoComplete="off" className="field" />
+          <FieldError state={state} name="name" id={`${id}-name`} />
         </div>
         <div>
           <label htmlFor={`${id}-months`} className="label">{m.months}</label>
           <input id={`${id}-months`} name="months" type="number" inputMode="numeric" min={1} max={120} defaultValue={check?.months} required className="field" />
+          <FieldError state={state} name="months" id={`${id}-months`} />
           <p className="pt-1.5 text-[13px] text-muted">{m.monthsHelp}</p>
         </div>
       </div>
@@ -147,6 +157,7 @@ export function CheckForm({ m, equipmentId, today, suggestions = [], check }: { 
         <div className="max-w-xs">
           <label htmlFor={`${id}-last`} className="label">{m.lastAt}</label>
           <input id={`${id}-last`} name="lastAt" type="date" max={today} className="field" />
+          <FieldError state={state} name="lastAt" id={`${id}-last`} />
           <p className="pt-1.5 text-[13px] text-muted">{m.lastAtHelp}</p>
         </div>
       )}
@@ -175,6 +186,7 @@ export function RecordForm({ m, checkId, today }: { m: M; checkId: string; today
         <div>
           <label htmlFor={`${id}-done`} className="label">{m.doneAt}</label>
           <input id={`${id}-done`} name="doneAt" type="date" defaultValue={today} max={today} required className="field" />
+          <FieldError state={state} name="doneAt" id={`${id}-done`} />
         </div>
         <fieldset className="flex flex-col">
           <legend className="label">{m.result}</legend>
@@ -192,17 +204,20 @@ export function RecordForm({ m, checkId, today }: { m: M; checkId: string; today
       <div>
         <label htmlFor={`${id}-note`} className="label">{m.recNote}</label>
         <textarea id={`${id}-note`} name="note" rows={2} maxLength={1000} className="field" />
+          <FieldError state={state} name="note" id={`${id}-note`} />
         <p className="pt-1.5 text-[13px] text-muted">{m.recNoteHelp}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor={`${id}-location`} className="label">{m.location}</label>
           <input id={`${id}-location`} name="location" maxLength={300} className="field" />
+          <FieldError state={state} name="location" id={`${id}-location`} />
         </div>
         {!failed && (
           <div>
             <label htmlFor={`${id}-next`} className="label">{m.nextAt}</label>
             <input id={`${id}-next`} name="nextAt" type="date" className="field" />
+          <FieldError state={state} name="nextAt" id={`${id}-next`} />
             <p className="pt-1.5 text-[13px] text-muted">{m.nextAtHelp}</p>
           </div>
         )}
@@ -211,6 +226,7 @@ export function RecordForm({ m, checkId, today }: { m: M; checkId: string; today
         <div>
           <label htmlFor={`${id}-action`} className="label">{m.actionTitle}</label>
           <input id={`${id}-action`} name="actionTitle" maxLength={200} className="field" />
+          <FieldError state={state} name="actionTitle" id={`${id}-action`} />
           <p className="pt-1.5 text-[13px] text-muted">{m.actionHelp}</p>
         </div>
       )}

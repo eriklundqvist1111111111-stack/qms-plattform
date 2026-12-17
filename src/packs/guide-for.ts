@@ -4,7 +4,7 @@
  * modulerna och grunden, så att ingen av dem behöver känna till de andra.
  */
 import "server-only";
-import { activeAreas, type GuideArea } from "@/core/guide";
+import { activeAreas, guideActionWords, type GuideArea } from "@/core/guide";
 import { coreFacts, loadGuide, syncGuide, type LoadedGuide } from "@/core/guide-store";
 import { MESSAGES, type Lang } from "@/core/i18n";
 import { enabledModules } from "@/core/modules";
@@ -18,6 +18,15 @@ type Company = { isDemo: boolean; modules: string[]; pack: string };
 /** Områdena och frågorna som gäller för företaget just nu. Tom lista = företaget har ingen guide. */
 export function guideAreas(company: Company): GuideArea[] {
   return activeAreas(packOf(company.pack).guide, enabledModules(MODULES, company).map((m) => m.key));
+}
+
+/**
+ * Skriver guidens åtgärder på det valda språket (docs/guiden.md). Alla paketets frågor är med, också de om
+ * moduler som har stängts av: åtgärden kan ligga kvar i handlingsplanen.
+ */
+export function guideWordsFor(company: { pack: string }, lang: Lang) {
+  const areas = packOf(company.pack).guide;
+  return <T extends { title: string; why?: string | null; source?: string | null; sourceKey?: string | null }>(action: T): T => guideActionWords(action, areas, lang);
 }
 
 /** Det appen ser just nu. Körs inom enheten. */

@@ -64,6 +64,11 @@ Datum skrivs som riktiga datum (`ÅÅÅÅ-MM-DD`), och rubrikraden är låst och
 - Filen sparas aldrig. Den läses, och sedan är den borta.
 - All text skrivs till Excel som text. En cell som börjar med `=` räknas inte ut som en formel.
 - Äldre `.xls`-filer och CSV läses inte: de sparas om som `.xlsx` i Excel.
+- **Filen kontrolleras innan den packas upp** (`xlsxProblem` i `src/core/excel.ts`): att den verkligen är en
+  zip (det en `.xlsx` är), inte bara heter så, och att den inte packar upp till mer än 40 MB eller har fler än
+  500 delar. En liten fil kan annars vara gjord för att fylla serverns minne. Storleken läses ur filens
+  innehållsförteckning, utan att något packas upp. Filen får vara högst 2 MB och 500 rader, och bara en
+  ansvarig får läsa in.
 
 ## Koden
 

@@ -5,11 +5,11 @@ import { asUser } from "@/core/audit";
 import { todayIso } from "@/core/dates";
 import { formObject } from "@/core/form";
 import { messages } from "@/modules/equipment/messages";
-import { checkEditSchema, checkSchema, equipmentSchema, firstError, recordSchema } from "@/modules/equipment/rules";
+import { checkEditSchema, checkSchema, equipmentSchema, firstError, firstField, recordSchema } from "@/modules/equipment/rules";
 import { addCheck, addRecord, createEquipment, removeRecord, setCheckActive, setEquipmentActive, updateCheck, updateEquipment } from "@/modules/equipment/write";
 import { requireModule } from "@/modules/guard";
 
-export type FormState = { error: string | null; done?: number };
+export type FormState = { error: string | null; done?: number; field?: string };
 
 const key = (id: string) => String(id).slice(0, 40);
 
@@ -23,9 +23,9 @@ export async function addEquipment(_prev: FormState, form: FormData): Promise<Fo
   const user = await requireModule("equipment", { admin: true });
   const m = messages[user.lang];
   const parsed = equipmentSchema.safeParse(formObject(form));
-  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  if (!parsed.success) return { error: firstError(parsed.error, m), field: firstField(parsed.error) };
   const res = await asUser(user, (db) => createEquipment(db, parsed.data));
-  if (typeof res === "string") return { error: res === "used" ? m.errUsed : res === "user" ? m.errUserGone : m.errPlaceGone };
+  if (typeof res === "string") return res === "used" ? { error: m.errUsed, field: "name" } : { error: res === "user" ? m.errUserGone : m.errPlaceGone };
   refresh();
   return { error: null, done: Date.now() };
 }
@@ -34,7 +34,7 @@ export async function editEquipment(id: string, _prev: FormState, form: FormData
   const user = await requireModule("equipment", { admin: true });
   const m = messages[user.lang];
   const parsed = equipmentSchema.safeParse(formObject(form));
-  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  if (!parsed.success) return { error: firstError(parsed.error, m), field: firstField(parsed.error) };
   const res = await asUser(user, (db) => updateEquipment(db, key(id), parsed.data));
   if (res !== "ok") return { error: res === "used" ? m.errUsed : res === "user" ? m.errUserGone : res === "place" ? m.errPlaceGone : m.errNotFound };
   refresh();
@@ -53,7 +53,7 @@ export async function createCheck(equipmentId: string, _prev: FormState, form: F
   const user = await requireModule("equipment", { admin: true });
   const m = messages[user.lang];
   const parsed = checkSchema(todayIso()).safeParse(formObject(form));
-  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  if (!parsed.success) return { error: firstError(parsed.error, m), field: firstField(parsed.error) };
   if ((await asUser(user, (db) => addCheck(db, user, key(equipmentId), parsed.data))) === "gone") return { error: m.errNotFound };
   refresh();
   return { error: null, done: Date.now() };
@@ -63,7 +63,7 @@ export async function editCheck(id: string, _prev: FormState, form: FormData): P
   const user = await requireModule("equipment", { admin: true });
   const m = messages[user.lang];
   const parsed = checkEditSchema.safeParse(formObject(form));
-  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  if (!parsed.success) return { error: firstError(parsed.error, m), field: firstField(parsed.error) };
   if ((await asUser(user, (db) => updateCheck(db, key(id), parsed.data))) === "gone") return { error: m.errNotFound };
   refresh();
   return { error: null, done: Date.now() };
@@ -81,7 +81,7 @@ export async function createRecord(checkId: string, _prev: FormState, form: Form
   const user = await requireModule("equipment", { write: true });
   const m = messages[user.lang];
   const parsed = recordSchema(todayIso()).safeParse(formObject(form));
-  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  if (!parsed.success) return { error: firstError(parsed.error, m), field: firstField(parsed.error) };
   if ((await asUser(user, (db) => addRecord(db, user, key(checkId), parsed.data))) === "gone") return { error: m.errNotFound };
   refresh();
   return { error: null, done: Date.now() };

@@ -13,6 +13,7 @@ export const en: Messages = {
     again: "Something that looks like a name is still there. Should it stay? Press once more.",
   },
   common: {
+    fieldFull: "The field is full: it holds at most {n} characters. What did not fit was left out.",
     save: "Save",
     cancel: "Cancel",
     add: "Add",
@@ -337,6 +338,8 @@ export const en: Messages = {
   },
   nav: {
     menu: "Menu",
+    openMenu: "Menu",
+    closeMenu: "Close",
     overview: "Overview",
     plan: "Action plan",
     guide: "Get started",
@@ -422,6 +425,7 @@ export const en: Messages = {
     due: "Due",
     confirmRemove: "Remove the action?",
     errTitle: "Write what needs doing.",
+    errPastDue: "That date has already passed. Choose today or a later date.",
     errGone: "The action does not exist.",
     errAlreadyDone: "The action is already done.",
   },

@@ -1,3 +1,4 @@
+import { guideWordsFor } from "@/packs/guide-for";
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -38,10 +39,11 @@ export default async function ActionPlanPage({ searchParams }: Props) {
   const now = new Date();
   const write = canWrite(user.role);
   const { actions, people } = await withUnit(user.unitId, async () => ({
-    actions: await prisma.action.findMany({
+    // Guidens åtgärder visas på det valda språket, också när de skapades på ett annat (docs/guiden.md).
+    actions: (await prisma.action.findMany({
       include: { responsible: { select: { name: true } }, doneBy: { select: { name: true } } },
       orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }, { createdAt: "asc" }],
-    }),
+    })).map(guideWordsFor(user, lang)),
     people: await prisma.user.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   }));
   const open = actions.filter((a) => !a.doneAt);
@@ -120,7 +122,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
                       ) : (
                         <details className="w-full">
                           <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-brand-text">{m.common.change}</summary>
-                          <ActionForm people={people} w={w} names={names} action={{ id: a.id, title: a.title, responsibleId: a.responsibleId, dueDate: a.dueDate ? dayKey(a.dueDate) : "" }} />
+                          <ActionForm today={dayKey(now)} people={people} w={w} names={names} action={{ id: a.id, title: a.title, responsibleId: a.responsibleId, dueDate: a.dueDate ? dayKey(a.dueDate) : "" }} />
                           {a.source === "manual" && isAdmin(user.role) && <DeleteButton id={a.id} label={m.common.remove} confirmText={p.confirmRemove} />}
                         </details>
                       )}
@@ -136,7 +138,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
       {write && (
         <details id="new" open={openNew === "1"} className="no-print card scroll-mt-6 p-4">
           <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {p.addTitle}</summary>
-          <ActionForm people={people} w={w} names={names} />
+          <ActionForm today={dayKey(now)} people={people} w={w} names={names} />
         </details>
       )}
     </>
