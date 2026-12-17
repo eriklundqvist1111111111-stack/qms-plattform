@@ -18,7 +18,7 @@ function Message({ state, saved }: { state: FormState; saved?: string }) {
 }
 
 /** Fälten om dokumentet: ID, titel, område, typ, ägare och var filen finns. */
-function DocumentFields({ m, areas, types, people, doc }: { m: DocMessages; areas: Option[]; types: Option[]; people: Option[]; doc?: { code: string; title: string; areaId: string; typeId: string; ownerId: string | null; location: string } }) {
+function DocumentFields({ m, areas, types, people, doc, external }: { m: DocMessages; areas: Option[]; types: Option[]; people: Option[]; doc?: { code: string; title: string; areaId: string; typeId: string; ownerId: string | null; location: string; issuer?: string }; external?: { on: boolean; set: (on: boolean) => void } }) {
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -58,6 +58,23 @@ function DocumentFields({ m, areas, types, people, doc }: { m: DocMessages; area
         <input id="doc-location" name="location" defaultValue={doc?.location} maxLength={300} className="field" />
         <p className="pt-1.5 text-[13px] text-muted">{m.locationHelp}</p>
       </div>
+      {/* Nivån Utökad, för en ansvarig: ett externt dokument, och vem som ger ut det. */}
+      {external && (
+        <div className="flex flex-col gap-3 rounded-2xl bg-surface-2 px-4 py-2">
+          <label className="flex min-h-12 items-center gap-3 font-semibold">
+            <input type="checkbox" name="external" checked={external.on} onChange={(e) => external.set(e.target.checked)} className="size-5 accent-[var(--color-brand)]" />
+            {m.external}
+          </label>
+          <p className="-mt-2 max-w-[75ch] text-[13px] text-muted">{m.externalHelp}</p>
+          {external.on && (
+            <div className="pb-2">
+              <label htmlFor="doc-issuer" className="label">{m.issuer}</label>
+              <input id="doc-issuer" name="issuer" defaultValue={doc?.issuer} maxLength={200} className="field" aria-describedby="doc-issuer-help" />
+              <p id="doc-issuer-help" className="pt-1.5 text-[13px] text-muted">{m.issuerHelp}</p>
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -92,23 +109,26 @@ function VersionFields({ m, prefix, defaults, draft = false }: { m: DocMessages;
   );
 }
 
-export function NewDocumentForm({ m, areas, types, people, today, draft = false }: { m: DocMessages; areas: Option[]; types: Option[]; people: Option[]; today: string; draft?: boolean }) {
+export function NewDocumentForm({ m, areas, types, people, today, draft = false, canExternal = false }: { m: DocMessages; areas: Option[]; types: Option[]; people: Option[]; today: string; draft?: boolean; canExternal?: boolean }) {
   const [state, action, pending] = useActionState(createDocument, START);
+  const [external, setExternal] = useState(false);
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-4">
-      <DocumentFields m={m} areas={areas} types={types} people={people} />
-      <VersionFields m={m} prefix="new" draft={draft} defaults={{ version: "1", signedAt: today, validMonths: 12 }} />
+      <DocumentFields m={m} areas={areas} types={types} people={people} external={canExternal ? { on: external, set: setExternal } : undefined} />
+      {/* Ett externt dokument får sin version direkt, utan utkast. */}
+      <VersionFields key={external ? "direct" : "draft"} m={m} prefix="new" draft={draft && !external} defaults={{ version: "1", signedAt: today, validMonths: 12 }} />
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn-primary self-start">{m.create}</button>
     </form>
   );
 }
 
-export function EditDocumentForm({ m, c, id, areas, types, people, doc }: { m: DocMessages; c: Common; id: string; areas: Option[]; types: Option[]; people: Option[]; doc: { code: string; title: string; areaId: string; typeId: string; ownerId: string | null; location: string } }) {
+export function EditDocumentForm({ m, c, id, areas, types, people, doc, canExternal = false }: { m: DocMessages; c: Common; id: string; areas: Option[]; types: Option[]; people: Option[]; doc: { code: string; title: string; areaId: string; typeId: string; ownerId: string | null; location: string; external: boolean; issuer: string }; canExternal?: boolean }) {
   const [state, action, pending] = useActionState(updateDocument.bind(null, id), START);
+  const [external, setExternal] = useState(doc.external);
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-4 pt-3">
-      <DocumentFields m={m} areas={areas} types={types} people={people} doc={doc} />
+      <DocumentFields m={m} areas={areas} types={types} people={people} doc={doc} external={canExternal ? { on: external, set: setExternal } : undefined} />
       <Message state={state} saved={c.saved} />
       <button type="submit" disabled={pending} className="btn-secondary self-start">{c.save}</button>
     </form>

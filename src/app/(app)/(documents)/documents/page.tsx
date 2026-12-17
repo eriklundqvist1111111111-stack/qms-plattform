@@ -1,3 +1,4 @@
+import { isExtended } from "@/core/levels";
 import { startDue } from "@/modules/documents/start-due";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -70,6 +71,10 @@ export default async function DocumentsPage({ searchParams }: Props) {
         {isAdmin(user.role) && <Link href="/documents/settings" className="btn-on-fade">{m.settingsLink}</Link>}
         {canWrite(user.role) && <Link href="/documents/new" className="btn-light">{m.newDocument}</Link>}
       </Hero>
+
+      {isExtended(user, "documents") && (
+        <p className="print-only rounded-2xl border border-line p-3 text-sm"><strong>{m.uncontrolled}.</strong> {fmt(m.uncontrolledLine, { date: toIso(now) })}</p>
+      )}
 
       {waiting.length > 0 && (
         <section aria-labelledby="docs-waiting-title" className="card flex flex-col gap-3 p-6">
@@ -157,7 +162,7 @@ export default async function DocumentsPage({ searchParams }: Props) {
                   <tr key={`${r.id}-${r.version}`} className="border-t border-line first:border-t-0">
                     <td className="px-2 py-3.5 md:px-3">
                       <Link href={`/documents/${r.id}`} className="block font-semibold hover:underline">{r.title}</Link>
-                      <small className="text-xs text-muted">{fmt(m.versionOf, { code: r.code, v: r.version })} · {r.type}</small>
+                      <small className="text-xs text-muted">{fmt(m.versionOf, { code: r.code, v: r.version })} · {r.type}{r.external && ` · ${m.externalChip}`}</small>
                       {/* På mobilen ryms inte alla kolumner: område och ägare står under titeln. */}
                       <small className="block text-xs text-muted md:hidden">{r.area} · {r.owner ?? m.noOwner}</small>
                     </td>

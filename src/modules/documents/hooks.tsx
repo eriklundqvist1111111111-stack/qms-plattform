@@ -13,7 +13,7 @@ import { fieldTitle, TEMPLATE_FIELDS, type ImportRow } from "./import";
 import { acksBetween, toAcknowledge } from "./acks";
 import { saveImport } from "./import-store";
 import { messages } from "./messages";
-import { CURRENT, monthsLabel, stageLabel } from "./rules";
+import { CURRENT, keepLabel, monthsLabel, stageLabel } from "./rules";
 import { isExtended } from "@/core/levels";
 import { demo, onEnable } from "./setup";
 import { startDue } from "./start-due";
@@ -34,6 +34,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
     mustRead: m.fieldMustRead,
     code: m.code, title: m.docTitle, area: m.area, type: m.type, owner: m.owner, location: m.location, name: m.name,
     version: m.version, signedAt: m.signedAt, validMonths: m.validFor, reviewAt: m.colReview, obsoleteAt: m.fieldObsoleteAt,
+    external: m.external, issuer: m.issuer, withdrawnAt: m.fieldWithdrawnAt, withdrawReason: m.withdrawReason, withdrawnByName: m.fieldWithdrawnBy, keepYears: m.keepTitle,
     stage: m.fieldStage, reason: m.reason, changes: m.changes, returnNote: m.fieldReturnNote, submittedAt: m.fieldSubmittedAt,
   };
   const day = (field: string, v: unknown) => (["signedAt", "reviewAt", "obsoleteAt", "submittedAt"].includes(field) && typeof v === "string" ? v.slice(0, 10) : undefined);
@@ -47,7 +48,12 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
         : fmt(area ? m.auditAreaRenamed : m.auditTypeRenamed, { from: s(o.name), to: s(n.name) });
       return { title, labels, hidden: ["name"] };
     }
+    case "DocumentSettings":
+      return { title: m.auditKeep, labels, show: (field, value) => (field === "keepYears" && typeof value === "number" ? keepLabel(value, m) : undefined) };
     case "Document": {
+      // Nivån Utökad: dokumentet dras in, eller tas tillbaka.
+      if (op === "UPDATE" && !o.withdrawnAt && n.withdrawnAt) return { title: fmt(m.auditWithdrawnDoc, { code: s(n.code) }), labels, hidden: ["updatedAt", "withdrawnByName"], show: (field, value) => (field === "withdrawnAt" && typeof value === "string" ? value.slice(0, 10) : undefined) };
+      if (op === "UPDATE" && o.withdrawnAt && !n.withdrawnAt) return { title: fmt(m.auditRestoredDoc, { code: s(n.code) }), labels, hidden: ["updatedAt", "withdrawnAt", "withdrawReason", "withdrawnByName"] };
       const title = op === "INSERT" ? fmt(m.auditDocAdded, { code: s(r.code), title: s(r.title) }) : op === "DELETE" ? fmt(m.auditDocRemoved, { code: s(r.code), title: s(r.title) }) : fmt(m.auditDocChanged, { code: s(n.code) });
       // Område, typ och ägare visas med namn i stället för id.
       return {
@@ -202,7 +208,7 @@ export const hooks: ModuleHooks = {
     const m = messages[lang];
     // Morgonens körning: godkända versioner vars dag har kommit börjar gälla (nivån Utökad).
     await startDue();
-    const versions = await prisma.documentVersion.findMany({ where: CURRENT, select: { reviewAt: true, document: { select: { id: true, code: true, title: true, ownerId: true } } } });
+    const versions = await prisma.documentVersion.findMany({ where: { ...CURRENT, document: { withdrawnAt: null } }, select: { reviewAt: true, document: { select: { id: true, code: true, title: true, ownerId: true } } } });
     return versions.map((v) => ({ key: `document:${v.document.id}`, ownerId: v.document.ownerId, title: fmt(m.dueTitle, { code: v.document.code, title: v.document.title }), due: toIso(v.reviewAt), source: m.title }));
   },
 
@@ -230,8 +236,8 @@ export const hooks: ModuleHooks = {
     return [...(acks.length ? [{ name: m.exFileAcks, columns: exportColumns(m.exColsAcks, [14, 18, 44, 28, 20]), rows: acks.map((a) => [exportDay(a.createdAt), a.label, a.version.document.title, a.name, a.how === "paper" ? m.ackHowPaper : m.ackHowApp]) }] : []), {
       name: m.exFile,
       // De fyra sista kolumnerna hör till nivån Utökad, och är tomma annars.
-      columns: [...TEMPLATE_FIELDS.map((f) => ({ title: fieldTitle(f, m), width: widths[f] })), { title: m.colReview, width: 16 }, { title: m.colStatus, width: 16 }, ...exportColumns(m.exColsExtra, [40, 40, 24, 24])],
-      rows: [...rows].sort((a, b) => a.code.localeCompare(b.code)).map((r) => [r.code, r.title, r.area, r.type, r.version, fromIso(r.signedAt), r.validMonths, r.owner, r.location, fromIso(r.reviewAt), r.status.label, r.reason || null, r.changes || null, r.author || null, r.approver || null]),
+      columns: [...TEMPLATE_FIELDS.map((f) => ({ title: fieldTitle(f, m), width: widths[f] })), { title: m.colReview, width: 16 }, { title: m.colStatus, width: 16 }, ...exportColumns(m.exColsExtra, [40, 40, 24, 24, 28])],
+      rows: [...rows].sort((a, b) => a.code.localeCompare(b.code)).map((r) => [r.code, r.title, r.area, r.type, r.version, fromIso(r.signedAt), r.validMonths, r.owner, r.location, fromIso(r.reviewAt), r.status.label, r.reason || null, r.changes || null, r.author || null, r.approver || null, r.external ? r.issuer || m.external : null]),
     }];
   },
 
@@ -242,6 +248,7 @@ export const hooks: ModuleHooks = {
   share: {
     async read(lang) {
       const docs = await prisma.document.findMany({
+        where: { withdrawnAt: null },
         orderBy: { code: "asc" },
         select: { code: true, title: true, location: true, area: { select: { name: true } }, type: { select: { name: true } }, versions: { where: CURRENT, orderBy: { signedAt: "desc" }, take: 1, select: { version: true, signedAt: true, validMonths: true } } },
       });

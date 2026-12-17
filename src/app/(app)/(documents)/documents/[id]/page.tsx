@@ -10,7 +10,7 @@ import { getT } from "@/core/i18n/server";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { messages } from "@/modules/documents/messages";
-import { canApprove, docStatus, isCurrent, isScheduled, isUpcoming, monthsLabel, nextVersion, stageLabel } from "@/modules/documents/rules";
+import { canApprove, keepUntil, docStatus, isCurrent, isScheduled, isUpcoming, monthsLabel, nextVersion, stageLabel } from "@/modules/documents/rules";
 import { warnDaysFor } from "@/modules/documents/store";
 import { requireUser } from "@/core/auth";
 import { requireModule } from "@/modules/guard";
@@ -19,7 +19,8 @@ import { fileStore, prefixFor } from "@/core/files";
 import { ownerOf } from "@/modules/documents/files";
 import { ackState, readerChoice } from "@/modules/documents/acks";
 import { AckButton, FileUpload, MustReadSwitch, PaperAckForm, RemoveAck, RemoveFile } from "../file-parts";
-import { DraftForm, ReadersForm, ReturnForm, SignForm, WithdrawButton } from "../approval-parts";
+import { DraftForm, ReadersForm, RestoreButton, ReturnForm, SignForm, WithdrawButton, WithdrawDocForm } from "../approval-parts";
+import { keepYears } from "@/modules/documents/lifecycle";
 import { startDue } from "@/modules/documents/start-due";
 import { DeleteForm, EditDocumentForm, VersionForm } from "../forms";
 import { isExtended } from "@/core/levels";
@@ -51,6 +52,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
       acks: doc.mustRead && now ? await ackState(now.id) : null,
       mine: doc.mustRead && now ? await prisma.documentAck.findFirst({ where: { versionId: now.id, userId: user.id }, select: { createdAt: true } }) : null,
       readers: await readerChoice(doc.id),
+      keep: await keepYears(),
       warnDays: await warnDaysFor(user.unitId),
       // Finns det någon annan ansvarig som kan godkänna? Annars blir utkastet liggande.
       admins: await prisma.user.count({ where: { active: true, role: "ADMIN" } }),
@@ -60,12 +62,14 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     };
   });
   if (!data) notFound();
-  const { doc, warnDays, areas, types, people, acks, mine, admins, readers } = data;
+  const { doc, warnDays, areas, types, people, acks, mine, admins, readers, keep } = data;
   // Den som bara får se Dokument ska också kunna kvittera: rollen i delen är då läsare, så den egentliga rollen avgör.
   const reads = (await requireUser()).role !== "READER";
   const current = doc.versions.find(isCurrent);
   const status = current ? docStatus(toIso(current.reviewAt), false, today, warnDays, m) : null;
-  const write = canWrite(user.role);
+  // Ett indraget dokument går bara att läsa, tills det tas tillbaka.
+  const withdrawn = doc.withdrawnAt !== null;
+  const write = canWrite(user.role) && !withdrawn;
   // Nivån Utökad: en ny version är ett utkast tills en annan ansvarig har godkänt den.
   const extended = isExtended(user, "documents");
   const pending = doc.versions.find(isUpcoming);
@@ -84,6 +88,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     [m.type, doc.type.name],
     [m.owner, doc.owner?.name ?? m.noOwner],
     [m.location, doc.location || "–"],
+    ...(doc.external ? ([[m.issuer, doc.issuer || "–"]] as [string, string][]) : []),
   ];
   const summary = current && status ? `${fmt(m.versionOf, { code: doc.code, v: current.version })} · ${fmt(m.reviewOn, { date: toIso(current.reviewAt) })}` : doc.code;
 
@@ -93,9 +98,31 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         <Link href="/documents" className="btn-on-fade">{m.back}</Link>
       </Hero>
 
+      {/* Nivån Utökad: en utskrift är en okontrollerad kopia. Syns bara på papper. */}
+      {extended && (
+        <p className="print-only rounded-2xl border border-line p-3 text-sm">
+          <strong>{m.uncontrolled}.</strong> {doc.code}{current ? ` · ${m.version.toLowerCase()} ${current.version}` : ""}. {fmt(m.uncontrolledLine, { date: today })}
+        </p>
+      )}
+
+      {withdrawn && (
+        <section aria-labelledby="doc-withdrawn-title" className="card flex flex-col gap-2 p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="doc-withdrawn-title" className="h2">{m.statusWithdrawn}</h2>
+            <Chip tone="neutral">{m.statusWithdrawn}</Chip>
+          </div>
+          <p>{fmt(m.withdrawnBanner, { date: toIso(doc.withdrawnAt!), name: doc.withdrawnByName || "–" })} {keepUntil(toIso(doc.withdrawnAt!), keep) && fmt(m.withdrawnKeep, { date: keepUntil(toIso(doc.withdrawnAt!), keep)! })}</p>
+          <p className="break-words whitespace-pre-line text-muted">{fmt(m.withdrawnReasonLine, { reason: doc.withdrawReason || "–" })}</p>
+          {isAdmin(user.role) && <div className="no-print pt-2"><RestoreButton m={m} id={doc.id} /></div>}
+        </section>
+      )}
+
       <div className="flex flex-wrap items-start gap-6">
         <section aria-labelledby="doc-details" className="card flex min-w-0 flex-[999_1_420px] flex-col gap-4 p-6">
-          <h2 id="doc-details" className="h2">{m.details}</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="doc-details" className="h2">{m.details}</h2>
+            {doc.external && <Chip tone="info">{m.externalChip}</Chip>}
+          </div>
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
             {facts.map(([label, value]) => (
               <div key={label} className="contents">
@@ -108,13 +135,13 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             <details className="no-print rounded-2xl bg-surface-2 px-4">
               <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.edit}</summary>
               <div className="pb-4">
-                <EditDocumentForm m={m} c={c} id={doc.id} areas={areas} types={types} people={people} doc={{ code: doc.code, title: doc.title, areaId: doc.areaId, typeId: doc.typeId, ownerId: doc.ownerId, location: doc.location }} />
+                <EditDocumentForm m={m} c={c} id={doc.id} areas={areas} types={types} people={people} canExternal={extended && isAdmin(user.role)} doc={{ code: doc.code, title: doc.title, areaId: doc.areaId, typeId: doc.typeId, ownerId: doc.ownerId, location: doc.location, external: doc.external, issuer: doc.issuer }} />
               </div>
             </details>
           )}
         </section>
 
-        {current && status && (
+        {current && status && !withdrawn && (
           <section aria-labelledby="doc-current" className="bg-soft-card flex min-w-0 flex-[1_1_280px] flex-col gap-3 rounded-2xl p-6">
             <h2 id="doc-current" className="h2 text-brand-deep">{m.currentVersion}</h2>
             <p className="text-[40px] leading-[44px] font-bold text-brand-deep">{current.version}</p>
@@ -211,20 +238,20 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {/* En vanlig länk: filen laddas ner, och ska inte hämtas i förväg. */}
                 <a href={`/documents/file/${current.file.id}`} className="btn-secondary">{m.fileDownload}</a>
-                {write && !extended && <RemoveFile m={m} id={current.file.id} />}
+                {write && (!extended || (doc.external && isAdmin(user.role))) && <RemoveFile m={m} id={current.file.id} />}
               </div>
             </>
           ) : (
             <>
               <p className="text-muted">{m.fileNone}</p>
-              {extended && write && store && <p className="max-w-[75ch] text-sm text-muted">{m.fileDraftOnly}</p>}
-              {write && store && !extended && <div className="no-print max-w-xl"><FileUpload m={m} versionId={current.id} version={current.version} prefix={prefixFor(user.unitId, ownerOf(current.id))} store={store} /></div>}
+              {extended && !doc.external && write && store && <p className="max-w-[75ch] text-sm text-muted">{m.fileDraftOnly}</p>}
+              {write && store && (!extended || doc.external) && <div className="no-print max-w-xl"><FileUpload m={m} versionId={current.id} version={current.version} prefix={prefixFor(user.unitId, ownerOf(current.id))} store={store} /></div>}
             </>
           )}
         </section>
       )}
 
-      {toRead && (acks || isAdmin(user.role)) && (
+      {toRead && !withdrawn && (acks || isAdmin(user.role)) && (
         <section aria-labelledby="doc-ack-title" className="card flex flex-col gap-3 p-6">
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="doc-ack-title" className="h2">{m.ackTitle}</h2>
@@ -276,7 +303,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         </section>
       )}
 
-      {write && extended && !pending && (
+      {write && extended && !doc.external && !pending && (
         <section className="no-print card flex flex-col p-6">
           <details>
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {m.proposeTitle}</summary>
@@ -285,8 +312,9 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         </section>
       )}
 
-      {write && current && !extended && (
+      {write && current && (!extended || (doc.external && isAdmin(user.role))) && (
         <section className="no-print card flex flex-col p-6">
+          {extended && <p className="pb-2 text-sm text-muted">{m.externalVersionNote}</p>}
           <details>
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {m.registerVersion}</summary>
             <VersionForm m={m} c={c} id={doc.id} mode="add" defaults={{ version: nextVersion(current.version), signedAt: today, validMonths: current.validMonths }} />
@@ -320,7 +348,10 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
                     <td className="px-3 py-3 font-semibold">{v.version}</td>
                     <td className="id px-3 py-3">{toIso(v.signedAt)}</td>
                     <td className="px-3 py-3">{monthsLabel(v.validMonths, m)}</td>
-                    <td className="id px-3 py-3">{v.obsoleteAt ? fmt(m.obsoleteSince, { date: toIso(v.obsoleteAt) }) : toIso(v.reviewAt)}</td>
+                    <td className="id px-3 py-3">
+                      {v.obsoleteAt ? fmt(m.obsoleteSince, { date: toIso(v.obsoleteAt) }) : toIso(v.reviewAt)}
+                      {v.obsoleteAt && keepUntil(toIso(v.obsoleteAt), keep) && <small className="block text-xs text-muted">{fmt(m.keepUntil, { date: keepUntil(toIso(v.obsoleteAt), keep)! })}</small>}
+                    </td>
                     <td className="px-3 py-3"><Chip tone={s.tone}>{s.label}</Chip></td>
                     <td className="px-3 py-3">{v.file ? <a href={`/documents/file/${v.file.id}`} className="font-semibold text-brand-text underline">{v.file.name}</a> : "–"}</td>
                   </tr>
@@ -333,6 +364,12 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
 
       {isAdmin(user.role) && (
         <section className="no-print card p-6">
+          {extended && !withdrawn && !pending && (
+            <details className="border-b border-line">
+              <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.withdrawTitle}</summary>
+              <WithdrawDocForm m={m} id={doc.id} demo={user.isDemo} />
+            </details>
+          )}
           <details>
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-danger">{m.remove}</summary>
             <DeleteForm m={m} id={doc.id} code={doc.code} />

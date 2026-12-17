@@ -130,9 +130,17 @@ body {
   }
 }
 
+/* Det som bara ska stå på papper, t.ex. "Okontrollerad kopia" på en utskrift av ett dokument. */
+.print-only {
+  display: none;
+}
+
 @media print {
   .no-print {
     display: none !important;
+  }
+  .print-only {
+    display: block !important;
   }
   body {
     background: white;

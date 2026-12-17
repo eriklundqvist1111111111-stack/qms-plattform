@@ -137,6 +137,7 @@ model Unit {
   documentFiles         DocumentFile[]
   documentSignatures    DocumentSignature[]
   documentReaders       DocumentReader[]
+  documentSettings      DocumentSettings?
   documentAcks          DocumentAck[]
   introRuns             IntroRun[]
   crisisRoutines        CrisisRoutine[]
@@ -545,6 +546,13 @@ model Document {
   location  String   @default("")
   /// Personalen ska kvittera att de har läst den gällande versionen (docs/dokument.md).
   mustRead  Boolean  @default(false)
+  /// Nivån Utökad: ett externt dokument (en standard, en lag, leverantörens manual), och vem som ger ut det.
+  external  Boolean  @default(false)
+  issuer    String   @default("")
+  /// Nivån Utökad: dokumentet är indraget och används inte längre. Det finns kvar tills det rensas.
+  withdrawnAt     DateTime?
+  withdrawReason  String   @default("")
+  withdrawnByName String   @default("")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -592,6 +600,15 @@ model DocumentVersion {
 
 /// En underskrift på en version (docs/dokument.md, nivån Utökad): den som skrev och den som godkände. Den som
 /// skriver under har skrivit sitt lösenord igen. Namnet sparas, så att raden går att läsa när personen är borta.
+/// Dokumentens inställningar, en rad per enhet (docs/dokument.md).
+model DocumentSettings {
+  id        String @id @default(cuid())
+  unitId    String @unique @default("")
+  unit      Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Nivån Utökad: så många år sparas ersatta versioner och indragna dokument. 0: tills vidare.
+  keepYears Int    @default(0)
+}
+
 /// Nivån Utökad (docs/dokument.md): en person som ska läsa och kvittera dokumentet, när inte alla ska det.
 model DocumentReader {
   id         String   @id @default(cuid())

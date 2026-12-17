@@ -3,7 +3,7 @@
  * skickas in från formulären. Hämtat från qms-appen.
  */
 import { z } from "zod";
-import { dateStatus, isIsoDate, type DateStatus } from "@/core/dates";
+import { addMonths, dateStatus, isIsoDate, type DateStatus } from "@/core/dates";
 import { fmt } from "@/core/i18n";
 import type { DocMessages } from "./messages";
 
@@ -63,7 +63,31 @@ export const documentSchema = z.object({
   typeId: z.string().min(1, "errType").max(40, "errType"),
   ownerId: z.string().max(40).default(""),
   location: z.string().trim().max(300).default(""),
+  /** Nivån Utökad: ett externt dokument, och vem som ger ut det. */
+  external: z.string().optional().transform((v) => v === "on" || v === "1"),
+  issuer: z.string().trim().max(200).default(""),
 });
+
+/** Nivån Utökad: så många år går det att spara ersatta versioner och indragna dokument. 0: tills vidare. */
+export const KEEP_YEARS = [0, 3, 5, 10] as const;
+
+/** Dagen något sparas till, räknat från dagen det ersattes eller drogs in. Null: tills vidare. */
+export function keepUntil(fromIsoDay: string, years: number): string | null {
+  return years > 0 ? addMonths(fromIsoDay, years * 12) : null;
+}
+
+/** Orsaken när ett dokument dras in. */
+export const withdrawSchema = z.object({ reason: z.string().trim().min(3, "errWithdrawReason").max(1000, "errWithdrawReason") });
+
+/**
+ * Nivån Utökad: går versionen att registrera direkt, utan fyra ögon? Bara för externa dokument, och bara av
+ * en ansvarig: ingen i företaget godkänner en standard.
+ */
+export function directVersion(extended: boolean, doc: { external: boolean }, isAdmin: boolean): "ok" | "four-eyes" | "admin" {
+  if (!extended) return "ok";
+  if (!doc.external) return "four-eyes";
+  return isAdmin ? "ok" : "admin";
+}
 
 export const versionSchema = z.object({
   version: z.string().trim().min(1, "errVersion").max(20, "errVersion"),
@@ -134,4 +158,9 @@ export const returnSchema = z.object({ note: z.string().trim().min(3, "errReturn
  */
 export function canApprove(user: { id: string; isAdmin: boolean }, version: { stage: string; createdById: string | null }): boolean {
   return user.isAdmin && version.stage === "review" && version.createdById !== user.id;
+}
+
+/** "Tills vidare", "3 år". */
+export function keepLabel(years: number, m: DocMessages): string {
+  return years > 0 ? fmt(m.years, { n: years }) : m.keepForever;
 }

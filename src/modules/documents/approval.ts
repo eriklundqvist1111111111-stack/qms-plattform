@@ -21,7 +21,7 @@ const label = (code: string, version: string) => `${code} v${version}`;
  * versionens. Dagen då versionen börjar gälla sätts när den godkänns.
  */
 export async function createDraft(db: Db, documentId: string, input: DraftInput, by: By, now = new Date()): Promise<DraftResult> {
-  const doc = await db.document.findFirst({ where: { id: documentId }, select: { id: true, versions: { select: { version: true, stage: true, obsoleteAt: true } } } });
+  const doc = await db.document.findFirst({ where: { id: documentId, withdrawnAt: null }, select: { id: true, versions: { select: { version: true, stage: true, obsoleteAt: true } } } });
   if (!doc) return "gone";
   if (doc.versions.some((v) => v.stage !== "approved")) return "has-pending";
   const current = doc.versions.find((v) => v.stage === "approved" && v.obsoleteAt === null);
