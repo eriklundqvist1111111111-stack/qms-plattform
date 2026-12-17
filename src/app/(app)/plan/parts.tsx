@@ -77,7 +77,7 @@ export function DeleteButton({ id, label, confirmText }: { id: string; label: st
 }
 
 /** Formuläret för en ny eller ändrad åtgärd. */
-export function ActionForm({ people, action, w, names = null, today }: { today: string; people: Person[]; action?: { id: string; title: string; responsibleId: string | null; dueDate: string }; w: Words; names?: NameGuardWords | null }) {
+export function ActionForm({ people, action, w, names = null, earliest }: { earliest: string; people: Person[]; action?: { id: string; title: string; responsibleId: string | null; dueDate: string }; w: Words; names?: NameGuardWords | null }) {
   const [state, submit, pending] = useActionState<FormState, FormData>(action ? updateAction : createAction, { error: null });
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -104,7 +104,7 @@ export function ActionForm({ people, action, w, names = null, today }: { today: 
         </div>
         <div>
           <label htmlFor={`${p}-due`} className="label">{w.due}</label>
-          <input id={`${p}-due`} name="dueDate" type="date" defaultValue={action?.dueDate} min={action ? undefined : today} className="field" />
+          <input id={`${p}-due`} name="dueDate" type="date" defaultValue={action?.dueDate} min={action ? undefined : earliest} className="field" />
           <FieldError state={state} name="dueDate" id={`${p}-due`} />
         </div>
       </div>

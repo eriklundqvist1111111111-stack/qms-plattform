@@ -427,7 +427,7 @@ export const sv = {
     due: "Klar senast",
     confirmRemove: "Ta bort åtgärden?",
     errTitle: "Skriv vad som ska göras.",
-    errPastDue: "Datumet har redan varit. Välj i dag eller ett senare datum.",
+    errPastDue: "Datumet ligger mer än en månad bakåt i tiden. Kontrollera året.",
     errGone: "Åtgärden finns inte.",
     errAlreadyDone: "Åtgärden är redan klar.",
   },

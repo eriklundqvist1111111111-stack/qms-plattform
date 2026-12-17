@@ -49,12 +49,17 @@ export async function reopenAction(id: string): Promise<void> {
 
 export type FormState = { error: string | null; ok?: number; field?: string };
 
+/** Så många dagar bakåt får en åtgärds datum ligga när det sätts. */
+const PAST_DAYS = 30;
+
 /**
- * En åtgärd ska vara klar i dag eller senare: ett datum som redan har varit är oftast ett skrivfel (fel år).
- * En åtgärd som redan är försenad får behålla sitt datum när något annat ändras.
+ * Ett datum långt bak i tiden är oftast ett skrivfel (fel år), och stoppas. Några veckor bakåt går bra: en
+ * åtgärd som bestämdes på ett möte kan läggas in i efterhand. En åtgärd som redan är försenad får behålla sitt
+ * datum när något annat ändras.
  */
 function pastDue(dueDate: string, kept: Date | null = null): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(dueDate) && dueDate < dayKey(new Date()) && !(kept && dayKey(kept) === dueDate);
+  const limit = dayKey(new Date(Date.now() - PAST_DAYS * 86_400_000));
+  return /^\d{4}-\d{2}-\d{2}$/.test(dueDate) && dueDate < limit && !(kept && dayKey(kept) === dueDate);
 }
 
 function read(form: FormData) {

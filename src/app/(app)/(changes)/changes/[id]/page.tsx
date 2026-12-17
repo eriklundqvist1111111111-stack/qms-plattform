@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
-import { toIso, todayIso } from "@/core/dates";
+import { fromIso, toIso, todayIso } from "@/core/dates";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { canWrite, isAdmin } from "@/core/roles";
@@ -189,7 +189,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
           )}
           {stage === "doing" && drives && (
             <div className="no-print border-t border-line pt-4">
-              {done === actions.length ? <FinishForm m={m} id={change.id} today={today} followUpAt={toIso(new Date(Date.now() + FOLLOW_UP_DAYS * 86_400_000))} /> : <p className="text-sm text-muted">{m.finishOpen}</p>}
+              {done === actions.length ? <FinishForm m={m} id={change.id} today={today} followUpAt={toIso(new Date(fromIso(today).getTime() + FOLLOW_UP_DAYS * 86_400_000))} /> : <p className="text-sm text-muted">{m.finishOpen}</p>}
             </div>
           )}
           {change.doneAt && <p className="text-sm text-muted">{fmt(m.doneBy, { day: toIso(change.doneAt), name: change.doneByName || "–" })}</p>}

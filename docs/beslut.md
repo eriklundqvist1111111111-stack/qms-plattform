@@ -15,8 +15,9 @@ Nyaste överst.
   nästan varje sida. Menyknappen har ett eget test.
 - **Ett fullt fält säger till.** Webbläsaren stoppar tyst vid fältets gräns, också vid inklistring. Nu visas
   en rad om det, för alla fält i appen, i stället för att ändra varje formulär.
-- **En åtgärd får inte ett datum som redan har varit.** En försenad åtgärd får behålla sitt datum när något
-  annat ändras. Andra datumfält (signerad, gjord, kalibrerad) ska kunna ligga bakåt i tiden och är som förut.
+- **En åtgärd får inte ett datum mer än trettio dagar bakåt.** Det är oftast fel år. Några veckor bakåt
+  går bra: en åtgärd från ett möte kan läggas in i efterhand. En försenad åtgärd får behålla sitt datum när
+  något annat ändras. Andra datumfält (signerad, gjord, kalibrerad) ska kunna ligga bakåt i tiden och är som förut.
 - **Felet står vid fältet** i utrustningens formulär och på handlingsplanens datum (`FieldError`). Övriga
   formulär har felet vid knappen som förut, och görs om modul för modul.
 - **Excel-filer kontrolleras innan de packas upp:** att det är en zip, och att den inte packar upp till mer

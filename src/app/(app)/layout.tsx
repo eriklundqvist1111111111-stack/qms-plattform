@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { Deco } from "@/components/app/deco";
 import { MaxLengthHint } from "@/components/app/max-length-hint";
-import { MENU_COOKIE, NAV_COOKIE, Sidebar, type NavItem } from "@/components/app/sidebar";
+import { MENU_COOKIE, NAV_COOKIE } from "@/components/app/nav-cookies";
+import { Sidebar, type NavItem } from "@/components/app/sidebar";
 import { unitsFor } from "@/core/accounts";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";

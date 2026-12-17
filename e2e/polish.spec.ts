@@ -93,7 +93,7 @@ test("utrustning och handlingsplan: felet står vid fältet, ett fullt fält sä
   // Felet står bara på ett ställe.
   await expect(page.getByRole("main").locator("p[role=alert]")).toHaveCount(1);
 
-  // Handlingsplanen: en ny åtgärd kan inte få ett datum som redan har varit.
+  // Handlingsplanen: en ny åtgärd kan inte få ett datum långt bak i tiden. Några dagar bakåt går bra.
   await page.goto("/plan");
   await page.getByText("+ Lägg till en åtgärd").click();
   await page.locator("#new-title").fill("Byt lampa i förrådet");
@@ -109,7 +109,7 @@ test("utrustning och handlingsplan: felet står vid fältet, ett fullt fält sä
   await row.getByText("Ändra", { exact: true }).click();
   await row.getByLabel("Klar senast").fill("2020-01-01");
   await row.getByRole("button", { name: "Spara" }).click();
-  await expect(row.locator("p[role=alert]")).toHaveText("Datumet har redan varit. Välj i dag eller ett senare datum.");
+  await expect(row.locator("p[role=alert]")).toHaveText("Datumet ligger mer än en månad bakåt i tiden. Kontrollera året.");
   await expect(row.getByLabel("Klar senast")).toBeFocused();
 });
 

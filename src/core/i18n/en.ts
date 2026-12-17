@@ -425,7 +425,7 @@ export const en: Messages = {
     due: "Due",
     confirmRemove: "Remove the action?",
     errTitle: "Write what needs doing.",
-    errPastDue: "That date has already passed. Choose today or a later date.",
+    errPastDue: "That date is more than a month back. Check the year.",
     errGone: "The action does not exist.",
     errAlreadyDone: "The action is already done.",
   },

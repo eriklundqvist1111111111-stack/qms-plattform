@@ -72,7 +72,7 @@ test("en enhet till: lägga till, byta, och enheterna har var sin handlingsplan"
   await page.goto("/plan");
   await page.getByText("+ Lägg till en åtgärd").click();
   await page.locator("#new-title").fill("Byt batteri i brandvarnaren");
-  await page.locator("#new-due").fill("2026-01-10");
+  await page.locator("#new-due").fill(new Date(Date.now() - 10 * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" }));
   await page.getByRole("button", { name: "Lägg till", exact: true }).click();
   await expect(main).toContainText("Byt batteri i brandvarnaren");
   await unitLink.click();

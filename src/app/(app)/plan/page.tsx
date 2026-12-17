@@ -122,7 +122,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
                       ) : (
                         <details className="w-full">
                           <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-brand-text">{m.common.change}</summary>
-                          <ActionForm today={dayKey(now)} people={people} w={w} names={names} action={{ id: a.id, title: a.title, responsibleId: a.responsibleId, dueDate: a.dueDate ? dayKey(a.dueDate) : "" }} />
+                          <ActionForm earliest={dayKey(new Date(now.getTime() - 30 * 86_400_000))} people={people} w={w} names={names} action={{ id: a.id, title: a.title, responsibleId: a.responsibleId, dueDate: a.dueDate ? dayKey(a.dueDate) : "" }} />
                           {a.source === "manual" && isAdmin(user.role) && <DeleteButton id={a.id} label={m.common.remove} confirmText={p.confirmRemove} />}
                         </details>
                       )}
@@ -138,7 +138,7 @@ export default async function ActionPlanPage({ searchParams }: Props) {
       {write && (
         <details id="new" open={openNew === "1"} className="no-print card scroll-mt-6 p-4">
           <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {p.addTitle}</summary>
-          <ActionForm today={dayKey(now)} people={people} w={w} names={names} />
+          <ActionForm earliest={dayKey(new Date(now.getTime() - 30 * 86_400_000))} people={people} w={w} names={names} />
         </details>
       )}
     </>
