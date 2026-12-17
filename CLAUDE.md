@@ -28,6 +28,7 @@ docs/kompetens.md. Leverantörer (register, intyg, bedömning, avvikelser per le
 Utrustning och kalibrering (det som görs regelbundet, spärren, QR-sidan): docs/utrustning.md.
 Revision och tillsyn (kravlistor, underlag från modulerna, egen bedömning, revisionsmappen, ledningens
 genomgång): docs/revision.md.
+Ändringshantering (förslag, bedömning med fasta frågor, godkännande av en annan ansvarig): docs/andringar.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper

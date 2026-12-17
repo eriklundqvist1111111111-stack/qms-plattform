@@ -2,6 +2,22 @@
 
 Nyaste överst.
 
+## December 2026 – ändringshantering
+
+- **En egen modul,** inte en utbyggnad av avvikelserna eller riskerna: en ändring är något som planeras, och
+  ska bedömas innan den görs.
+- **Ändringshantering byggs före Internrevision** (användarens val).
+- **En annan ansvarig än den som föreslog godkänner,** med sitt lösenord (användarens val). Samma tänk som
+  fyra ögon på dokumenten.
+- **Bedömningen har fasta frågor** (användarens val), som branschpaketet kan byta ut. Ett Ja kräver en rad om
+  vad som ska göras, så att inget glöms.
+- **All personal får föreslå** (användarens val). En ansvarig bedömer.
+- **Uppföljning efter en tid** (användarens val) kommer i del 2.
+- **Åtgärderna läggs i handlingsplanen först vid godkännandet.** Ingen ska kunna börja genomföra en ändring
+  som inte är godkänd.
+- **Ändras förslaget efter bedömningen bedöms det om.** Det som godkänns ska vara det som bedömdes.
+- **Modulen är inte med från början i något paket,** men är på i verkstadens demo så att den går att visa.
+
 ## December 2026 – dra in, spartid, externa dokument och okontrollerad kopia (Utökad)
 
 - **En ansvarig drar in ett dokument,** med orsak och lösenord (användarens val). Fyra ögon vore tungt för

@@ -138,6 +138,8 @@ model Unit {
   documentSignatures    DocumentSignature[]
   documentReaders       DocumentReader[]
   documentSettings      DocumentSettings?
+  changes               Change[]
+  changeCounter         ChangeCounter?
   documentAcks          DocumentAck[]
   introRuns             IntroRun[]
   crisisRoutines        CrisisRoutine[]
@@ -257,6 +259,8 @@ model User {
   abusePlansAdopted     AbusePlan[]
   excursionsLed         Excursion[]
   documentSignatures    DocumentSignature[]
+  changesProposed       Change[] @relation("changeProposedBy")
+  changesResponsible    Change[] @relation("changeResponsible")
   documentReaders       DocumentReader[]
   documentAcks          DocumentAck[]
   documentsOwned   Document[]
@@ -1833,4 +1837,51 @@ model DocumentAck {
 
   @@unique([versionId, userId])
   @@index([unitId, versionId])
+}
+
+/// Ändringshantering (docs/andringar.md): en planerad ändring som bedöms och godkänns innan den görs.
+model Change {
+  id             String    @id @default(cuid())
+  unitId         String    @default("")
+  unit           Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Löpnummer inom enheten (Ä-1, Ä-2 …). Återanvänds aldrig.
+  number         Int
+  title          String
+  /// Vad som ska ändras, och varför.
+  what           String
+  why            String    @default("")
+  /// När ändringen är tänkt att göras.
+  plannedAt      DateTime?
+  /// "proposed" (förslag), "assessed" (bedömd, väntar på godkännande), "doing" (godkänd, genomförs) eller "rejected" (avslagen).
+  stage          String    @default("proposed")
+  proposedById   String?
+  proposedBy     User?     @relation("changeProposedBy", fields: [proposedById], references: [id], onDelete: SetNull)
+  proposedByName String    @default("")
+  /// Den som håller i ändringen.
+  responsibleId  String?
+  responsible    User?     @relation("changeResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
+  /// Bedömningen: svaret per fråga (nyckel → { answer: "yes" | "no", todo }).
+  assessment     Json?
+  /// Vad som kan gå fel med ändringen, och hur det undviks.
+  riskNote       String    @default("")
+  assessedByName String    @default("")
+  assessedAt     DateTime?
+  approvedById   String?
+  approvedByName String    @default("")
+  approvedAt     DateTime?
+  rejectedAt     DateTime?
+  rejectReason   String    @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([unitId, number])
+  @@index([unitId, stage])
+}
+
+/// Räkneverket för ändringarnas löpnummer, en rad per enhet.
+model ChangeCounter {
+  id     String @id @default(cuid())
+  unitId String @unique @default("")
+  unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  last   Int
 }

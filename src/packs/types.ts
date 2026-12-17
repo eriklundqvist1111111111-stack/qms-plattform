@@ -15,11 +15,12 @@ import type { FireContent } from "@/modules/fire/content";
 import type { ReportsContent } from "@/modules/reports/content";
 import type { RisksContent } from "@/modules/risks/content";
 import type { SuppliersContent } from "@/modules/suppliers/content";
+import type { ChangesContent } from "@/modules/changes/content";
 import type { WorkEnvContent } from "@/modules/workenv/content";
 import type { YearContent } from "@/modules/year/content";
 
 /** Modulernas delar av ett paket, per modulens nyckel. Ett paket importerar bara typer från modulerna. */
-export type PackContent = { documents?: DocumentsContent; year?: YearContent; checks?: ChecksContent; risks?: RisksContent; workenv?: WorkEnvContent; fire?: FireContent; competence?: CompetenceContent; suppliers?: SuppliersContent; equipment?: EquipmentContent; compliance?: ComplianceContent; logs?: LogsContent; deliveries?: DeliveriesContent; crisis?: CrisisContent; abuse?: AbuseContent; excursions?: ExcursionsContent; reports?: ReportsContent };
+export type PackContent = { documents?: DocumentsContent; year?: YearContent; checks?: ChecksContent; risks?: RisksContent; workenv?: WorkEnvContent; fire?: FireContent; competence?: CompetenceContent; suppliers?: SuppliersContent; equipment?: EquipmentContent; compliance?: ComplianceContent; logs?: LogsContent; deliveries?: DeliveriesContent; crisis?: CrisisContent; abuse?: AbuseContent; excursions?: ExcursionsContent; reports?: ReportsContent; changes?: ChangesContent };
 
 export type AppPack = Pack<PackContent>;
 

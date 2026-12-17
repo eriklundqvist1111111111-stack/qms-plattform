@@ -2,6 +2,7 @@
 import type { Db } from "@/core/audit";
 import { fmt } from "@/core/i18n";
 import type { DemoIds } from "@/core/demo";
+import { demo as changes } from "./changes/setup";
 import { demo as checks } from "./checks/setup";
 import { demo as competence } from "./competence/setup";
 import { demo as compliance } from "./compliance/setup";
@@ -43,6 +44,7 @@ export async function seedModuleDemos(db: Db, ids: DemoIds): Promise<void> {
   await risks(db, ids);
   await workenv(db, ids);
   await fire(db, ids);
+  await changes(db, ids);
   await crisis(db, ids);
   await competence(db, ids);
   await compliance(db, ids);
