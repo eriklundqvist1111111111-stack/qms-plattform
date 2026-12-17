@@ -20,7 +20,7 @@ import { messages } from "@/modules/reports/messages";
 import { createReport, readPhotos, setTodo, withRetry } from "@/modules/reports/report-write";
 import { baseUrl } from "@/core/base-url";
 import { createFixLink, removeFixLink } from "@/modules/reports/fix-link";
-import { actionSchema, AV_NEEDS, avSchema, classifySchema, closeSchema, dismissSchema, dueFor, SERIOUS_TYPES, complaintSchema, firstError, fixSchema, parseSubject, reportSchema, takeSchema, todoState, type Status } from "@/modules/reports/rules";
+import { actionSchema, AV_NEEDS, avSchema, classifySchema, cleanWhys, closeSchema, dismissSchema, dueFor, followUpDay, followUpDaysSchema, followUpSchema, investigationSchema, isInvestigated, rootCause, SERIOUS_TYPES, complaintSchema, firstError, fixSchema, parseSubject, reportSchema, takeSchema, todoState, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
 
 export type FormState = { error: string | null; done?: number };
@@ -155,10 +155,71 @@ export async function dismissReport(id: string, _prev: FormState, form: FormData
 /** Åtgärdat: grundorsak och vad som gjordes krävs här. Ärendet väntar sedan på kontroll. */
 export async function fixReport(id: string, _prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer();
+  if (isExtended(user, "reports")) return fixExtended(id, user, m, form);
   const parsed = fixSchema.safeParse(formObject(form));
   if (!parsed.success) return { error: firstError(parsed.error, m) };
   // Med nivån Utökad klassas ärendet först.
   return step(id, isExtended(user, "reports") ? ["ONGOING"] : ["NEW", "ONGOING"], async () => ({ status: "VERIFY", cause: parsed.data.cause, fix: parsed.data.fix, fixedById: user.id, fixedAt: new Date() }));
+}
+
+type Writer = Awaited<ReturnType<typeof writer>>;
+
+/** Utredningen som formuläret skickade den: svaren på Varför? och sortens orsak. Ett fel är en text. */
+function investigationFrom(form: FormData, m: Writer["m"]): { whys: string[]; causeCategory: string } | string {
+  const whys = cleanWhys(form.getAll("why"));
+  if (whys.length === 0) return m.errWhy;
+  const parsed = investigationSchema.safeParse({ causeCategory: form.get("causeCategory") ?? "" });
+  return parsed.success ? { whys, causeCategory: parsed.data.causeCategory } : firstError(parsed.error, m);
+}
+
+/**
+ * Nivån Utökad: utredningen (Varför? upp till fem gånger, och sortens orsak) och vad som gjordes. Ärendet
+ * väntar sedan på uppföljning, och får dagen då någon ska se om åtgärden fungerade.
+ */
+async function fixExtended(id: string, user: Writer["user"], m: Writer["m"], form: FormData): Promise<FormState> {
+  const found = investigationFrom(form, m);
+  if (typeof found === "string") return { error: found };
+  const fix = String(form.get("fix") ?? "").trim().slice(0, 2000);
+  if (!fix) return { error: m.errFix };
+  const { followUpDays } = await withUnit(user.unitId, () => reportSettings());
+  const now = new Date();
+  return step(id, ["ONGOING"], async (db) => {
+    // Ett ärende som inte är klassat utreds inte.
+    if (!(await db.report.findFirst({ where: { id, eventType: { not: "" } }, select: { id: true } }))) return m.errClassifyFirst;
+    return { status: "VERIFY", ...found, cause: rootCause(found.whys), fix, fixedById: user.id, fixedAt: now, followUpAt: fromIso(followUpDay(todayIso(now), followUpDays)) };
+  });
+}
+
+/**
+ * Nivån Utökad: spara utredningen utan att ärendet byter läge. För ett ärende som åtgärdades via en länk
+ * innan det hann utredas, eller för att rätta utredningen.
+ */
+export async function investigateReport(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const { user, m } = await writer();
+  if (!isExtended(user, "reports")) return { error: m.errNotExtended };
+  const found = investigationFrom(form, m);
+  if (typeof found === "string") return { error: found };
+  return step(id, ["ONGOING", "VERIFY"], async () => ({ ...found, cause: rootCause(found.whys) }));
+}
+
+/**
+ * Nivån Utökad: uppföljningen. Fungerade åtgärden? Ja stänger ärendet, med samma krav som annars. Nej skickar
+ * det tillbaka till utredning, med en rad om vad som inte blev bra.
+ */
+export async function followUpReport(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const { user, m } = await writer();
+  if (!isExtended(user, "reports")) return { error: m.errNotExtended };
+  const parsed = followUpSchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  if (parsed.data.worked === "yes") {
+    const done = new FormData();
+    done.set("verifyNote", parsed.data.note);
+    return closeReport(id, prev, done);
+  }
+  if (!parsed.data.note) return { error: m.errFollowUpNote };
+  const report = await withUnit(user.unitId, () => prisma.report.findFirst({ where: { id }, select: { followUpTries: true } }));
+  if (!report) return { error: m.errNotFound };
+  return step(id, ["VERIFY"], async () => ({ status: "ONGOING", followUpNote: parsed.data.note, followUpTries: report.followUpTries + 1, followUpAt: null }));
 }
 
 /**
@@ -170,13 +231,15 @@ export async function closeReport(id: string, _prev: FormState, form: FormData):
   const parsed = closeSchema.safeParse(formObject(form));
   if (!parsed.success) return { error: m.errCause };
   const { report, settings } = await withUnit(user.unitId, async () => ({
-    report: await prisma.report.findFirst({ where: { id }, select: { cause: true, fixedById: true, kind: true, todoDone: true, eventType: true } }),
+    report: await prisma.report.findFirst({ where: { id }, select: { cause: true, fixedById: true, kind: true, todoDone: true, eventType: true, whys: true, causeCategory: true } }),
     settings: await reportSettings(),
   }));
   if (!report) return { error: m.errNotFound };
   if (settings.verifyByOther && report.fixedById === user.id) return { error: m.errSamePerson };
   // Med nivån Utökad stängs inget som inte är klassat (t.ex. ett ärende som åtgärdades via en länk).
   if (isExtended(user, "reports") && !report.eventType) return { error: m.errClassifyFirst };
+  // ... och inget som inte är utrett.
+  if (isExtended(user, "reports") && !isInvestigated(report)) return { error: m.errInvestigateFirst };
   if (!report.cause && !parsed.data.cause) return { error: m.errCause };
   // Sortens Att göra (t.ex. att vårdnadshavarna har fått veta) ska vara avbockat innan ärendet stängs.
   if (!todoState(sortByKey(report.kind)?.todo ?? [], report.todoDone).complete) return { error: m.errTodo };
@@ -202,12 +265,17 @@ export async function dropFixLink(id: string): Promise<void> {
 
 /** Enhetens inställningar för avvikelser. Bara den ansvariga. */
 export async function saveSettings(_prev: FormState, form: FormData): Promise<FormState> {
-  const { user } = await writer({ admin: true });
+  const { user, m } = await writer({ admin: true });
   const verifyByOther = form.get("verifyByOther") === "1";
+  // Dagarna till uppföljningen finns bara i formuläret med nivån Utökad. Annars lämnas de som de är.
+  const raw = form.get("followUpDays");
+  const days = raw === null ? null : followUpDaysSchema.safeParse(raw);
+  if (days && !days.success) return { error: m.errFollowUpDays };
+  const data = { verifyByOther, ...(days ? { followUpDays: days.data } : {}) };
   await asUser(user, async (db) => {
     const row = await db.reportSettings.findFirst({ select: { id: true } });
-    if (row) await db.reportSettings.update({ where: { id: row.id }, data: { verifyByOther } });
-    else await db.reportSettings.create({ data: { verifyByOther } });
+    if (row) await db.reportSettings.update({ where: { id: row.id }, data });
+    else await db.reportSettings.create({ data });
   });
   changed();
   return { error: null, done: Date.now() };

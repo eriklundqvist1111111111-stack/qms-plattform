@@ -169,10 +169,10 @@ describe("ärenden", () => {
   it("kundreklamationen har kund och ordernummer, och inställningarna gäller bara enheten", async () => {
     const c = await save(a.unitId, report("Fel antal i leveransen", { source: "app", kind: "complaint", customer: "Nordbygg AB", orderNo: "4512" }));
     expect(await withUnit(a.unitId, () => prisma.report.findUniqueOrThrow({ where: { id: c.id } }))).toMatchObject({ kind: "complaint", customer: "Nordbygg AB", orderNo: "4512" });
-    expect(await withUnit(a.unitId, () => reportSettings())).toEqual({ verifyByOther: false });
+    expect(await withUnit(a.unitId, () => reportSettings())).toEqual({ verifyByOther: false, followUpDays: 14 });
     await withUnit(a.unitId, () => audited(actor, (db) => db.reportSettings.create({ data: { verifyByOther: true } })));
-    expect(await withUnit(a.unitId, () => reportSettings())).toEqual({ verifyByOther: true });
-    expect(await withUnit(b.unitId, () => reportSettings())).toEqual({ verifyByOther: false });
+    expect(await withUnit(a.unitId, () => reportSettings())).toEqual({ verifyByOther: true, followUpDays: 14 });
+    expect(await withUnit(b.unitId, () => reportSettings())).toEqual({ verifyByOther: false, followUpDays: 14 });
   });
 
   it("för många rapporter via QR på kort tid stoppas, men bara för den enheten", async () => {

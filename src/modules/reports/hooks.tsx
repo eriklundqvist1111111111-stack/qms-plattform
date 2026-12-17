@@ -14,7 +14,7 @@ import { MODULES } from "../registry";
 import { sortByKey } from "./content-for";
 import { messages } from "./messages";
 import { createReport } from "./report-write";
-import { AV_NEEDS, eventTypeLabel, excerpt, kindLabel, severityLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
+import { AV_NEEDS, causeCategoryLabel, eventTypeLabel, excerpt, kindLabel, severityLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
 import { demo } from "./setup";
 import { reportCounts, reportRows } from "./store";
 
@@ -39,6 +39,8 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
     : !moved && o.fixLink === false && n.fixLink === true ? fmt(m.auditLinkCreated, { n: no })
     : !moved && o.fixLink === true && n.fixLink === false ? fmt(m.auditLinkRemoved, { n: no })
     : !moved && !o.eventType && n.eventType ? fmt(m.auditClassified, { n: no })
+    : !moved && JSON.stringify(o.whys ?? []) !== JSON.stringify(n.whys ?? []) ? fmt(m.auditInvestigated, { n: no })
+    : moved && o.status === "VERIFY" && n.status === "ONGOING" && Number(n.followUpTries ?? 0) > Number(o.followUpTries ?? 0) ? fmt(m.auditFollowUpFailed, { n: no })
     : !moved ? fmt(m.auditChanged, { n: no })
     : n.status === "DONE" && n.dismissedAt ? fmt(m.auditDismissed, { n: no })
     : o.status === "NEW" && n.eventType ? fmt(m.auditClassified, { n: no })
@@ -54,6 +56,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       cause: m.cause, fix: m.fix, verifyNote: m.verifyNote, fixedBy: m.fieldFixedBy, fixedAt: m.fieldFixedAt, closedBy: m.fieldClosedBy, closedAt: m.fieldClosedAt,
       serious: m.fieldSerious, avReportedAt: m.fieldAvReportedAt, avReference: m.fieldAvReference, subjectName: m.fieldSubject,
       eventType: m.eventType, severity: m.severity, dueDate: m.dueDate, classifiedAt: m.fieldClassifiedAt, dismissedAt: m.fieldDismissedAt, dismissReason: m.dismissReason,
+      whys: m.fieldWhys, causeCategory: m.causeCategory, followUpAt: m.followUpAt, followUpNote: m.followUpNoteNo, followUpTries: m.fieldFollowUpTries,
     },
     // Om ärendet har en länk visas bara när det ändras, inte på varje nytt ärende.
     hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt", "subjectKind", "subjectId", ...(op === "UPDATE" ? [] : ["fixLink"])],
@@ -69,6 +72,9 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       if (field === "eventType" && value) return eventTypeLabel(s(value), m) || undefined;
       if (field === "severity" && value) return severityLabel(s(value), m) || undefined;
       if (field === "dueDate" && typeof value === "string") return value.slice(0, 10);
+      if (field === "followUpAt" && typeof value === "string") return value.slice(0, 10);
+      if (field === "causeCategory" && value) return causeCategoryLabel(s(value), m) || undefined;
+      if (field === "whys" && Array.isArray(value)) return value.map((w, i) => `${i + 1}. ${s(w)}`).join(" ") || "–";
       return undefined;
     },
   };
@@ -88,6 +94,12 @@ export const hooks: ModuleHooks = {
       : [];
     if (late.length === 1) av.push({ key: `report-late-${late[0]!.id}`, title: fmt(m.todoLateOne, { n: late[0]!.number }), text: fmt(m.todoLateText, { day: toIso(late[0]!.dueDate!) }), href: `/reports/${late[0]!.id}`, urgent: true });
     if (late.length > 1) av.push({ key: "reports-late", title: fmt(m.todoLateMany, { n: late.length }), text: fmt(m.todoLateText, { day: toIso(late[0]!.dueDate!) }), href: "/reports", urgent: true });
+    // ... och ärenden där det är dags att se om åtgärden fungerade.
+    const follow = isExtended(user, "reports")
+      ? await withUnit(user.unitId, () => prisma.report.findMany({ where: { status: "VERIFY", followUpAt: { lte: fromIso(today) } }, select: { id: true, number: true, followUpAt: true }, orderBy: { followUpAt: "asc" }, take: 20 }))
+      : [];
+    if (follow.length === 1) av.push({ key: `report-follow-${follow[0]!.id}`, title: fmt(m.todoFollowOne, { n: follow[0]!.number }), text: fmt(m.todoFollowText, { day: toIso(follow[0]!.followUpAt!) }), href: `/reports/${follow[0]!.id}`, urgent: false });
+    if (follow.length > 1) av.push({ key: "reports-follow", title: fmt(m.todoFollowMany, { n: follow.length }), text: fmt(m.todoFollowText, { day: toIso(follow[0]!.followUpAt!) }), href: "/reports?status=verify", urgent: false });
     const rows = await withUnit(user.unitId, () => reportRows("NEW", 20));
     const first = rows[0];
     if (!first) return av;
@@ -199,12 +211,13 @@ export const hooks: ModuleHooks = {
     const rows = await prisma.report.findMany({ where: { OR: [{ createdAt: range }, { closedAt: range }] }, orderBy: { number: "asc" }, include: { responsible: { select: { name: true } } } });
     return [{
       name: m.exFile,
-      columns: exportColumns(m.exCols, [8, 13, 18, 22, 18, 60, 16, 22, 40, 40, 40, 13, 28, 12, 18, 20, 14, 13, 13, 40]),
+      columns: exportColumns(m.exCols, [8, 13, 18, 22, 18, 60, 16, 22, 40, 40, 40, 13, 28, 12, 18, 20, 14, 13, 13, 40, 26, 60, 13, 14]),
       rows: rows.map((r) => [
         r.number, exportDay(r.createdAt), kindLabel(r.kind, m, sortByKey(r.kind)?.short[ctx.lang]), r.customer || null, r.placeName || null, r.text, statusLabel(r.status as Status, m), r.responsible?.name ?? null,
         r.cause || null, r.fix || null, r.verifyNote || null, exportDay(r.closedAt), r.subjectName || null, r.serious === null ? null : r.serious ? m.yes : m.no, r.avReportedAt,
         // Nivån Utökad. Tomt för ärenden som inte är klassade.
         eventTypeLabel(r.eventType, m) || null, severityLabel(r.severity, m) || null, r.dueDate, exportDay(r.dismissedAt), r.dismissReason || null,
+        causeCategoryLabel(r.causeCategory, m) || null, r.whys.length ? r.whys.map((w, i) => `${i + 1}. ${w}`).join("\n") : null, r.followUpAt, r.followUpTries || null,
       ]),
     }];
   },

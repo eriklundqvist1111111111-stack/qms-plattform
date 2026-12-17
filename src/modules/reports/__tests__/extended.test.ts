@@ -51,3 +51,43 @@ describe("nivån Utökad: klassningen", () => {
     expect(none.success ? null : firstError(none.error, m)).toBe("Skriv varför ärendet avfärdas.");
   });
 });
+
+describe("nivån Utökad: utredningen och uppföljningen", () => {
+  it("svaren på Varför? städas: tomma bort, högst fem, och det sista är grundorsaken", async () => {
+    const { cleanWhys, rootCause, isInvestigated, MAX_WHYS } = await import("../rules");
+    expect(cleanWhys([" Stegen stod snett ", "", "Golvet var halt", null, 3])).toEqual(["Stegen stod snett", "Golvet var halt"]);
+    expect(cleanWhys(["1", "2", "3", "4", "5", "6"])).toEqual(["1", "2", "3", "4", "5"]);
+    expect(MAX_WHYS).toBe(5);
+    expect(cleanWhys(["x".repeat(700)])[0]).toHaveLength(500);
+    expect(rootCause(["a", "b", "c"])).toBe("c");
+    expect(rootCause([])).toBe("");
+    expect(isInvestigated({ whys: ["a"], causeCategory: "routine" })).toBe(true);
+    expect(isInvestigated({ whys: [], causeCategory: "routine" })).toBe(false);
+    expect(isInvestigated({ whys: ["a"], causeCategory: "" })).toBe(false);
+  });
+
+  it("varje sorts orsak har ett namn, på båda språken", async () => {
+    const { CAUSE_CATEGORIES, causeCategoryLabel, investigationSchema } = await import("../rules");
+    for (const lang of ["sv", "en"] as const) for (const c of CAUSE_CATEGORIES) expect(causeCategoryLabel(c, messages[lang]), c).not.toBe("");
+    expect(causeCategoryLabel("", m)).toBe("");
+    expect(investigationSchema.safeParse({ causeCategory: "routine" }).success).toBe(true);
+    const bad = investigationSchema.safeParse({ causeCategory: "" });
+    expect(bad.success ? null : firstError(bad.error, m)).toBe("Välj vad det var för sorts orsak.");
+  });
+
+  it("uppföljningen planeras ett antal dagar efter åtgärden, och är dags när dagen är inne", async () => {
+    const { followUpDay, followUpDue, FOLLOW_UP_DAYS, followUpDaysSchema, followUpSchema } = await import("../rules");
+    expect(FOLLOW_UP_DAYS).toBe(14);
+    expect(followUpDay("2026-12-16", 14)).toBe("2026-12-30");
+    expect(followUpDay("2026-12-25", 14)).toBe("2027-01-08");
+    const at = new Date("2026-12-30");
+    expect(followUpDue({ status: "VERIFY", followUpAt: at }, "2026-12-29")).toBe(false);
+    expect(followUpDue({ status: "VERIFY", followUpAt: at }, "2026-12-30")).toBe(true);
+    expect(followUpDue({ status: "ONGOING", followUpAt: at }, "2026-12-31")).toBe(false);
+    expect(followUpDue({ status: "VERIFY", followUpAt: null }, "2026-12-31")).toBe(false);
+    expect([followUpDaysSchema.safeParse("14").success, followUpDaysSchema.safeParse("0").success, followUpDaysSchema.safeParse("181").success, followUpDaysSchema.safeParse("två").success]).toEqual([true, false, false, false]);
+    expect(followUpSchema.parse({ worked: "no", note: " Hände igen " })).toEqual({ worked: "no", note: "Hände igen" });
+    const none = followUpSchema.safeParse({ worked: "" });
+    expect(none.success ? null : firstError(none.error, m)).toBe("Välj om åtgärden fungerade.");
+  });
+});

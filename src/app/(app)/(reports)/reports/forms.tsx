@@ -11,7 +11,7 @@ import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
 import { FIX_LINK_DAYS } from "@/modules/reports/rules";
 import { OTHER, SortPicker, type SortView } from "@/modules/reports/sort-picker";
 import type { PrivacyWords } from "@/packs/privacy-for";
-import { addReportAction, assessSerious, classifyReport, closeReport, dismissReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setSubject, takeReport, toggleTodo, type FormState } from "./actions";
+import { addReportAction, assessSerious, classifyReport, closeReport, dismissReport, followUpReport, investigateReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setSubject, takeReport, toggleTodo, type FormState } from "./actions";
 
 type Option = { id: string; name: string };
 /** Det ett ärende kan gälla i en annan påslagen modul, t.ex. leverantörerna. */
@@ -157,6 +157,72 @@ export function ClassifyForm({ m, id, people, me, withResponsible, current, days
       <p id="cls-sev-help" className="max-w-[75ch] text-sm text-muted">{fmt(m.sevHelp, days)}</p>
       <div><button type="submit" disabled={pending} className={changing ? "btn-secondary" : "btn-primary"}>{changing ? m.reclassifySave : m.classify}</button></div>
       <Message state={state} />
+    </form>
+  );
+}
+
+/**
+ * Nivån Utökad: utredningen. "Varför?" frågas en gång i taget, upp till fem gånger, och det sista svaret är
+ * grundorsaken. `withFix`: ärendet åtgärdas samtidigt och lämnas till uppföljning. Annars sparas bara utredningen.
+ */
+export function InvestigateForm({ m, id, whys, causeCategory, fix, withFix, max, privacy = null }: {
+  m: ReportMessages; id: string; whys: string[]; causeCategory: string; fix: string; withFix: boolean; max: number; privacy?: PrivacyWords | null;
+}) {
+  const [state, action, pending] = useActionState((withFix ? fixReport : investigateReport).bind(null, id), START);
+  // Så många frågor som visas: de som redan är besvarade, och minst en.
+  const [shown, setShown] = useState(Math.max(1, whys.length));
+  const categories: [string, string][] = [["knowledge", m.catKnowledge], ["routine", m.catRoutine], ["equipment", m.catEquipment], ["organisation", m.catOrganisation], ["environment", m.catEnvironment], ["external", m.catExternal], ["other", m.catOther]];
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+      <ol className="flex flex-col gap-3">
+        {Array.from({ length: shown }, (_, i) => (
+          <li key={i}>
+            <label htmlFor={`why-${i}`} className="label">{i === 0 ? m.whyFirst : fmt(m.whyNext, { n: i + 1 })}</label>
+            <GuardedField id={`why-${i}`} name="why" initial={whys[i] ?? ""} required={i === 0} max={500} rows={2} names={privacy?.names} />
+          </li>
+        ))}
+      </ol>
+      {shown < max && <div><button type="button" onClick={() => setShown(shown + 1)} className="btn-text">+ {m.whyAdd}</button></div>}
+      <div className="max-w-md">
+        <label htmlFor="inv-category" className="label">{m.causeCategory}</label>
+        <select id="inv-category" name="causeCategory" defaultValue={causeCategory} required className="field">
+          <option value="" disabled>{m.choose}</option>
+          {categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </div>
+      {withFix && (
+        <div>
+          <label htmlFor="inv-fix" className="label">{m.fix}</label>
+          <GuardedField id="inv-fix" name="fix" initial={fix} required max={2000} rows={2} names={privacy?.names} />
+        </div>
+      )}
+      <Message state={state} />
+      <button type="submit" disabled={pending} className="btn-primary self-start">{withFix ? m.toFollowUp : m.saveInvestigation}</button>
+    </form>
+  );
+}
+
+/** Nivån Utökad: uppföljningen. Fungerade åtgärden? Nej skickar ärendet tillbaka till utredning. */
+export function FollowUpForm({ m, id, privacy = null }: { m: ReportMessages; id: string; privacy?: PrivacyWords | null }) {
+  const [state, action, pending] = useActionState(followUpReport.bind(null, id), START);
+  const [worked, setWorked] = useState("");
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+      <fieldset className="flex flex-col gap-1">
+        <legend className="label">{m.followUpQuestion}</legend>
+        {([["yes", m.followUpYes], ["no", m.followUpNo]] as const).map(([value, label]) => (
+          <label key={value} className="flex min-h-12 items-center gap-3 font-semibold">
+            <input type="radio" name="worked" value={value} required checked={worked === value} onChange={() => setWorked(value)} className="size-5 shrink-0 accent-[var(--color-brand)]" />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <div>
+        <label htmlFor="follow-note" className="label">{worked === "no" ? m.followUpNoteNo : m.followUpNote}</label>
+        <GuardedField id="follow-note" name="note" required={worked === "no"} max={2000} rows={2} names={privacy?.names} />
+      </div>
+      <Message state={state} />
+      <button type="submit" disabled={pending} className="btn-primary self-start">{m.followUpSave}</button>
     </form>
   );
 }
@@ -324,7 +390,7 @@ export function FixLinkForm({ m, id, until }: { m: ReportMessages; id: string; u
   );
 }
 
-export function SettingsForm({ m, verifyByOther }: { m: ReportMessages; verifyByOther: boolean }) {
+export function SettingsForm({ m, verifyByOther, followUpDays = null }: { m: ReportMessages; verifyByOther: boolean; followUpDays?: number | null }) {
   const [state, action, pending] = useActionState(saveSettings, START);
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
@@ -335,6 +401,14 @@ export function SettingsForm({ m, verifyByOther }: { m: ReportMessages; verifyBy
           <small className="max-w-[62ch] text-sm font-normal text-muted">{m.verifyByOtherHelp}</small>
         </span>
       </label>
+      {/* Bara med nivån Utökad. */}
+      {followUpDays !== null && (
+        <div className="max-w-xs">
+          <label htmlFor="set-follow" className="label">{m.followUpDaysLabel}</label>
+          <input id="set-follow" name="followUpDays" type="number" min={1} max={180} defaultValue={followUpDays} required className="field" aria-describedby="set-follow-help" />
+          <p id="set-follow-help" className="pt-1.5 text-[13px] text-muted">{m.followUpDaysHelp}</p>
+        </div>
+      )}
       <Message state={state} />
       {state.done && !pending && <p role="status" className="font-semibold text-ok">{m.saved}</p>}
       <button type="submit" disabled={pending} className="btn-secondary self-start">{m.saveSettings}</button>

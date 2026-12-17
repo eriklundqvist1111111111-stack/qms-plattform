@@ -175,6 +175,36 @@ Ett nytt ärende ska **klassas** innan något annat görs med det. Den som tar e
 
 Dagarna per allvarlighet är fasta i den här versionen (`SEVERITY_DAYS` i `rules.ts`).
 
+### Utredning
+
+När ärendet är klassat och pågår heter nästa steg **Utred och åtgärda**, i stället för *Lämna till kontroll*.
+
+- **Varför?** frågas en gång i taget, upp till fem gånger. Det första svaret krävs. **Det sista svaret är
+  grundorsaken,** och sparas också som ärendets grundorsak.
+- **Vad var det för sorts orsak?** krävs: kunskap eller utbildning, rutin eller instruktion, utrustning eller
+  material, organisation, bemanning eller tid, lokaler eller arbetsmiljö, leverantör eller annat utifrån,
+  eller annat. Sorten gör att det går att se mönster över tid.
+- **Vad gjordes?** krävs, som i Enkel.
+- Utredningen visas sedan på ärendet under *Utredningen*, med svaren i ordning.
+- Ett ärende som åtgärdades via en länk innan det hann utredas får rutan *Utred ärendet*, och kan inte
+  stängas förrän det är utrett.
+- I en förskola gäller spärren mot barns namn också svaren på Varför?.
+
+### Uppföljning
+
+Ärendet lämnas till **uppföljning**, och läget heter då *Väntar på uppföljning*. Dagen för uppföljningen
+sätts till **14 dagar** efter åtgärden. Antalet dagar ställs in under *Avvikelser → Inställningar* (1–180).
+
+- På dagen står ärendet på översikten: *Följ upp ärende 12*.
+- **Fungerade åtgärden?** *Ja* stänger ärendet, med samma krav som annars (till exempel att en annan person
+  stänger, om företaget har valt det). *Nej* kräver en rad om vad som inte blev bra, och skickar ärendet
+  **tillbaka till utredning**. Utredningen görs om från det som redan står där.
+- Ärendet visar hur många gånger uppföljningen har visat att åtgärden inte fungerade, och vad som stod
+  senast.
+- Uppföljningen går att göra före dagen. Sidan säger när den är planerad.
+
+Flödet är alltså det flygkunderna vill se: rapport, utredning, åtgärd och uppföljning.
+
 ### Avfärda
 
 Den ansvariga kan **avfärda** ett öppet ärende som inte var en avvikelse, till exempel en rapport som
@@ -190,15 +220,17 @@ finns, men nya ärenden behöver inte klassas. Ärenden från tiden med Enkel ä
 ### Mer
 
 Revisionsmappen och exporten av allt har kolumnerna *Typ av händelse*, *Allvarlighet*, *Klart senast*,
-*Avfärdat* och *Orsak till avfärdandet*. Ändringsloggen skriver *Klassade ärende 12* och *Avfärdade ärende
-12*, med orden i stället för koderna.
+*Avfärdat*, *Orsak till avfärdandet*, *Sortens orsak*, *Varför?*, *Följs upp* och *Uppföljningar som inte
+gick bra*. Ändringsloggen skriver *Klassade ärende 12*, *Utredde ärende 12*, *Följde upp ärende 12: åtgärden
+fungerade inte* och *Avfärdade ärende 12*, med orden i stället för koderna.
 
-I koden: `Report.eventType`, `severity`, `dueDate`, `classifiedAt`, `dismissedAt` och `dismissReason`;
-`classifyReport` och `dismissReport` i modulens åtgärder; reglerna sist i `src/modules/reports/rules.ts`.
+I koden: `Report.eventType`, `severity`, `dueDate`, `classifiedAt`, `dismissedAt`, `dismissReason`, `whys`,
+`causeCategory`, `followUpAt`, `followUpNote` och `followUpTries`, och `ReportSettings.followUpDays`;
+`classifyReport`, `investigateReport`, `followUpReport` och `dismissReport` i modulens åtgärder; reglerna sist
+i `src/modules/reports/rules.ts`.
 Tester: `src/modules/reports/__tests__/extended.test.ts` och `e2e/reports-extended.spec.ts`.
 
-Kommer i nästa steg (docs/plan.md): utredning med fem varför, orsakskategori, uppföljning efter 14 dagar,
-och koppling till riskerna.
+Kommer i nästa steg (docs/plan.md): koppling till riskerna, och återkommande och liknande ärenden.
 
 ## På översikten och i menyn
 

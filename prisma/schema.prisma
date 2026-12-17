@@ -735,6 +735,15 @@ model Report {
   /// Avfärdat: stängt utan åtgärd, t.ex. en felaktig rapport, med en orsak.
   dismissedAt   DateTime?
   dismissReason String       @default("")
+  /// Nivån Utökad, utredningen: svaren på "Varför?", upp till fem. Det sista är grundorsaken (cause).
+  whys          String[]     @default([])
+  /// Sortens orsak, t.ex. "routine". Tomt = inte utrett.
+  causeCategory String       @default("")
+  /// Uppföljningen: dagen då någon ska se om åtgärden fungerade. Sätts när ärendet lämnas till uppföljning.
+  followUpAt    DateTime?    @db.Date
+  /// Senaste gången åtgärden inte fungerade: vad som inte blev bra, och hur många gånger det har hänt.
+  followUpNote  String       @default("")
+  followUpTries Int          @default(0)
   /// Det ärendet gäller i en annan modul, t.ex. en leverantör (docs/moduler.md): modulens nyckel, radens id
   /// och namnet när det valdes. Tomt = inget. Visas bara när den modulen är på.
   subjectKind   String       @default("")
@@ -772,6 +781,8 @@ model ReportSettings {
   unit          Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
   /// En annan person än den som åtgärdade ska kontrollera och stänga ärendet.
   verifyByOther Boolean @default(false)
+  /// Nivån Utökad: så många dagar efter åtgärden följs ärendet upp.
+  followUpDays  Int     @default(14)
 }
 
 /// Räkneverket för ärendenas löpnummer, en rad per enhet. Ett nummer återanvänds aldrig, inte ens om

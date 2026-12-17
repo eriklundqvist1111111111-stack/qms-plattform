@@ -191,3 +191,51 @@ export const classifySchema = z.object({
 
 /** Avfärda: stänga något som inte var en avvikelse, med en orsak. */
 export const dismissSchema = z.object({ reason: z.string().trim().min(3, "errDismissReason").max(500, "errDismissReason") });
+
+// --- Nivån Utökad, del 2: utredningen med "Varför?" fem gånger, orsakens sort, och uppföljningen. ---
+
+export const MAX_WHYS = 5;
+
+/** Sortens orsak. Gör att det går att se mönster: är det oftast rutinerna, eller utrustningen? */
+export const CAUSE_CATEGORIES = ["knowledge", "routine", "equipment", "organisation", "environment", "external", "other"] as const;
+export type CauseCategory = (typeof CAUSE_CATEGORIES)[number];
+
+export function causeCategoryLabel(category: string, m: ReportMessages): string {
+  return ({ knowledge: m.catKnowledge, routine: m.catRoutine, equipment: m.catEquipment, organisation: m.catOrganisation, environment: m.catEnvironment, external: m.catExternal, other: m.catOther } as Record<string, string>)[category] ?? "";
+}
+
+export const FOLLOW_UP_DAYS = 14;
+export const FOLLOW_UP_MIN = 1;
+export const FOLLOW_UP_MAX = 180;
+
+/** Svaren på "Varför?" som de kom från formuläret: tomma tas bort, och högst fem sparas. */
+export function cleanWhys(raw: unknown[]): string[] {
+  return raw.map((v) => (typeof v === "string" ? v.trim() : "")).filter(Boolean).map((v) => v.slice(0, 500)).slice(0, MAX_WHYS);
+}
+
+/** Grundorsaken är det sista svaret: det man kom fram till. */
+export const rootCause = (whys: string[]) => whys[whys.length - 1] ?? "";
+
+/** Är ärendet utrett? Minst ett svar på Varför, och en sorts orsak. */
+export function isInvestigated(r: { whys: string[]; causeCategory: string }): boolean {
+  return r.whys.length > 0 && r.causeCategory !== "";
+}
+
+export const investigationSchema = z.object({ causeCategory: z.enum(CAUSE_CATEGORIES, "errCauseCategory") });
+
+/** Dagen för uppföljningen: så många dagar efter att ärendet åtgärdades. */
+export function followUpDay(fixedDay: string, days: number): string {
+  const d = new Date(`${fixedDay}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Är det dags att följa upp? */
+export function followUpDue(r: { status: string; followUpAt: Date | null }, today: string): boolean {
+  return r.status === "VERIFY" && r.followUpAt !== null && r.followUpAt.toISOString().slice(0, 10) <= today;
+}
+
+/** Uppföljningen: fungerade åtgärden? Vid Nej krävs en rad om vad som inte blev bra. */
+export const followUpSchema = z.object({ worked: z.enum(["yes", "no"], "errFollowUpChoice"), note: z.string().trim().max(2000).default("") });
+
+export const followUpDaysSchema = z.coerce.number().int().min(FOLLOW_UP_MIN).max(FOLLOW_UP_MAX);

@@ -18,10 +18,10 @@ import { subjectsFor } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { sortByKey } from "@/modules/reports/content-for";
 import { messages } from "@/modules/reports/messages";
-import { AV_NEEDS, avState, eventTypeLabel, excerpt, isLate, kindLabel, SEVERITY_DAYS, severityLabel, severityTone, statusLabel, statusTone, stepsFrom, todoState, type Status } from "@/modules/reports/rules";
+import { AV_NEEDS, avState, causeCategoryLabel, eventTypeLabel, excerpt, isInvestigated, isLate, MAX_WHYS, kindLabel, SEVERITY_DAYS, severityLabel, severityTone, statusLabel, statusTone, stepsFrom, todoState, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
 import { privacyFor } from "@/packs/privacy-for";
-import { ActionForm, AvReportForm, ClassifyForm, CloseForm, DismissForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, SubjectForm, TakeForm, TodoList } from "../forms";
+import { ActionForm, AvReportForm, ClassifyForm, CloseForm, DismissForm, FollowUpForm, InvestigateForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, SubjectForm, TakeForm, TodoList } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -64,6 +64,10 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const dismissed = report.dismissedAt !== null;
   // Ett oklassat ärende ska klassas innan något annat görs med det.
   const mustClassify = extended && !classified && status !== "DONE" && canWrite(user.role);
+  // Del 2: utredningen med Varför?, och uppföljningen efter åtgärden.
+  const investigated = isInvestigated(report);
+  const today = todayIso();
+  const followDay = report.followUpAt ? toIso(report.followUpAt) : null;
   // Arbetsmiljöverket: bara för avvikelser, och bara när modulen Arbetsmiljö är på.
   // Paketets sort, om ärendet har en: namnet, det som ska göras efteråt, och om Arbetsmiljöverket gäller.
   const sort = sortByKey(report.kind);
@@ -83,6 +87,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     // Klassningen visas när den finns, också om företaget har gått tillbaka till nivån Enkel.
     ...(classified ? ([[m.eventType, eventTypeLabel(report.eventType, m)], [m.severity, severityLabel(report.severity, m)]] as [string, string][]) : []),
     ...(report.dueDate ? ([[m.dueDate, toIso(report.dueDate)]] as [string, string][]) : []),
+    ...(followDay && status === "VERIFY" ? ([[m.followUpAt, followDay]] as [string, string][]) : []),
   ];
 
   return (
@@ -127,7 +132,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         <section aria-labelledby="rep-state-title" className="bg-soft-card flex min-w-0 flex-[1_1_280px] flex-col gap-3 rounded-2xl p-6">
           <h2 id="rep-state-title" className="h2 text-brand-deep">{m.state}</h2>
           <div className="flex flex-wrap gap-2">
-            <Chip tone={dismissed ? "neutral" : statusTone(status)}>{dismissed ? m.dismissed : statusLabel(status, m)}</Chip>
+            <Chip tone={dismissed ? "neutral" : statusTone(status)}>{dismissed ? m.dismissed : extended && status === "VERIFY" ? m.statusFollowUp : statusLabel(status, m)}</Chip>
             {classified && <Chip tone={severityTone(report.severity)}>{eventTypeLabel(report.eventType, m)} · {severityLabel(report.severity, m)}</Chip>}
             {extended && !classified && status !== "DONE" && <Chip tone="warn">{m.notClassified}</Chip>}
             {late && <Chip tone="danger">{m.late}</Chip>}
@@ -191,6 +196,25 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </section>
       )}
 
+      {/* Nivån Utökad: utredningen, med svaren på Varför? i ordning. */}
+      {report.whys.length > 0 && (
+        <section aria-labelledby="rep-inv-title" className="card flex flex-col gap-3 p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="rep-inv-title" className="h2">{m.investigationTitle}</h2>
+            {report.causeCategory && <Chip tone="neutral">{causeCategoryLabel(report.causeCategory, m)}</Chip>}
+          </div>
+          <ol className="flex flex-col gap-2">
+            {report.whys.map((why, i) => (
+              <li key={i} className="flex flex-col">
+                <span className="text-sm text-muted">{i === 0 ? m.whyFirst : fmt(m.whyNext, { n: i + 1 })}{i === report.whys.length - 1 ? ` · ${m.rootCause}` : ""}</span>
+                <span className="min-w-0 break-words whitespace-pre-line">{why}</span>
+              </li>
+            ))}
+          </ol>
+          {report.followUpTries > 0 && <p className="rounded-2xl bg-warn-bg px-4 py-3 font-semibold text-warn">{fmt(m.followUpFailedLine, { n: report.followUpTries, note: report.followUpNote })}</p>}
+        </section>
+      )}
+
       {(report.cause || report.fix || report.verifyNote) && (
         <section aria-labelledby="rep-done-title" className="card flex flex-col gap-3 p-6">
           <h2 id="rep-done-title" className="h2">{m.fixTitle}</h2>
@@ -228,10 +252,12 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       {steps.includes("fix") && !mustClassify && (
         <section aria-labelledby="rep-fix-title" className="no-print card flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
-            <h2 id="rep-fix-title" className="h2">{m.markFixed}</h2>
-            <p className="text-sm text-muted">{m.fixHelp}</p>
+            <h2 id="rep-fix-title" className="h2">{extended ? m.investigateTitle : m.markFixed}</h2>
+            <p className="max-w-[75ch] text-sm text-muted">{extended ? m.investigateHelp : m.fixHelp}</p>
           </div>
-          <FixForm m={m} id={report.id} cause={report.cause} fix={report.fix} privacy={privacy} />
+          {extended
+            ? <InvestigateForm m={m} id={report.id} whys={report.whys} causeCategory={report.causeCategory} fix={report.fix} withFix max={MAX_WHYS} privacy={privacy} />
+            : <FixForm m={m} id={report.id} cause={report.cause} fix={report.fix} privacy={privacy} />}
           <details className="border-t border-line pt-1">
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.changeResponsible}</summary>
             <TakeForm m={m} id={report.id} people={people} me={user.id} current={report.responsibleId} />
@@ -243,7 +269,29 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </section>
       )}
 
-      {steps.includes("close") && !mustClassify && (
+      {/* Nivån Utökad: ett ärende som åtgärdades via en länk innan det hann utredas. */}
+      {extended && steps.includes("close") && !mustClassify && !investigated && (
+        <section aria-labelledby="rep-invonly-title" className="no-print card flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="rep-invonly-title" className="h2">{m.investigateOnlyTitle}</h2>
+            <p className="max-w-[75ch] text-sm text-muted">{m.investigateOnlyHelp}</p>
+          </div>
+          <InvestigateForm m={m} id={report.id} whys={report.whys} causeCategory={report.causeCategory} fix="" withFix={false} max={MAX_WHYS} privacy={privacy} />
+        </section>
+      )}
+
+      {extended && steps.includes("close") && !mustClassify && investigated && (
+        <section aria-labelledby="rep-follow-title" className="no-print card flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="rep-follow-title" className="h2">{m.followUpTitle}</h2>
+            <p className="text-sm text-muted">{m.followUpHelp}</p>
+            {followDay && <p className={followDay <= today ? "font-semibold" : "text-sm text-muted"}>{fmt(followDay <= today ? m.followUpDueNow : m.followUpPlanned, { day: followDay })}</p>}
+          </div>
+          {mustBeOther ? <p className="rounded-2xl bg-info-bg px-4 py-3 font-semibold text-info">{m.otherMustClose}</p> : <FollowUpForm m={m} id={report.id} privacy={privacy} />}
+        </section>
+      )}
+
+      {!extended && steps.includes("close") && !mustClassify && (
         <section aria-labelledby="rep-close-title" className="no-print card flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
             <h2 id="rep-close-title" className="h2">{m.verifyTitle}</h2>
