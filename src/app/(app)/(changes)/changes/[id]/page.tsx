@@ -3,17 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
-import { toIso } from "@/core/dates";
+import { toIso, todayIso } from "@/core/dates";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { changesContent } from "@/modules/changes/content-for";
 import { messages } from "@/modules/changes/messages";
-import { assessmentOf, canApprove, changeNo, stageLabel, stageTone } from "@/modules/changes/rules";
+import { assessmentOf, canApprove, canDrive, changeNo, FOLLOW_UP_DAYS, stageLabel, stageTone } from "@/modules/changes/rules";
 import { adminCount, changeActions, loadChange, loadPeople } from "@/modules/changes/store";
 import { requireModule } from "@/modules/guard";
-import { ApproveForm, AssessForm, ProposalForm, RejectForm } from "../parts";
+import { ApproveForm, AssessForm, FinishForm, FollowUpForm, ProposalForm, RejectForm } from "../parts";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -40,8 +40,12 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
   const assessed = change.assessedAt !== null;
   const done = actions.filter((a) => a.doneAt).length;
   // Var i stegen ändringen står: 1 förslag, 2 bedömning, 3 godkännande, 4 genomförande.
-  const now = stage === "proposed" ? 2 : stage === "assessed" ? 3 : 4;
-  const steps = [m.step1, m.step2, m.step3, m.step4];
+  const now = stage === "proposed" ? 2 : stage === "assessed" ? 3 : stage === "doing" ? 4 : stage === "followup" ? 5 : 6;
+  const steps = [m.step1, m.step2, m.step3, m.step4, m.step5];
+  const today = todayIso();
+  const drives = canDrive({ id: user.id, isAdmin: admin, canWrite: write }, change);
+  const approved = stage === "doing" || stage === "followup" || stage === "closed";
+  const followDay = change.followUpAt ? toIso(change.followUpAt) : null;
 
   return (
     <>
@@ -52,7 +56,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
       {stage !== "rejected" && (
         <section aria-labelledby="change-steps-title" className="card flex flex-col gap-3 p-6">
           <h2 id="change-steps-title" className="h2">{m.stepsTitle}</h2>
-          <ol className="grid gap-2 sm:grid-cols-4">
+          <ol className="grid gap-2 sm:grid-cols-5">
             {steps.map((label, i) => {
               const n = i + 1;
               const state = n < now ? m.stepDone : n === now ? m.stepNow : m.stepLater;
@@ -89,6 +93,8 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
           <div className="contents"><dt className="text-sm text-muted">{m.colResponsible}</dt><dd className="font-medium">{change.responsible?.name ?? m.noResponsible}</dd></div>
         </dl>
         <p className="text-sm text-muted">{fmt(m.proposedBy, { name: change.proposedByName || "–", day: toIso(change.createdAt) })}</p>
+        {/* Uppföljningen visade att det inte blev som tänkt: ändringen bedöms om. */}
+        {open && change.followUpOk === false && <p role="note" className="rounded-2xl bg-surface-2 px-4 py-3 font-semibold break-words">{fmt(m.followBack, { note: change.followUpNote })}</p>}
         {open && write && (mine || admin) && (
           <details className="no-print rounded-2xl bg-surface-2 px-4">
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.edit}</summary>
@@ -158,7 +164,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
         </section>
       )}
 
-      {stage === "doing" && (
+      {approved && (
         <section aria-labelledby="change-doing-title" className="card flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="change-doing-title" className="h2">{m.doingTitle}</h2>
@@ -178,7 +184,30 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
                   </li>
                 ))}
               </ul>
-              <Link href="/plan" className="no-print btn-secondary self-start">{m.openPlan}</Link>
+              {stage === "doing" && <Link href="/plan" className="no-print btn-secondary self-start">{m.openPlan}</Link>}
+            </>
+          )}
+          {stage === "doing" && drives && (
+            <div className="no-print border-t border-line pt-4">
+              {done === actions.length ? <FinishForm m={m} id={change.id} today={today} followUpAt={toIso(new Date(Date.now() + FOLLOW_UP_DAYS * 86_400_000))} /> : <p className="text-sm text-muted">{m.finishOpen}</p>}
+            </div>
+          )}
+          {change.doneAt && <p className="text-sm text-muted">{fmt(m.doneBy, { day: toIso(change.doneAt), name: change.doneByName || "–" })}</p>}
+        </section>
+      )}
+
+      {(stage === "followup" || stage === "closed") && (
+        <section aria-labelledby="change-follow-title" className="card flex flex-col gap-4 p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="change-follow-title" className="h2">{m.followTitle}</h2>
+            {stage === "closed" ? <Chip tone="ok">{m.stageClosed}</Chip> : followDay && followDay < today ? <Chip tone="danger">{fmt(m.followLate, { day: followDay })}</Chip> : null}
+          </div>
+          {stage === "closed" ? (
+            <p className="break-words whitespace-pre-line">{fmt(m.closedBy, { day: change.closedAt ? toIso(change.closedAt) : "–", name: change.closedByName || "–", note: change.followUpNote })}</p>
+          ) : (
+            <>
+              {followDay && followDay >= today && <p className="text-muted">{fmt(m.followWait, { day: followDay })}</p>}
+              {drives && <div className="no-print"><FollowUpForm m={m} id={change.id} /></div>}
             </>
           )}
         </section>

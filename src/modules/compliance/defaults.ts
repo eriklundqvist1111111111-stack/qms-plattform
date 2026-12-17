@@ -157,7 +157,7 @@ const iso9001: RequirementList = {
           text: t("Det finns mätbara mål för kvaliteten, och det står vad som ska göras, av vem, när, och hur resultatet följs upp.", "There are measurable quality objectives, and it says what is to be done, by whom, when, and how the result is followed up."),
         },
         {
-          key: "iso9001.andringar", ref: "6.3",
+          key: "iso9001.andringar", ref: "6.3", evidence: ["changes.handled"],
           text: t("Ändringar i ledningssystemet planeras: syftet, följderna, vem som gör vad, och hur ni ser att ändringen fungerade.", "Changes to the management system are planned: the purpose, the consequences, who does what, and how you see that the change worked."),
         },
       ],

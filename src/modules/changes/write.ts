@@ -81,3 +81,28 @@ export async function rejectChange(db: Db, id: string, reason: string, by: By, n
   const n = await db.change.updateMany({ where: { id: row.id, stage: "assessed" }, data: { stage: "rejected", rejectedAt: now, rejectReason: reason } });
   return n.count === 1 ? "ok" : "gone";
 }
+
+/**
+ * Ändringen är genomförd, och får en dag för uppföljning. Bara när allt i handlingsplanen som kom från
+ * bedömningen är klart.
+ */
+export async function markDone(db: Db, id: string, followUpAt: string, by: By, now = new Date()): Promise<"ok" | "gone" | "open-actions"> {
+  const row = await db.change.findFirst({ where: { id, stage: "doing" }, select: { id: true } });
+  if (!row) return "gone";
+  const open = await db.action.count({ where: { source: SOURCE, sourceKey: { startsWith: `${row.id}:` }, doneAt: null } });
+  if (open > 0) return "open-actions";
+  const n = await db.change.updateMany({ where: { id: row.id, stage: "doing" }, data: { stage: "followup", doneAt: now, doneByName: by.name, followUpAt: fromIso(followUpAt) } });
+  return n.count === 1 ? "ok" : "gone";
+}
+
+/**
+ * Uppföljningen. Blev det som tänkt stängs ändringen. Annars går den tillbaka till bedömning: bedömningen
+ * finns kvar att ändra i, och ändringen ska godkännas på nytt.
+ */
+export async function followUpChange(db: Db, id: string, ok: boolean, note: string, by: By, now = new Date()): Promise<"ok" | "gone"> {
+  const data = ok
+    ? { stage: "closed", followUpOk: true, followUpNote: note, closedAt: now, closedByName: by.name }
+    : { stage: "proposed", followUpOk: false, followUpNote: note, assessedAt: null, approvedById: null, approvedByName: "", approvedAt: null, doneAt: null, doneByName: "", followUpAt: null };
+  const n = await db.change.updateMany({ where: { id, stage: "followup" }, data });
+  return n.count === 1 ? "ok" : "gone";
+}

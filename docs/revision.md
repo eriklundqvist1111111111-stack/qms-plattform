@@ -59,6 +59,7 @@ kan ha det på annat sätt, och bedömer det självt.
 | `crisis.plan` | Krisplan | Krisplanen är fastställd. Inte fastställd: brist. Skulle ha gåtts igenom (mer än ett år): se över. Ingen kravlista pekar på det än. |
 | `deliveries.checked` | Leveranser | Minst en leverans är kontrollerad de senaste trettio dagarna. Annars: se över. |
 | `logs.kept` | Loggar | Det som ska mätas är mätt i tid och inom gränserna. Inte mätt i tid: se över. Utanför gränsen: brist. |
+| `changes.handled` | Ändringshantering | Ändringar bedöms och följs upp. Inga inlagda, en uppföljning som skulle ha gjorts, eller ett förslag som har väntat mer än trettio dagar: se över. |
 | `compliance.plan` | (grunden) | Handlingsplanen: öppna åtgärder, och om någon är försenad. Grunden har inga krokar, så modulen svarar för den. |
 | `compliance.review` | Revision | Ledningens genomgång är gjord det senaste året. Äldre: se över. Aldrig gjord: brist. |
 

@@ -5,7 +5,7 @@ import { nav, newCompany, openDemo, unique } from "./helpers";
 // sitt lösenord, och det som behöver göras hamnar i handlingsplanen.
 
 test("en ändring föreslås, bedöms och godkänns av en annan ansvarig", async ({ page, browser }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(200_000);
   const email = await newCompany(page, { company: unique(page, "Svetsbolaget"), admin: "Rut Rektor" });
 
   // Modulen är av från början, och finns då inte.
@@ -106,7 +106,67 @@ test("en ändring föreslås, bedöms och godkänns av en annan ansvarig", async
   await p2.getByRole("button", { name: "Lägg in förslaget" }).click();
   await expect(p2.getByRole("heading", { name: "Nattskift i måleriet", level: 1 })).toBeVisible();
   const second = new URL(p2.url()).pathname;
+  // Och ett tredje, som Rut tar hela vägen: genomförd, uppföljd och stängd.
+  await p2.goto("/changes/new");
+  await p2.getByLabel("Vad gäller ändringen?").fill("Flytt av lagret");
+  await p2.getByLabel("Vad ska ändras?").fill("Lagret flyttar till hall C");
+  await p2.getByRole("button", { name: "Lägg in förslaget" }).click();
+  await expect(p2.getByRole("heading", { name: "Flytt av lagret", level: 1 })).toBeVisible();
+  const third = new URL(p2.url()).pathname;
   await other.close();
+
+  // Den första ändringen har åtgärder kvar i handlingsplanen: den går inte att markera som genomförd än.
+  await page.goto(change);
+  await expect(page.getByRole("region", { name: "Det som ska göras" })).toContainText("Ändringen kan markeras som genomförd när allt ovan är klart i handlingsplanen.");
+  await expect(page.getByRole("button", { name: "Markera som genomförd" })).toHaveCount(0);
+
+  // Den tredje har inget att göra: Rut bedömer, godkänner (hon föreslog den inte) och markerar den som genomförd.
+  const allNo = async () => {
+    for (let i = 0; i < 5; i++) await groups.nth(i).getByRole("radio", { name: "Nej" }).check();
+    await assess.getByRole("button", { name: "Spara bedömningen" }).click();
+  };
+  const sign = async () => {
+    const approval = page.getByRole("region", { name: "Godkännande" });
+    await approval.getByLabel("Ditt lösenord").fill("testets-losenord-1");
+    await approval.getByRole("button", { name: "Skriv under och godkänn" }).click();
+  };
+  await page.goto(third);
+  await allNo();
+  await sign();
+  const todoRegion = page.getByRole("region", { name: "Det som ska göras" });
+  await expect(todoRegion).toContainText("Bedömningen gav inget som behöver göras");
+  // Det står på översikten att den kan markeras som genomförd.
+  await page.goto("/overview");
+  await expect(page.getByRole("main")).toContainText("Markera ändringen Ä-3 Flytt av lagret som genomförd");
+  await page.goto(third);
+  const soon = new Date(Date.now() + 30 * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
+  await expect(todoRegion.getByLabel("Följ upp den")).toHaveValue(soon);
+  await todoRegion.getByRole("button", { name: "Markera som genomförd" }).click();
+  const follow = page.getByRole("region", { name: "Uppföljning" });
+  await expect(follow).toContainText(`Ändringen följs upp ${soon}.`);
+  await expect(page.getByRole("region", { name: "Stegen" }).locator("li[aria-current=step]")).toContainText("5. Uppföljning");
+  await page.goto("/changes");
+  await expect(page.getByRole("row").filter({ hasText: "Flytt av lagret" })).toContainText(`Följs upp ${soon}`);
+
+  // Uppföljningen: det blev inte som tänkt. Då går ändringen tillbaka till bedömning.
+  await page.goto(third);
+  await follow.getByRole("radio", { name: "Nej, det blev inte som tänkt" }).check();
+  await expect(follow).toContainText("Då går ändringen tillbaka till bedömning");
+  await follow.getByLabel("Vad såg ni?").fill("Truckarna kommer inte fram");
+  await follow.getByRole("button", { name: "Spara uppföljningen" }).click();
+  await expect(follow).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Förslaget" })).toContainText("Uppföljningen visade att det inte blev som tänkt: Truckarna kommer inte fram");
+  await expect(page.getByRole("region", { name: "Stegen" }).locator("li[aria-current=step]")).toContainText("2. Bedömning");
+  // Andra gången fungerar det, och ändringen stängs.
+  await allNo();
+  await sign();
+  await todoRegion.getByRole("button", { name: "Markera som genomförd" }).click();
+  await follow.getByRole("radio", { name: "Ja, ändringen fungerar" }).check();
+  await follow.getByLabel("Vad såg ni?").fill("Bredare gångar löste det");
+  await follow.getByRole("button", { name: "Spara uppföljningen" }).click();
+  await expect(follow).toContainText("av Rut Rektor. Uppföljningen: Bredare gångar löste det");
+  await expect(follow).toContainText("Stängd");
+  await expect(follow.getByRole("button", { name: "Spara uppföljningen" })).toHaveCount(0);
   await page.goto(second);
   for (let i = 0; i < 5; i++) await groups.nth(i).getByRole("radio", { name: "Nej" }).check();
   await assess.getByRole("button", { name: "Spara bedömningen" }).click();
@@ -118,8 +178,10 @@ test("en ändring föreslås, bedöms och godkänns av en annan ansvarig", async
   await page.goto("/changes");
   await expect(page.getByRole("row").filter({ hasText: "Ny svets i hall B" })).toContainText("Godkänd, genomförs");
   await expect(page.getByRole("row").filter({ hasText: "Nattskift i måleriet" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Visa även avslagna" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Flytt av lagret" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Visa även stängda och avslagna" }).click();
   await expect(page.getByRole("row").filter({ hasText: "Nattskift i måleriet" })).toContainText("Avslagen");
+  await expect(page.getByRole("row").filter({ hasText: "Flytt av lagret" })).toContainText("Stängd");
   await page.goto("/log");
   await expect(page.getByRole("main")).toContainText("Godkände ändringen Ä-1 Ny svets i hall B");
 
@@ -136,8 +198,8 @@ test("en ändring föreslås, bedöms och godkänns av en annan ansvarig", async
 test("demon har två ändringar, och personalen får föreslå men inte bedöma", async ({ page }) => {
   await openDemo(page, "staff");
   await nav(page).getByRole("link", { name: "Ändringar" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "Byte av städleverantör" })).toContainText("Godkänd, genomförs");
-  await page.getByRole("link", { name: "Visa även avslagna" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Byte av städleverantör" })).toContainText("Genomförd, följs upp");
+  await page.getByRole("link", { name: "Visa även stängda och avslagna" }).click();
   await expect(page.getByRole("row").filter({ hasText: "Nattskift i måleriet" })).toContainText("Avslagen");
   await expect(page.getByRole("link", { name: "Föreslå en ändring" })).toBeVisible();
   await page.getByRole("link", { name: "Byte av städleverantör" }).click();
