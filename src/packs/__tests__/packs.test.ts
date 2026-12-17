@@ -17,6 +17,7 @@ import { HOOKS } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { contentProblems as risks } from "@/modules/risks/content";
 import { contentProblems as suppliers } from "@/modules/suppliers/content";
+import { contentProblems as changes } from "@/modules/changes/content";
 import { contentProblems as workenv } from "@/modules/workenv/content";
 import { contentProblems as year } from "@/modules/year/content";
 import { DEFAULT_CONTENT as CRISIS } from "@/modules/crisis/defaults";
@@ -31,7 +32,7 @@ describe("branschpaketen", () => {
   it("modulernas delar av paketen går att använda", () => {
     for (const p of PACKS) {
       const c = p.content;
-      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : []), ...(c.suppliers ? suppliers(c.suppliers) : []), ...(c.equipment ? equipment(c.equipment) : []), ...(c.logs ? logs(c.logs) : []), ...(c.deliveries ? deliveries(c.deliveries) : []), ...(c.crisis ? crisis(c.crisis) : []), ...(c.abuse ? abuse(c.abuse) : []), ...(c.excursions ? excursions(c.excursions) : []), ...(c.compliance ? compliance(c.compliance, new Set(MODULES.flatMap((m) => m.evidence ?? []))) : [])], p.key).toEqual([]);
+      expect([...(c.documents ? documents(c.documents) : []), ...(c.year ? year(c.year) : []), ...(c.checks ? checks(c.checks) : []), ...(c.risks ? risks(c.risks) : []), ...(c.workenv ? workenv(c.workenv) : []), ...(c.fire ? fire(c.fire) : []), ...(c.competence ? competence(c.competence) : []), ...(c.suppliers ? suppliers(c.suppliers) : []), ...(c.equipment ? equipment(c.equipment) : []), ...(c.logs ? logs(c.logs) : []), ...(c.deliveries ? deliveries(c.deliveries) : []), ...(c.crisis ? crisis(c.crisis) : []), ...(c.abuse ? abuse(c.abuse) : []), ...(c.excursions ? excursions(c.excursions) : []), ...(c.changes ? changes(c.changes) : []), ...(c.compliance ? compliance(c.compliance, new Set(MODULES.flatMap((m) => m.evidence ?? []))) : [])], p.key).toEqual([]);
     }
   });
 

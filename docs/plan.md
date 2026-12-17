@@ -430,7 +430,8 @@ behöver inte två nivåer.
 
 - **Internrevision.** Planera revisioner, skriv fynd, och låt varje fynd bli en avvikelse. Krävs av ISO 9001
   (avsnitt 9.2) och är vanligt inom flyg. Liknar Kontroller, men är en egen sak.
-- **Ändringshantering.** En planerad ändring bedöms, godkänns och följs upp innan den görs (inom flyg ofta
+- **Ändringshantering.** Del 1 är klar (docs/andringar.md): förslag, bedömning med fasta frågor och godkännande
+  av en annan ansvarig. Kvar: genomförande, uppföljning och revisionsmappen. En planerad ändring bedöms, godkänns och följs upp innan den görs (inom flyg ofta
   kallat *Management of Change*). Knyter ihop dokument, risker och utbildning.
 
 Inte gjort än: incidentrapporten med PDF och trender för avvikelser. De väntar tills flygkundernas krav är
