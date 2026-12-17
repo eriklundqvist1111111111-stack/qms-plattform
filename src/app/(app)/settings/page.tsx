@@ -183,6 +183,13 @@ export default async function SettingsPage() {
             <Link href="/settings/links" className="btn-secondary mt-auto">{m.readLinks.open}</Link>
           </section>
         )}
+        {admin && !user.isDemo && (
+          <section aria-labelledby="export-all" className="card flex flex-col items-start gap-3 p-6">
+            <h2 id="export-all" className="h2">{m.exportAll.title}</h2>
+            <p className="text-muted">{m.exportAll.cardLead}</p>
+            <Link href="/settings/export" className="btn-secondary mt-auto">{m.exportAll.open}</Link>
+          </section>
+        )}
         {canReadLog(user.role) && (
           <section aria-labelledby="log" className="card flex flex-col items-start gap-3 p-6">
             <h2 id="log" className="h2">{s.log}</h2>

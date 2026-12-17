@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – hämta ut allt
+
+- **En egen export, utöver revisionsmappen.** Revisionsmappen är till för en revisor: en period, Excel, och
+  bara om delen är påslagen. En egen kopia eller en flytt behöver allt, också filer och bilder, och ett
+  format som en dator kan läsa.
+- **Både Excel och JSON.** Excel för den som vill läsa, JSON för den som ska läsa in. JSON-filerna är
+  tabellerna som de är, så att inget tappas på vägen.
+- **Hemligheter väljs bort på fältets namn,** inte med en lista per tabell: ett nytt hemligt fält som heter
+  som de andra följer då aldrig med av misstag.
+- **Filen skickas medan den byggs.** Vercel tar annars inte emot svar över 4,5 MB, och uppladdade filer gör
+  snabbt exporten större än så.
+- **Den ansvariga får sina enheter, ägaren alla.** Rollen gäller per enhet, så den som inte är ansvarig på
+  en enhet ska inte få ut den.
+- **Det loggas vem som hämtade,** eftersom filen innehåller allt.
+
 ## December 2026 – ta bort ett företag
 
 - **Ett företag går att ta bort, med ändringsloggen.** Loggen var låst helt, så att ett riktigt företag inte

@@ -75,6 +75,9 @@ model Unit {
   name      String
   /// Hur många dagar i förväg något visas som "snart": åtgärder, granskning av dokument och aktiviteter i Året.
   warnDays  Int      @default(30)
+  /// När någon senast hämtade ut alla enhetens uppgifter (docs/kunder.md). Sätts för att det ska stå i
+  /// ändringsloggen vem som gjorde det.
+  lastExportAt DateTime?
   createdAt DateTime @default(now())
 
   users       User[]

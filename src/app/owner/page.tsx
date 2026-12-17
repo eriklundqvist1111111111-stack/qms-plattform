@@ -142,6 +142,7 @@ export default async function OwnerPage() {
                         </div>
                         <span className="text-[13px] text-muted">{fmt(o.companyMeta, { pack: packOf(c.pack).name[lang], date: formatDay(c.createdAt, now, lang), n: c._count.accounts })}</span>
                         {c.ownerNote && <span className="text-sm">{c.ownerNote.note}</span>}
+                        <div><a href={`/owner/export?company=${c.id}`} className="btn-text text-sm">{m.exportAll.ownerLink}</a></div>
                         <details className="rounded-2xl bg-surface-2 px-4">
                           <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.statusChange}</summary>
                           <CompanyStatusForm o={o} id={c.id} status={c.status} until={until} note={c.ownerNote?.note ?? ""} />

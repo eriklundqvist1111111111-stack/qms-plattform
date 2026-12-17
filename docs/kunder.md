@@ -20,7 +20,8 @@ Ett nytt företag är aktivt. Demoföretagen är alltid aktiva.
 ### Pausad
 
 - **Alla är läsare** tills ägaren slår på företaget igen. En rad överst på varje sida förklarar varför.
-- **Uppgifterna går att hämta ut.** Den ansvariga når revisionsmappen (docs/revision.md) från raden överst.
+- **Uppgifterna går att hämta ut.** Den ansvariga når *Hämta ut allt* från raden överst, och revisionsmappen
+  (docs/revision.md) om den delen är påslagen.
   Kundens uppgifter är kundens, och mycket av det ska enligt lag gå att visa upp: riskbedömningar,
   olycksrapporter, kontroller.
 - **QR-sidorna fungerar som vanligt.** En olycka eller ett tillbud ska gå att rapportera fast en faktura är
@@ -51,6 +52,47 @@ bara på ägarsidan.
 Byte av läge står i kundens ändringslogg, i namnet *Ägaren av tjänsten*: *Företagets konto pausades*, med
 läget före och efter. Anteckningen ligger i en egen tabell (`OwnerNote`) just för att inte hamna där.
 
+## Hämta ut allt
+
+En zip-fil med allt ett företag har i appen, för en egen kopia eller en flytt till ett annat system. Det är
+också kundens rätt enligt artikel 20 i dataskyddsförordningen (dataportabilitet).
+
+**Vem:** den ansvariga, under *Inställningar → Hämta ut allt*, också när företaget är pausat. Filen gäller
+enheterna där personen är ansvarig. Ägaren hämtar samma fil för alla enheter från ägarsidan, under företagets
+rad, till exempel innan ett företag tas bort.
+
+**Vad som är med,** i en mapp per enhet:
+
+| Mapp | Innehåll |
+| --- | --- |
+| `Excel` | En fil för varje del av appen, som i revisionsmappen (docs/revision.md) men utan gräns i tid. |
+| `Data` | Samma uppgifter som text för datorer (JSON), en fil per tabell i databasen. |
+| `Filer` | Uppladdade filer till dokumenten, i en mapp per dokument och version. |
+| `Bilder` | Bilderna till avvikelserna, i en mapp per avvikelse. |
+| `Ändringslogg` | Loggen som Excel, 5 000 rader per fil. |
+
+I företagets mapp ligger dessutom `Företaget.json` (namn, inställningar, enheter och inloggningarnas
+e-postadresser), logotypen, ändringsloggen som den är sparad med fingeravtrycken i kedjan
+(`andringslogg N.json`), och `LÄS MIG.txt` som förklarar innehållet.
+
+**Vad som inte är med:** lösenord, nycklar till länkar och koder till tvåstegsinloggningen. Alla fält som
+slutar på *hash*, heter *secret* eller innehåller *token* tas bort (`src/core/export-rows.ts`). Filer som
+företaget förvarar själva är inte heller med: registret säger var de finns.
+
+- **Det står i ändringsloggen** vem som hämtade: *Hämtade ut alla uppgifter för Förskolan Eken*.
+- **Filen skickas medan den byggs,** en fil i taget, så att den får bli hur stor som helst. En körning får
+  ta högst fem minuter.
+- Filen innehåller allt, även namn på personal. Den ska förvaras lika säkert som pärmarna på kontoret.
+- Inte i demon.
+
+I koden: `src/modules/export-all.ts` (innehållet), `src/modules/export-units.ts`, `zipStream` i
+`src/core/zip.ts`, sidan `src/app/(app)/settings/export` och `src/app/owner/export`. Fältet
+`Unit.lastExportAt` finns för raden i ändringsloggen. Tester: `export-rows.test.ts`, `zip-stream.test.ts`,
+`export-all.db.test.ts` och `e2e/export-all.spec.ts`.
+
+**En ny tabell kommer med av sig själv** i `Data`, om den står i `src/core/scoped-models.ts`. Ett nytt
+hemligt fält ska heta något som slutar på *hash*, eller *secret*, så att det aldrig följer med.
+
 ## Ta bort ett företag
 
 En kund som har slutat har rätt att få sina uppgifter raderade (artikel 17 i dataskyddsförordningen). Ägaren
@@ -61,8 +103,8 @@ gör det på ägarsidan, under företagets rad: *Ta bort företaget och alla upp
   fillagringen, ägarens anteckning och ändringsloggen. Det går inte att ångra.
 - **Kvar blir en rad** under *Borttagna företag*: namnet, när det lades upp, när det togs bort och hur många
   enheter och personer det hade. Inga uppgifter om personer.
-- **Se till att kunden har fått ut sina uppgifter först.** Pausa i stället för att avsluta om kunden behöver
-  tid: då kan den ansvariga hämta revisionsmappen.
+- **Se till att kunden har fått ut sina uppgifter först:** hämta *Hämta ut allt* från företagets rad innan
+  du tar bort. Pausa i stället för att avsluta om kunden behöver tid: då kan den ansvariga hämta filen själv.
 - Det som finns i Neons historik (docs/sakerhet.md) försvinner när historiken har gått ut.
 
 Ändringsloggen är annars låst i databasen (docs/andringslogg.md). Borttagningen är ett uttalat undantag:
@@ -102,8 +144,7 @@ inställningarna och `passwordLinkByOwner` på ägarsidan. Test: `e2e/password-l
 ## Inte med än
 
 - **Betalning i appen** (kort, automatisk paus). Lägena är desamma då, så inget behöver göras om.
-- **En export av allt** för en kund som vill ha en egen kopia eller flytta: i dag finns revisionsmappen
-  (docs/revision.md), som gäller en period och inte har med uppladdade filer och bilder.
+- **Att läsa in en export** i appen igen. Exporten är till för en egen kopia och för andra system.
 - **"Glömt lösenord?" på inloggningssidan,** där personen får länken på mejl själv. Det kräver en egen domän
   för e-posten (docs/drift.md).
 
