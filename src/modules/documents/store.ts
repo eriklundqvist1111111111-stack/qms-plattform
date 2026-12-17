@@ -27,6 +27,10 @@ export type DocRow = {
   changes: string;
   author: string;
   approver: string;
+  /** Nivån Utökad: externt dokument med utgivare, och dagen dokumentet drogs in. */
+  external: boolean;
+  issuer: string;
+  withdrawnAt: string | null;
 };
 
 export type RegisterFilter = { q?: string; areaId?: string; typeId?: string; status?: string; obsolete?: boolean };
@@ -40,6 +44,8 @@ export async function registerRows(warnDays: number, m: DocMessages, filter: Reg
   const q = filter.q?.trim().slice(0, 100);
   const docs = await prisma.document.findMany({
     where: {
+      // Indragna dokument visas bara tillsammans med de ersatta versionerna.
+      ...(filter.obsolete ? {} : { withdrawnAt: null }),
       ...(filter.areaId ? { areaId: filter.areaId } : {}),
       ...(filter.typeId ? { typeId: filter.typeId } : {}),
       ...(q ? { OR: [{ code: { contains: q, mode: "insensitive" } }, { title: { contains: q, mode: "insensitive" } }, { location: { contains: q, mode: "insensitive" } }] } : {}),
@@ -59,7 +65,8 @@ export async function registerRows(warnDays: number, m: DocMessages, filter: Reg
       rows.push({
         id: d.id, code: d.code, title: d.title, area: d.area.name, type: d.type.name, owner: d.owner?.name ?? null, location: d.location,
         version: v.version, signedAt: toIso(v.signedAt), validMonths: v.validMonths, reviewAt, obsoleteAt: v.obsoleteAt ? toIso(v.obsoleteAt) : null,
-        status: docStatus(reviewAt, !!v.obsoleteAt, today, warnDays, m),
+        status: d.withdrawnAt && !v.obsoleteAt ? { kind: "obsolete", days: 0, tone: "neutral", label: m.statusWithdrawn } : docStatus(reviewAt, !!v.obsoleteAt, today, warnDays, m),
+        external: d.external, issuer: d.issuer, withdrawnAt: d.withdrawnAt ? toIso(d.withdrawnAt) : null,
         reason: v.reason, changes: v.changes,
         author: v.signatures.find((s) => s.role === "author")?.name ?? "", approver: v.signatures.find((s) => s.role === "approver")?.name ?? "",
       });

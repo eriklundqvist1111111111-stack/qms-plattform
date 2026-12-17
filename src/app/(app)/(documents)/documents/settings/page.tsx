@@ -1,3 +1,7 @@
+import { isExtended } from "@/core/levels";
+import { fmt } from "@/core/i18n";
+import { expired, keepYears } from "@/modules/documents/lifecycle";
+import { KeepForm, PurgeButton } from "../approval-parts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Hero } from "@/components/app/hero";
@@ -19,9 +23,11 @@ export default async function DocumentSettingsPage() {
   const user = await requireModule("documents", { admin: true });
   const { m: core } = await getT();
   const m = messages[user.lang];
-  const { areas, types } = await withUnit(user.unitId, async () => ({
+  const { areas, types, keep, old } = await withUnit(user.unitId, async () => ({
     areas: await prisma.documentArea.findMany({ select: { id: true, name: true, _count: { select: { documents: true } } }, orderBy: { name: "asc" } }),
     types: await prisma.documentType.findMany({ select: { id: true, name: true, _count: { select: { documents: true } } }, orderBy: { name: "asc" } }),
+    keep: await keepYears(),
+    old: await expired(await keepYears()),
   }));
   const c = { save: core.common.save, cancel: core.common.cancel, add: core.common.add, remove: core.common.remove, saved: core.settings.saved };
   const lists = [
@@ -54,6 +60,27 @@ export default async function DocumentSettingsPage() {
         {user.fileUpload && <p className="text-sm text-muted">{m.uploadOffNote}</p>}
         <UploadSwitch m={m} on={user.fileUpload} />
       </section>
+
+      {/* Nivån Utökad: hur länge gamla versioner och indragna dokument sparas, och det som får rensas. */}
+      {isExtended(user, "documents") && (
+        <section aria-labelledby="keep-title" className="card flex flex-col gap-4 p-6">
+          <h2 id="keep-title" className="h2">{m.keepTitle}</h2>
+          <p className="max-w-[75ch] text-muted">{m.keepLead}</p>
+          <KeepForm m={m} save={c.save} saved={c.saved} years={keep} />
+          {keep > 0 && (old.versions.length + old.documents.length === 0 ? (
+            <p className="text-sm text-muted">{m.purgeNone}</p>
+          ) : (
+            <div className="flex flex-col gap-3 border-t border-line pt-4">
+              <p className="font-semibold">{m.purgeLead}</p>
+              <ul className="flex list-disc flex-col gap-1 pl-5">
+                {old.documents.map((d) => <li key={d.id}>{fmt(m.purgeDocument, { code: d.code, title: d.title, date: d.until })}</li>)}
+                {old.versions.map((v) => <li key={v.id}>{fmt(m.purgeVersion, { code: v.code, title: v.title, v: v.version, date: v.until })}</li>)}
+              </ul>
+              <PurgeButton m={m} />
+            </div>
+          ))}
+        </section>
+      )}
     </>
   );
 }

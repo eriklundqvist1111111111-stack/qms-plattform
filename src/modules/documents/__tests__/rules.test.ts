@@ -3,7 +3,7 @@ import type { AuditEntry } from "@/core/audit-text";
 import { addMonths, dateStatus, daysBetween, isIsoDate, todayIso } from "@/core/dates";
 import { hooks } from "../hooks";
 import { messages } from "../messages";
-import { canApprove, effectiveDay, isReader, isScheduled, isUpcoming, compareVersions, docStatus, documentSchema, draftSchema, firstError, isCurrent, isPending, monthsLabel, nextVersion, returnSchema, stageLabel, versionSchema } from "../rules";
+import { canApprove, directVersion, keepLabel, keepUntil, withdrawSchema, effectiveDay, isReader, isScheduled, isUpcoming, compareVersions, docStatus, documentSchema, draftSchema, firstError, isCurrent, isPending, monthsLabel, nextVersion, returnSchema, stageLabel, versionSchema } from "../rules";
 
 const m = messages.sv;
 
@@ -168,5 +168,34 @@ describe("fyra ögon (nivån Utökad)", () => {
     expect(isReader(["kim", "omar"], "kim")).toBe(true);
     expect(isReader(["omar"], "kim")).toBe(false);
     expect(hooks.audit!({ tableName: "DocumentReader", operation: "INSERT", oldData: null, newData: { name: "Kim", label: "RUT-012" }, context: null }, "sv")!.title).toBe("Kim ska läsa RUT-012");
+  });
+
+  it("externa dokument registreras direkt av en ansvarig, egna går genom fyra ögon", () => {
+    expect(directVersion(false, { external: false }, false)).toBe("ok");
+    expect(directVersion(true, { external: false }, true)).toBe("four-eyes");
+    expect(directVersion(true, { external: true }, true)).toBe("ok");
+    expect(directVersion(true, { external: true }, false)).toBe("admin");
+    const doc = { code: "iso-9001", title: "ISO 9001", areaId: "a", typeId: "t" };
+    expect(documentSchema.parse(doc)).toMatchObject({ code: "ISO-9001", external: false, issuer: "" });
+    expect(documentSchema.parse({ ...doc, external: "on", issuer: " SIS " })).toMatchObject({ external: true, issuer: "SIS" });
+  });
+
+  it("spartiden räknas från dagen något ersattes eller drogs in", () => {
+    expect(keepUntil("2026-12-18", 3)).toBe("2029-12-18");
+    expect(keepUntil("2024-02-29", 5)).toBe("2029-02-28");
+    expect(keepUntil("2026-12-18", 0)).toBeNull();
+    expect([keepLabel(0, messages.sv), keepLabel(5, messages.sv), keepLabel(10, messages.en)]).toEqual(["Tills vidare", "5 år", "10 years"]);
+    expect(withdrawSchema.safeParse({ reason: "x" }).error?.issues[0]?.message).toBe("errWithdrawReason");
+  });
+
+  it("indraget och taget tillbaka i ändringsloggen", () => {
+    const entry = (oldData: unknown, newData: unknown): AuditEntry => ({ tableName: "Document", operation: "UPDATE", oldData, newData, context: null });
+    const doc = { id: "d", code: "RUT-012", title: "Kalibrering", withdrawnAt: null, withdrawReason: "" };
+    const gone = hooks.audit!(entry(doc, { ...doc, withdrawnAt: "2026-12-18T00:00:00", withdrawReason: "Maskinen är såld" }), "sv")!;
+    expect(gone.title).toBe("Drog in dokumentet RUT-012");
+    expect(gone.labels.withdrawReason).toBe("Varför dras dokumentet in?");
+    expect(hooks.audit!(entry({ ...doc, withdrawnAt: "2026-12-18T00:00:00" }, doc), "sv")!.title).toBe("Tog tillbaka dokumentet RUT-012");
+    const keep = hooks.audit!({ tableName: "DocumentSettings", operation: "UPDATE", oldData: { keepYears: 0 }, newData: { keepYears: 5 }, context: null }, "sv")!;
+    expect([keep.title, keep.show!("keepYears", 5), keep.show!("keepYears", 0)]).toEqual(["Ändrade hur länge gamla dokument sparas", "5 år", "Tills vidare"]);
   });
 });

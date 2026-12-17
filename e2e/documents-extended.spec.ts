@@ -286,3 +286,98 @@ test("utökade dokument: gäller från ett senare datum, läses före det, och u
   await expect(p2.getByText("+ Ny version (utkast)")).toBeVisible();
   await other.close();
 });
+
+test("utökade dokument: externa dokument, dra in och ta tillbaka, spartid och okontrollerad kopia", async ({ page }) => {
+  test.setTimeout(120_000);
+  await newCompany(page, { company: unique(page, "Mätlabbet"), admin: "Rut Rektor" });
+  // Ett eget dokument läggs in med Enkel, så att det har en gällande version.
+  await page.goto("/documents/new");
+  await expect(page.getByLabel("Externt dokument")).toHaveCount(0);
+  await page.getByLabel("ID-nummer").fill("rut-003");
+  await page.getByLabel("Titel").fill("Gamla svarven");
+  await page.getByRole("button", { name: "Lägg in dokumentet" }).click();
+  await expect(page.getByRole("heading", { name: "Gamla svarven", level: 1 })).toBeVisible();
+  const own = new URL(page.url()).pathname;
+  await page.goto("/settings/modules");
+  const level = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Dokument och rutiner" }) }).getByRole("radiogroup", { name: "Nivå: Dokument och rutiner" });
+  await level.getByRole("radio", { name: "Utökad" }).click();
+  await expect(level.getByRole("radio", { name: "Utökad" })).toBeChecked();
+
+  // Ett externt dokument får sin version direkt, utan utkast och godkännande.
+  await page.goto("/documents/new");
+  await expect(page.getByLabel("Signerad")).toHaveCount(0);
+  await page.getByLabel("ID-nummer").fill("iso-9001");
+  await page.getByLabel("Titel").fill("Ledningssystem för kvalitet");
+  await page.getByLabel("Externt dokument").check();
+  await page.getByLabel("Utgivare").fill("SIS");
+  await page.getByLabel("Version").fill("2015");
+  await page.getByLabel("Signerad").fill("2025-03-01");
+  await page.getByRole("button", { name: "Lägg in dokumentet" }).click();
+  await expect(page.getByRole("heading", { name: "Ledningssystem för kvalitet", level: 1 })).toBeVisible();
+  const details = page.getByRole("region", { name: "Uppgifter" });
+  await expect(details).toContainText("Externt");
+  await expect(details).toContainText("SIS");
+  await expect(page.getByRole("region", { name: "Gällande version" }).locator("p").first()).toHaveText("2015");
+  await expect(page.getByRole("region", { name: "Ny version på väg" })).toHaveCount(0);
+  await expect(page.getByText("+ Ny version (utkast)")).toHaveCount(0);
+  // En ny utgåva registreras direkt.
+  await expect(page.getByText("Externt dokument: en ansvarig registrerar en ny utgåva direkt.")).toBeVisible();
+  await page.getByText("+ Registrera en ny version").click();
+  await page.locator("#add-version").fill("2026");
+  await page.locator("#add-signed").fill("2026-11-01");
+  await page.getByRole("button", { name: "Spara versionen" }).first().click();
+  await expect(page.getByRole("region", { name: "Gällande version" }).locator("p").first()).toHaveText("2026");
+
+  // Spartiden: ersatta versioner får en dag de sparas till, och inget har passerat sin tid än.
+  await page.goto("/documents/settings");
+  const keep = page.getByRole("region", { name: "Hur länge sparas gamla versioner?" });
+  await expect(keep.getByLabel("Sparas i")).toHaveValue("0");
+  await keep.getByLabel("Sparas i").selectOption({ label: "3 år" });
+  await keep.getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(keep).toContainText("Inget har passerat sin tid.");
+  await page.goto("/documents");
+  await expect(page.getByRole("row").filter({ hasText: "Ledningssystem för kvalitet" })).toContainText("Externt");
+  await page.getByRole("link", { name: "Ledningssystem för kvalitet" }).click();
+  await expect(page.getByRole("region", { name: "Versioner" }).getByRole("row").filter({ hasText: "Ersatt 2026-11-01" })).toContainText("Sparas till 2029-11-01");
+
+  // En utskrift är en okontrollerad kopia. Raden syns bara på papper.
+  const copy = page.getByText("Okontrollerad kopia.");
+  await expect(copy).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(copy).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("ISO-9001 · version 2026");
+  await page.emulateMedia({ media: "screen" });
+
+  // Det egna dokumentet dras in, med en orsak och lösenordet.
+  await page.goto(own);
+  await page.getByText("Dra in dokumentet", { exact: true }).click();
+  await page.getByLabel("Varför dras dokumentet in?").fill("Svarven är såld");
+  await page.locator("#withdraw-password").fill("fel-losenord-123");
+  await page.getByRole("button", { name: "Skriv under och dra in" }).click();
+  await expect(page.getByRole("main").locator("p[role=alert]")).toHaveText("Lösenordet stämmer inte.");
+  await page.locator("#withdraw-password").fill("testets-losenord-1");
+  await page.getByRole("button", { name: "Skriv under och dra in" }).click();
+  const gone = page.getByRole("region", { name: "Indraget" });
+  await expect(gone).toContainText("av Rut Rektor.");
+  await expect(gone).toContainText("Orsak: Svarven är såld");
+  await expect(gone).toContainText("Det sparas till");
+  // Ett indraget dokument går bara att läsa.
+  await expect(page.getByText("Ändra uppgifterna")).toHaveCount(0);
+  await expect(page.getByText("+ Ny version (utkast)")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Gällande version" })).toHaveCount(0);
+  // Borta ur registret, men kvar bland de ersatta.
+  await page.goto("/documents");
+  await expect(page.getByRole("row").filter({ hasText: "Gamla svarven" })).toHaveCount(0);
+  await page.getByLabel("Visa även ersatta versioner").check();
+  await page.getByRole("button", { name: "Sök", exact: true }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Gamla svarven" })).toContainText("Indraget");
+  // Och det går att ta tillbaka.
+  await page.goto(own);
+  page.once("dialog", (d) => d.accept());
+  await gone.getByRole("button", { name: "Ta tillbaka dokumentet" }).click();
+  await expect(gone).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Gällande version" })).toBeVisible();
+  await page.goto("/log");
+  await expect(page.getByRole("main")).toContainText("Drog in dokumentet RUT-003");
+  await expect(page.getByRole("main")).toContainText("Tog tillbaka dokumentet RUT-003");
+});

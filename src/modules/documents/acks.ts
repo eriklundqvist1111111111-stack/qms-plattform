@@ -57,7 +57,7 @@ export async function toAcknowledge(userId: string): Promise<{ id: string; code:
   const person = await prisma.user.findFirst({ where: { id: userId, active: true, role: { not: "READER" }, readLink: null }, select: { id: true } });
   if (!person) return [];
   const docs = await prisma.document.findMany({
-    where: { mustRead: true },
+    where: { mustRead: true, withdrawnAt: null },
     orderBy: { code: "asc" },
     select: { id: true, code: true, title: true, readers: { select: { userId: true } }, versions: { where: TO_READ, select: { stage: true, signedAt: true, acks: { where: { userId }, select: { id: true } } } } },
   });
@@ -69,7 +69,7 @@ export async function toAcknowledge(userId: string): Promise<{ id: string; code:
 }
 
 async function current(db: Db, documentId: string) {
-  const versions = await db.documentVersion.findMany({ where: { documentId, ...TO_READ, document: { mustRead: true } }, select: { id: true, version: true, stage: true, document: { select: { code: true } } } });
+  const versions = await db.documentVersion.findMany({ where: { documentId, ...TO_READ, document: { mustRead: true, withdrawnAt: null } }, select: { id: true, version: true, stage: true, document: { select: { code: true } } } });
   return target(versions) ?? null;
 }
 

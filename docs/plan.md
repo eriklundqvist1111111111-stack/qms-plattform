@@ -410,7 +410,7 @@ Byggs i den här ordningen, ett steg per PR:
    granskning → Godkänd → Gällande → Ersatt, orsak till ändringen, och underskrift med lösenord. Ingen
    uppladdad fil krävs.
 5. ~~**Dokument, Utökad, del 2**~~ Klart (docs/dokument.md, *Gäller från ett datum* och *Vem ska läsa*): gäller från ett datum, läst före giltighet, och vem som ska läsa.
-6. **Dokument, Utökad, del 3:** utskrifter märkta *Okontrollerad kopia*, dra in ett dokument, hur länge gamla
+6. ~~**Dokument, Utökad, del 3**~~ Klart (docs/dokument.md, *Externa dokument*, *Dra in ett dokument*, *Hur länge gamla versioner sparas* och *Okontrollerad kopia*): utskrifter märkta *Okontrollerad kopia*, dra in ett dokument, hur länge gamla
    versioner sparas, och externa dokument.
 
 Därefter, om en kundgrupp frågar efter det:

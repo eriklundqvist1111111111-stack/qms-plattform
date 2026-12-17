@@ -67,6 +67,7 @@ Hur långt i förväg ett dokument visas som *Snart* styrs av enhetens **varning
 | Utökad: skriva ett utkast och lämna det till granskning | ja | ja | nej |
 | Utökad: godkänna eller skicka tillbaka en version (aldrig sin egen) | ja | nej | nej |
 | Utökad: välja vem som ska läsa, ta bort en godkänd version som väntar | ja | nej | nej |
+| Utökad: externa dokument, dra in och ta tillbaka, spartid och rensning | ja | nej | nej |
 | Ta bort dokument, sköta områden och typer | ja | nej | nej |
 | Kvittera att man har läst, skriva in någon utan inloggning | ja | ja | nej |
 | Bestämma att ett dokument ska kvitteras, ta bort en inskriven kvittens | ja | nej | nej |
@@ -238,8 +239,46 @@ gäller valet fortfarande, men går inte att ändra.
 
 Tester för de här delarna finns i samma filer som ovan.
 
-Kommer i nästa del (docs/plan.md): utskrifter märkta *Okontrollerad kopia*, att dra in ett dokument, hur
-länge gamla versioner sparas, och externa dokument.
+### Externa dokument
+
+En standard, en lag eller leverantörens manual skrivs inte av företaget. Med Utökad kan en ansvarig bocka i
+**Externt dokument** när dokumentet läggs in, och skriva vem som ger ut det (*Utgivare*). Ett externt dokument
+går inte genom fyra ögon (användarens val): ingen i företaget godkänner en standard. En ansvarig lägger in
+det med sin version direkt, och registrerar en ny utgåva direkt. Personal får inte lägga in eller ändra
+externa dokument. Granskningsdagen är påminnelsen om att kontrollera om det har kommit en ny utgåva. Finns
+uppladdning läggs filen på versionen, som i Enkel. Bara en ansvarig ändrar om ett dokument är externt.
+
+### Dra in ett dokument
+
+Ett dokument som inte längre används **dras in** av en ansvarig, med en orsak och lösenordet som underskrift
+(användarens val: en ansvarig räcker, utan fyra ögon). Det går inte medan en ny version väntar.
+
+- Det indragna dokumentet försvinner ur registret, påminnelserna, det som ska kvitteras och gemensamma underlag.
+- Det finns kvar under *Visa även ersatta versioner*, med läget **Indraget**, och sidan visar vem som drog in
+  det, när och varför. Det går bara att läsa: inga nya versioner, filer eller ändringar.
+- En ansvarig kan **ta tillbaka** det. Det går också med Enkel, så att inget blir liggande.
+
+### Hur länge gamla versioner sparas
+
+Under *Områden och typer* (dokumentens inställningar) väljer den ansvariga hur länge ersatta versioner och
+indragna dokument sparas: tills vidare (förvalt), 3, 5 eller 10 år, räknat från dagen de ersattes eller drogs
+in. Historiken visar *Sparas till* på varje ersatt version.
+
+**Inget tas bort av sig självt** (användarens val). Inställningssidan listar det som har passerat sin tid,
+och en ansvarig rensar det med en knapp och en fråga. Då tas versionerna, de indragna dokumenten och deras
+filer bort för gott. Ändringsloggen finns kvar. Den gällande versionen av ett dokument som används rensas
+aldrig. Ett indraget dokuments versioner följer dokumentet, inte sin egen dag.
+
+### Okontrollerad kopia
+
+Med Utökad står det överst på en utskrift av ett dokuments sida och av registret: **Okontrollerad kopia**,
+med dagen den skrevs ut och att den gällande versionen finns i systemet. Raden syns bara på papper
+(`print-only` i `globals.css`). En uppladdad fil som laddas ner och skrivs ut märks inte: appen ändrar inte i
+kundens filer.
+
+I koden: fälten `Document.external`, `issuer`, `withdrawnAt`, `withdrawReason` och `withdrawnByName`,
+tabellen `DocumentSettings` (`keepYears`), och `src/modules/documents/lifecycle.ts`. Tester i samma filer
+som ovan.
 
 ## Inte med än
 

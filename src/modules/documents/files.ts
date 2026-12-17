@@ -13,10 +13,12 @@ export const ownerOf = (versionId: string) => `dokument/${versionId}`;
 
 /** Versionen en fil ska höra till, om den finns på enheten och inte redan har en fil. */
 export async function versionForUpload(versionId: string, draftOnly = false): Promise<{ id: string; label: string } | "gone" | "has-file" | "locked"> {
-  const v = await prisma.documentVersion.findFirst({ where: { id: versionId }, select: { id: true, version: true, stage: true, document: { select: { code: true } }, file: { select: { id: true } } } });
+  const v = await prisma.documentVersion.findFirst({ where: { id: versionId }, select: { id: true, version: true, stage: true, document: { select: { code: true, external: true, withdrawnAt: true } }, file: { select: { id: true } } } });
   if (!v) return "gone";
   // Nivån Utökad: filen hör till utkastet. En version som granskas eller är godkänd ändras inte.
-  if (draftOnly && v.stage !== "draft") return "locked";
+  // Ett externt dokument har inga utkast: där läggs filen på versionen. Ett indraget dokument ändras inte.
+  if (v.document.withdrawnAt) return "locked";
+  if (draftOnly && v.stage !== "draft" && !v.document.external) return "locked";
   return v.file ? "has-file" : { id: v.id, label: `${v.document.code} v${v.version}` };
 }
 

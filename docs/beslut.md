@@ -2,6 +2,19 @@
 
 Nyaste överst.
 
+## December 2026 – dra in, spartid, externa dokument och okontrollerad kopia (Utökad)
+
+- **En ansvarig drar in ett dokument,** med orsak och lösenord (användarens val). Fyra ögon vore tungt för
+  något som sällan händer, och det går att ta tillbaka.
+- **Indraget är inte borttaget.** Dokumentet finns kvar och går att läsa tills det rensas.
+- **Inget rensas av sig självt** (användarens val). Appen visar vad som har passerat sin tid, och en ansvarig
+  rensar. Förvalet är att spara tills vidare.
+- **Spartiden väljs bland 3, 5 och 10 år,** inte fritt. Det räcker för små företag och går inte att skriva fel.
+- **Externa dokument går inte genom fyra ögon** (användarens val), men bara en ansvarig får lägga in och ändra
+  dem. Annars kunde fyra ögon kringgås genom att kalla ett eget dokument externt.
+- **Okontrollerad kopia står på utskrifter av appens sidor,** inte i kundens filer. Appen ändrar aldrig i en
+  uppladdad fil.
+
 ## December 2026 – dokument som gäller från ett datum, och vem som ska läsa (Utökad)
 
 - **Den som skriver väljer dagen versionen ska gälla från** (användarens val). Den står i utkastet, så att

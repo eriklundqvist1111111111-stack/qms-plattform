@@ -1,3 +1,4 @@
+import { isAdmin } from "@/core/roles";
 import { isExtended } from "@/core/levels";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,7 +30,7 @@ export default async function NewDocumentPage() {
         <Link href="/documents" className="btn-on-fade">{m.back}</Link>
       </Hero>
       <section className="card p-6">
-        <NewDocumentForm m={m} areas={areas} types={types} people={people} today={todayIso()} draft={isExtended(user, "documents")} />
+        <NewDocumentForm m={m} areas={areas} types={types} people={people} today={todayIso()} draft={isExtended(user, "documents")} canExternal={isExtended(user, "documents") && isAdmin(user.role)} />
       </section>
     </>
   );

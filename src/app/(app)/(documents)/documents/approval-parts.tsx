@@ -3,8 +3,8 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import type { DocMessages } from "@/modules/documents/messages";
-import { monthsLabel, VALIDITY_MONTHS } from "@/modules/documents/rules";
-import { approveDocVersion, proposeVersion, returnVersion, saveDraft, saveReaders, submitVersion, withdrawVersion, type FormState } from "./actions";
+import { KEEP_YEARS, keepLabel, monthsLabel, VALIDITY_MONTHS } from "@/modules/documents/rules";
+import { approveDocVersion, proposeVersion, purgeDocuments, restoreDocument, returnVersion, saveDraft, saveKeepYears, saveReaders, submitVersion, withdrawDocument, withdrawVersion, type FormState } from "./actions";
 
 /** Nivån Utökad (docs/dokument.md): formulären för fyra ögon på ett dokuments versioner. */
 const START: FormState = { error: null };
@@ -120,5 +120,63 @@ export function ReadersForm({ m, save, saved, id, people, chosen }: { m: DocMess
       <Message state={state} saved={saved} />
       <button type="submit" disabled={pending} className="btn-secondary self-start">{save}</button>
     </form>
+  );
+}
+
+/** Drar in dokumentet: en orsak, och lösenordet som underskrift. */
+export function WithdrawDocForm({ m, id, demo }: { m: DocMessages; id: string; demo: boolean }) {
+  const [state, action, pending] = useActionState(withdrawDocument.bind(null, id), START);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex max-w-xl flex-col gap-3 pt-3 pb-4">
+      <p className="text-sm text-muted">{m.withdrawHelp}</p>
+      <div>
+        <label htmlFor="withdraw-reason" className="label">{m.withdrawReason}</label>
+        <textarea id="withdraw-reason" name="reason" required minLength={3} maxLength={1000} rows={2} className="field" />
+      </div>
+      <div>
+        <label htmlFor="withdraw-password" className="label">{m.password}</label>
+        <input id="withdraw-password" name="password" type="password" autoComplete="current-password" required maxLength={200} className="field" />
+        <p className="pt-1.5 text-[13px] text-muted">{demo ? m.passwordDemo : m.passwordHelp}</p>
+      </div>
+      <Message state={state} />
+      <button type="submit" disabled={pending} className="btn-secondary self-start">{m.withdrawButton}</button>
+    </form>
+  );
+}
+
+/** Tar tillbaka ett indraget dokument, efter en fråga. */
+export function RestoreButton({ m, id }: { m: DocMessages; id: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} aria-busy={pending} className="btn-secondary self-start" onClick={() => { if (window.confirm(m.restoreConfirm)) start(() => restoreDocument(id)); }}>
+      {m.restore}
+    </button>
+  );
+}
+
+/** Hur länge ersatta versioner och indragna dokument sparas. */
+export function KeepForm({ m, save, saved, years }: { m: DocMessages; save: string; saved: string; years: number }) {
+  const [state, action, pending] = useActionState(saveKeepYears, START);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-wrap items-end gap-3">
+      <div className="min-w-48">
+        <label htmlFor="keep-years" className="label">{m.keepLabel}</label>
+        <select id="keep-years" name="keepYears" defaultValue={years} className="field">
+          {KEEP_YEARS.map((n) => <option key={n} value={n}>{keepLabel(n, m)}</option>)}
+        </select>
+      </div>
+      <button type="submit" disabled={pending} className="btn-secondary">{save}</button>
+      <Message state={state} saved={saved} />
+    </form>
+  );
+}
+
+/** Rensar det som har passerat sin tid, efter en fråga. */
+export function PurgeButton({ m }: { m: DocMessages }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} aria-busy={pending} className="btn-secondary self-start" onClick={() => { if (window.confirm(m.purgeConfirm)) start(() => purgeDocuments()); }}>
+      {m.purgeButton}
+    </button>
   );
 }

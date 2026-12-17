@@ -14,7 +14,8 @@ import { approveVersion, createDraft, returnDraft, submitDraft, updateDraft, wit
 import { attachFile, detachFile, filesOfDocument, versionForUpload } from "@/modules/documents/files";
 import { removeFile } from "@/core/files";
 import { messages } from "@/modules/documents/messages";
-import { compareVersions, CURRENT, documentSchema, draftSchema, returnSchema, firstError, formObject, nameSchema, versionSchema } from "@/modules/documents/rules";
+import { keepYears, purgeExpired, restoreDoc, setKeepYears, withdrawDoc } from "@/modules/documents/lifecycle";
+import { compareVersions, CURRENT, directVersion, documentSchema, draftSchema, KEEP_YEARS, returnSchema, withdrawSchema, firstError, formObject, nameSchema, versionSchema } from "@/modules/documents/rules";
 import { requireUser } from "@/core/auth";
 import { isExtended } from "@/core/levels";
 import { checkSignature } from "@/core/sign";
@@ -53,13 +54,17 @@ export async function createDocument(_prev: FormState, form: FormData): Promise<
   const { version, signedAt, validMonths } = ver.data;
   // Nivån Utökad: också ett nytt dokuments första version är ett utkast, som en annan ansvarig godkänner.
   const extended = isExtended(user, "documents");
+  // Ett externt dokument (en standard, en lag) finns bara med Utökad, läggs in av en ansvarig och får sin
+  // version direkt: ingen i företaget godkänner det.
+  const external = extended && doc.data.external;
+  if (external && user.role !== "ADMIN") return { error: m.errExternalAdmin };
   let id: string | "errArea" | "errType";
   try {
     id = await asUser(user, async (db) => {
       const refs = await checkRefs(db, doc.data);
       if (typeof refs === "string") return refs;
-      const created = await db.document.create({ data: { ...doc.data, ownerId: refs.ownerId } });
-      if (extended) await createDraft(db, created.id, { version, validMonths, reason: m.reasonNew, changes: "", validFrom: signedAt }, user);
+      const created = await db.document.create({ data: { ...doc.data, external, issuer: external ? doc.data.issuer : "", ownerId: refs.ownerId } });
+      if (extended && !external) await createDraft(db, created.id, { version, validMonths, reason: m.reasonNew, changes: "", validFrom: signedAt }, user);
       else await db.documentVersion.create({
         data: { documentId: created.id, version, validMonths, signedAt: fromIso(signedAt), reviewAt: fromIso(addMonths(signedAt, validMonths)), createdById: user.id },
       });
@@ -79,11 +84,18 @@ export async function updateDocument(id: string, _prev: FormState, form: FormDat
   const { user, m } = await writer();
   const doc = documentSchema.safeParse(formObject(form));
   if (!doc.success) return { error: firstError(doc.error, m) };
+  const now = await withUnit(user.unitId, () => prisma.document.findFirst({ where: { id }, select: { external: true, issuer: true, withdrawnAt: true } }));
+  if (!now) return { error: m.errNotFound };
+  if (now.withdrawnAt) return { error: m.errWithdrawn };
+  // Bara en ansvarig, med nivån Utökad, ändrar om dokumentet är externt. Annars står det som det var.
+  const mayExternal = isExtended(user, "documents") && user.role === "ADMIN";
+  const external = mayExternal ? doc.data.external : now.external;
+  const issuer = mayExternal ? (external ? doc.data.issuer : "") : now.issuer;
   try {
     const result = await asUser(user, async (db) => {
       const refs = await checkRefs(db, doc.data);
       if (typeof refs === "string") return refs;
-      return (await db.document.updateMany({ where: { id }, data: { ...doc.data, ownerId: refs.ownerId } })).count;
+      return (await db.document.updateMany({ where: { id }, data: { ...doc.data, external, issuer, ownerId: refs.ownerId } })).count;
     });
     if (result === "errArea" || result === "errType") return { error: m[result] };
     if (result === 0) return { error: m.errNotFound };
@@ -96,12 +108,25 @@ export async function updateDocument(id: string, _prev: FormState, form: FormDat
 }
 
 /**
+ * Får versionen registreras eller rättas direkt? Inte i ett indraget dokument, och med nivån Utökad bara i ett
+ * externt dokument och av en ansvarig. Svarar med felet som text, eller null.
+ */
+async function directBlocked(user: Awaited<ReturnType<typeof writer>>["user"], documentId: string, m: Awaited<ReturnType<typeof writer>>["m"]): Promise<string | null> {
+  const doc = await withUnit(user.unitId, () => prisma.document.findFirst({ where: { id: documentId }, select: { external: true, withdrawnAt: true } }));
+  if (!doc) return m.errNotFound;
+  if (doc.withdrawnAt) return m.errWithdrawn;
+  const direct = directVersion(isExtended(user, "documents"), doc, user.role === "ADMIN");
+  return direct === "four-eyes" ? m.extendedNoDirect : direct === "admin" ? m.errExternalAdmin : null;
+}
+
+/**
  * Ny version. Den gällande versionen blir ersatt från den nya versionens signerade datum och finns kvar i
  * historiken. Det nya numret ska vara högre och datumet får inte vara före den gällande versionens.
  */
 export async function addVersion(documentId: string, _prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer();
-  if (isExtended(user, "documents")) return { error: m.extendedNoDirect };
+  const blocked = await directBlocked(user, documentId, m);
+  if (blocked) return { error: blocked };
   const ver = versionSchema.safeParse(formObject(form));
   if (!ver.success) return { error: firstError(ver.error, m) };
   const { version, signedAt, validMonths } = ver.data;
@@ -127,7 +152,8 @@ export async function addVersion(documentId: string, _prev: FormState, form: For
 /** Rättar den gällande versionen (fel nummer, datum eller giltighetstid). */
 export async function correctVersion(documentId: string, _prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer();
-  if (isExtended(user, "documents")) return { error: m.extendedNoDirect };
+  const blocked = await directBlocked(user, documentId, m);
+  if (blocked) return { error: blocked };
   const ver = versionSchema.safeParse(formObject(form));
   if (!ver.success) return { error: firstError(ver.error, m) };
   const { version, signedAt, validMonths } = ver.data;
@@ -248,6 +274,49 @@ export async function withdrawVersion(versionId: string): Promise<void> {
   revalidatePath("/", "layout");
 }
 
+/** Drar in ett dokument som inte längre används. En ansvarig, med en orsak och sitt lösenord. */
+export async function withdrawDocument(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const w = await extendedWriter({ admin: true });
+  if ("error" in w) return { error: w.error };
+  const { user, m } = w;
+  const parsed = withdrawSchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: firstError(parsed.error, m) };
+  const wrong = await signed(user, form, m);
+  if (wrong) return { error: wrong };
+  const res = await asUser(user, (db) => withdrawDoc(db, docId(id), parsed.data.reason, user));
+  if (res !== "ok") return { error: res === "pending" ? m.errWithdrawPending : res === "already" ? m.errWithdrawn : m.errNotFound };
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
+}
+
+/** Tar tillbaka ett indraget dokument. Går även med nivån Enkel, så att inget blir liggande. */
+export async function restoreDocument(id: string): Promise<void> {
+  const { user } = await writer({ admin: true });
+  await asUser(user, (db) => restoreDoc(db, docId(id)));
+  revalidatePath("/", "layout");
+}
+
+/** Hur länge ersatta versioner och indragna dokument sparas. */
+export async function saveKeepYears(_prev: FormState, form: FormData): Promise<FormState> {
+  const w = await extendedWriter({ admin: true });
+  if ("error" in w) return { error: w.error };
+  const years = Number(form.get("keepYears"));
+  if (!(KEEP_YEARS as readonly number[]).includes(years)) return { error: w.m.errValid };
+  await asUser(w.user, (db) => setKeepYears(db, years));
+  revalidatePath("/", "layout");
+  return { error: null, done: Date.now() };
+}
+
+/** Rensar det som har passerat sin tid: ersatta versioner och indragna dokument, med sina filer. */
+export async function purgeDocuments(): Promise<void> {
+  const w = await extendedWriter({ admin: true });
+  if ("error" in w) return;
+  const years = await withUnit(w.user.unitId, () => keepYears());
+  const gone = await asUser(w.user, (db) => purgeExpired(db, years));
+  await Promise.all(gone.files.map((p) => removeFile(p)));
+  revalidatePath("/", "layout");
+}
+
 /** Tar bort ett dokument med alla versioner, t.ex. ett som lades in av misstag. Bara den ansvariga. */
 export async function deleteDocument(id: string, _prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer({ admin: true });
@@ -339,8 +408,8 @@ export async function removeUploaded(fileId: string): Promise<void> {
   const id = String(fileId).slice(0, 40);
   // Nivån Utökad: filen på en version som granskas eller är godkänd tas inte bort.
   if (isExtended(user, "documents")) {
-    const file = await withUnit(user.unitId, () => prisma.documentFile.findFirst({ where: { id }, select: { version: { select: { stage: true } } } }));
-    if (file && file.version.stage !== "draft") return;
+    const file = await withUnit(user.unitId, () => prisma.documentFile.findFirst({ where: { id }, select: { version: { select: { stage: true, document: { select: { external: true } } } } } }));
+    if (file && file.version.stage !== "draft" && !file.version.document.external) return;
   }
   await asUser(user, (db) => detachFile(db, id));
   revalidatePath("/", "layout");
