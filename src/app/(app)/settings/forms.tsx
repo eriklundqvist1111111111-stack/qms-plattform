@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { fmt, type Messages } from "@/core/i18n";
 import type { Role } from "@/core/roles";
-import { inviteUser, reinviteUser, resetTwoStep, saveCompany, saveNotify, saveWarnDays, setRequireTwoStep, setUserActive, type InviteState } from "./actions";
+import { inviteUser, passwordLink, reinviteUser, resetTwoStep, saveCompany, saveNotify, saveWarnDays, setRequireTwoStep, setUserActive, type InviteState } from "./actions";
 
 type S = Messages["settings"];
 
@@ -14,8 +14,8 @@ function LinkBox({ state, s }: { state: InviteState; s: S }) {
   if (!state.link) return null;
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-info-bg p-3">
-      <p className="text-sm font-semibold text-info">{fmt(s.inviteLinkText, { name: state.name ?? "" })}</p>
-      <input readOnly value={state.link} aria-label={s.inviteLinkLabel} className="field id" onFocus={(e) => e.currentTarget.select()} />
+      <p className="text-sm font-semibold text-info">{fmt(state.password ? s.passwordLinkText : s.inviteLinkText, { name: state.name ?? "" })}</p>
+      <input readOnly value={state.link} aria-label={state.password ? s.passwordLinkLabel : s.inviteLinkLabel} className="field id" onFocus={(e) => e.currentTarget.select()} />
     </div>
   );
 }
@@ -66,6 +66,16 @@ export function ActiveToggle({ userId, active, s }: { userId: string; active: bo
     <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => setUserActive(userId, !active))} className="btn-text text-sm">
       {active ? s.deactivate : s.activate}
     </button>
+  );
+}
+
+export function PasswordLinkButton({ userId, s }: { userId: string; s: S }) {
+  const [state, action, pending] = useActionState(passwordLink.bind(null, userId), {});
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-2">
+      <button type="submit" disabled={pending} className="btn-text self-start text-sm">{s.passwordLink}</button>
+      <LinkBox state={state} s={s} />
+    </form>
   );
 }
 

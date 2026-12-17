@@ -1,4 +1,5 @@
 /** Platserna i databasen. QR-sidorna har ingen inloggning: platsen hittas på koden, och enheten kommer från platsen. */
+import { standingOf } from "./company-status";
 import "server-only";
 import { prisma } from "./db";
 import { langOf, type Lang } from "./i18n";
@@ -14,6 +15,8 @@ export async function placeByCode(code: string): Promise<PublicPlace | null> {
   const place = await unscoped(() => prisma.place.findUnique({ where: { code }, include: { unit: { include: { company: true } } } }));
   if (!place || !place.active) return null;
   const company = place.unit.company;
+  // Ett avslutat företag (docs/kunder.md) har inga QR-sidor. Ett pausat har dem kvar.
+  if (standingOf(company, new Date()) === "closed") return null;
   return {
     id: place.id, name: place.name, code: place.code, unitId: place.unitId, unitName: place.unit.name, companyName: company.name,
     lang: langOf(company.language), theme: themeOf(company.theme), company: { isDemo: company.isDemo, modules: company.modules, pack: company.pack },

@@ -9,13 +9,13 @@ import { requireUser } from "@/core/auth";
 import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
 import { getT } from "@/core/i18n/server";
-import { createInvitation } from "@/core/invitations";
+import { createInvitation, createPasswordLink } from "@/core/invitations";
 import { LOGO_MAX_BYTES, logoType } from "@/core/logo";
 import { removeLogo, saveLogo } from "@/core/logo-store";
 import { turnOff } from "@/core/two-step";
 import { themeOf, themeProblems, type ThemeColors } from "@/core/theme";
 
-export type InviteState = { error?: string; link?: string; name?: string; added?: string };
+export type InviteState = { error?: string; link?: string; name?: string; added?: string; password?: boolean };
 
 const NewUser = z.object({
   name: z.string().trim().min(2).max(100),
@@ -58,6 +58,20 @@ export async function reinviteUser(userId: string, _prev: InviteState): Promise<
   });
   if (!found) return { error: s.errHasPassword };
   return { link: `${await baseUrl()}/invite/${found.token}`, name: found.name };
+}
+
+/**
+ * En länk där någon på enheten väljer ett nytt lösenord (docs/kunder.md), för den som har glömt sitt. Länken
+ * visas för den ansvariga, som skickar den vidare. Den tar inte personen förbi tvåstegsinloggningen.
+ */
+export async function passwordLink(userId: string, _prev: InviteState): Promise<InviteState> {
+  const admin = await requireUser({ admin: true });
+  const s = (await getT()).m.settings;
+  if (admin.isDemo) return { error: s.errDemoInvite };
+  if (userId === admin.id) return { error: s.errPasswordLink };
+  const found = await asUser(admin, (db) => createPasswordLink(db, userId));
+  if (!found) return { error: s.errPasswordLink };
+  return { link: `${await baseUrl()}/invite/${found.token}`, name: found.name, password: true };
 }
 
 /** Stänger av eller sätter på en användare på enheten. Ingen kan stänga av sig själv. */

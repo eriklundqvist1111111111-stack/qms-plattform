@@ -3,10 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { resolveAllErrors, resolveError } from "@/core/alarms";
+import { STATUSES } from "@/core/company-status";
+import { setCompanyStatus } from "@/core/company-store";
+import { fromIso } from "@/core/dates";
 import { audited } from "@/core/audit";
 import { baseUrl } from "@/core/base-url";
 import { prisma } from "@/core/db";
-import { withUnit } from "@/core/scope";
+import { userForLogin } from "@/core/accounts";
+import { createPasswordLink } from "@/core/invitations";
+import { unscoped, withUnit } from "@/core/scope";
 import { turnOff } from "@/core/two-step";
 import { addDemoRequest, createDemoLink, deleteDemoRequest } from "@/core/demo-request-store";
 import { demoRequestSchema } from "@/core/demo-requests";
@@ -38,6 +43,44 @@ export async function resolveAllAlarms(): Promise<void> {
 export async function testAlarm(): Promise<void> {
   await requireOwner();
   throw new Error("Provlarm från ägarsidan");
+}
+
+const StatusInput = z.object({
+  companyId: z.string().min(1).max(60),
+  status: z.enum(STATUSES),
+  until: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+  note: z.string().max(500),
+});
+
+/** Ägaren byter en kunds läge: prov, aktiv, pausad eller avslutad (docs/kunder.md). */
+export async function saveCompanyStatus(_prev: AddState, form: FormData): Promise<AddState> {
+  await requireOwner();
+  const { m } = await getT();
+  const parsed = StatusInput.safeParse({ companyId: form.get("companyId"), status: form.get("status"), until: form.get("until") ?? "", note: form.get("note") ?? "" });
+  if (!parsed.success) return { error: m.owner.statusErr };
+  const d = parsed.data;
+  const ok = await setCompanyStatus({ id: null, name: m.twoStep.ownerActor, email: null }, d.companyId, { status: d.status, activeUntil: d.until ? fromIso(d.until) : null, note: d.note });
+  if (!ok) return { error: m.owner.statusErr };
+  revalidatePath("/owner");
+  return { ok: Date.now() };
+}
+
+/**
+ * En lösenordslänk åt en kund som har glömt sitt lösenord och inte har någon ansvarig att be (docs/kunder.md).
+ * Länken visas för ägaren, som skickar den till personen. Loggas på personens enhet, i ägarens namn.
+ */
+export async function passwordLinkByOwner(_prev: LinkState, form: FormData): Promise<LinkState> {
+  await requireOwner();
+  const t = (await getT()).m.twoStep;
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const account = email ? await prisma.account.findUnique({ where: { email }, select: { id: true, company: { select: { isDemo: true } } } }) : null;
+  // Samma rad som vid inloggning: den enhet personen senast arbetade på, och bara om hen kan logga in.
+  const userId = account && !account.company.isDemo ? await userForLogin(account.id) : null;
+  const user = userId ? await unscoped(() => prisma.user.findUnique({ where: { id: userId }, select: { unitId: true } })) : null;
+  if (!userId || !user) return { error: t.ownerPasswordNone };
+  const found = await withUnit(user.unitId, () => audited({ id: null, name: t.ownerActor, email: null }, (db) => createPasswordLink(db, userId)));
+  if (!found) return { error: t.ownerPasswordNone };
+  return { link: `${await baseUrl()}/invite/${found.token}`, name: found.name, email: found.email };
 }
 
 export type KeyState = { error?: string };

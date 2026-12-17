@@ -391,7 +391,8 @@ Steg 12 är därmed klart, och med det de tolv stegen i planen.
 
 ## Senare
 
-- Pris och betalning i appen, och att prova en modul gratis i 30 dagar.
+- Pris och betalning i appen, och att prova en modul gratis i 30 dagar. Kundens läge (prov, aktiv, pausad,
+  avslutad) sköts redan från ägarsidan: docs/kunder.md.
 - Flytt av kundernas uppgifter från de gamla apparna.
 - ~~Kvittens på att personalen har läst ett dokument.~~ Klart (docs/dokument.md).
 - Moduler som redan finns i förskoleappen: kemikalier, lokalen, personalenkäten, arbetsplatsträffen.

@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import { audited } from "@/core/audit";
 import { startSession } from "@/core/auth";
+import { prisma } from "@/core/db";
+import { clearFailures } from "@/core/login-limit";
+import { forgetDevices, startLoginStep } from "@/core/two-step";
 import { fmt, langOf, MESSAGES } from "@/core/i18n";
 import { publicLang } from "@/core/i18n/server";
 import { findInvitation } from "@/core/invitations";
@@ -27,6 +30,18 @@ export async function acceptInvitation(token: string, _prev: string | null, form
       await db.invitation.deleteMany({ where: { userId: inv.userId } });
     }),
   );
+  // Ett nytt lösenord (docs/kunder.md): alla gamla inloggningar loggas ut, och webbläsare som slapp frågan om
+  // kod glöms. Sessioner och betrodda enheter är gemensamma tabeller, utanför enheten.
+  if (inv.reset) {
+    await prisma.session.deleteMany({ where: { user: { accountId: inv.user.accountId } } });
+    await forgetDevices(inv.user.accountId);
+    await clearFailures(inv.user.account.email);
+  }
+  // Länken tar aldrig någon förbi tvåstegsinloggningen: har personen den påslagen återstår koden.
+  if (inv.user.account.twoStepAt) {
+    await startLoginStep(inv.user.accountId);
+    redirect("/login/code");
+  }
   await startSession(inv.userId);
   redirect("/overview");
 }

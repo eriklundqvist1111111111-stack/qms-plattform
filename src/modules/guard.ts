@@ -12,8 +12,8 @@ import { MODULES } from "./registry";
  * - får rollen bara se modulen är personen en läsare där, så att sidorna inte visar något att ändra med;
  * - `write` och `admin` kräver att rollen får arbeta i modulen, respektive att personen är ansvarig.
  */
-export async function requireModule(key: string, opts: { admin?: boolean; write?: boolean } = {}): Promise<SessionUser> {
-  const user = await requireUser({ admin: opts.admin });
+export async function requireModule(key: string, opts: { admin?: boolean; write?: boolean; pausedToo?: boolean } = {}): Promise<SessionUser> {
+  const user = await requireUser({ admin: opts.admin, pausedToo: opts.pausedToo });
   if (!isModuleOn(MODULES, user, key)) notFound();
   const level = levelFor(user.role, key, user.access);
   if (level === "none") notFound();

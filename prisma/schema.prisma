@@ -40,6 +40,12 @@ model Company {
   fileUpload Boolean @default(false)
   /// De ansvariga måste ha tvåstegsinloggning (docs/sakerhet.md). Avstängt från början.
   requireTwoStep Boolean @default(false)
+  /// Kundens läge (docs/kunder.md). Sätts av ägaren på ägarsidan.
+  status      CompanyStatus @default(ACTIVE)
+  /// Prov: provperiodens sista dag. Aktiv: dagen företaget pausas om inget ändras (en varning). Efter dagen
+  /// räknas företaget som pausat. Tomt = ingen gräns.
+  activeUntil DateTime?
+  ownerNote   OwnerNote?
   /// När logotypen senast byttes. Tomt = ingen logotyp. Själva bilden ligger i CompanyLogo.
   logoAt    DateTime?
   createdAt DateTime @default(now())
@@ -153,6 +159,26 @@ model Account {
   loginSteps    LoginStep[]
 
   @@index([companyId])
+}
+
+/// Ägarens egen anteckning om en kund (docs/kunder.md), t.ex. "faktura 1042 förfallen". En egen tabell, så att
+/// den inte hamnar i kundens ändringslogg. Visas bara på ägarsidan.
+model OwnerNote {
+  companyId String   @id
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  note      String
+  updatedAt DateTime @updatedAt
+}
+
+enum CompanyStatus {
+  /// Provar: allt fungerar till och med activeUntil.
+  TRIAL
+  /// Betalande kund: allt fungerar.
+  ACTIVE
+  /// Pausad, t.ex. för en obetald faktura: kunden kan läsa och hämta ut sina uppgifter, men inte ändra.
+  PAUSED
+  /// Avslutad: ingen kommer in.
+  CLOSED
 }
 
 enum UserRole {
@@ -392,6 +418,8 @@ model Invitation {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash String   @unique
   expiresAt DateTime
+  /// Länken är till för ett nytt lösenord åt någon som redan har ett (docs/kunder.md), inte en första inbjudan.
+  reset     Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@index([unitId])

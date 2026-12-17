@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
+import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
 
 type O = Messages["owner"];
 
@@ -20,6 +20,40 @@ export function KeyForm({ o }: { o: O }) {
       </div>
       {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       <button type="submit" disabled={pending} className="btn-primary">{o.open}</button>
+    </form>
+  );
+}
+
+/** Byter en kunds läge (docs/kunder.md). */
+export function CompanyStatusForm({ o, id, status, until, note }: { o: O; id: string; status: string; until: string; note: string }) {
+  const [state, action, pending] = useActionState(saveCompanyStatus, {});
+  const [picked, setPicked] = useState(status);
+  const words = o as Record<string, string>;
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
+      <input type="hidden" name="companyId" value={id} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor={`status-${id}`} className="label">{o.statusTitle}</label>
+          <select id={`status-${id}`} name="status" value={picked} onChange={(e) => setPicked(e.target.value)} className="field">
+            {["TRIAL", "ACTIVE", "PAUSED", "CLOSED"].map((s) => <option key={s} value={s}>{words[`status_${s}`]}</option>)}
+          </select>
+        </div>
+        {(picked === "TRIAL" || picked === "ACTIVE") && (
+          <div>
+            <label htmlFor={`until-${id}`} className="label">{o.statusUntil}</label>
+            <input id={`until-${id}`} name="until" type="date" defaultValue={until} className="field" />
+          </div>
+        )}
+      </div>
+      <p className="max-w-[65ch] text-sm text-muted">{words[`statusHelp_${picked}`]}{(picked === "TRIAL" || picked === "ACTIVE") && ` ${o.statusUntilHelp}`}</p>
+      <div>
+        <label htmlFor={`note-${id}`} className="label">{o.statusNote}</label>
+        <input id={`note-${id}`} name="note" type="text" maxLength={500} defaultValue={note} className="field" />
+      </div>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.ok && <p role="status" className="font-semibold text-ok">{o.statusSaved}</p>}
+      <div><button type="submit" disabled={pending} className="btn-secondary">{o.statusSave}</button></div>
     </form>
   );
 }
@@ -144,6 +178,26 @@ export function ResolveAllAlarmsButton({ a }: { a: A }) {
 export function TestAlarmButton({ a }: { a: A }) {
   const [pending, start] = useTransition();
   return <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => testAlarm())} className="btn-secondary">{a.test}</button>;
+}
+
+export function OwnerPasswordForm({ t }: { t: Messages["twoStep"] }) {
+  const [state, action, pending] = useActionState(passwordLinkByOwner, {});
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col items-start gap-3">
+      <div className="w-full max-w-sm">
+        <label htmlFor="password-email" className="label">{t.ownerEmail}</label>
+        <input id="password-email" name="email" type="email" required className="field" />
+      </div>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.link && (
+        <div className="flex w-full flex-col gap-2 rounded-xl bg-info-bg p-3">
+          <p className="text-sm font-semibold text-info">{fmt(t.ownerPasswordText, { name: state.name ?? "", email: state.email ?? "" })}</p>
+          <input readOnly value={state.link} aria-label={t.ownerPasswordTitle} className="field id" onFocus={(e) => e.currentTarget.select()} />
+        </div>
+      )}
+      <button type="submit" disabled={pending} className="btn-secondary">{t.ownerPasswordSubmit}</button>
+    </form>
+  );
 }
 
 export function ResetTwoStepForm({ t }: { t: Messages["twoStep"] }) {

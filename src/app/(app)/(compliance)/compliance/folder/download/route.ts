@@ -20,7 +20,7 @@ import { listsFor } from "../../load";
  * är på, och ändringsloggen för perioden. Bara den ansvariga. Perioden kommer från adressen och kontrolleras.
  */
 export async function GET(req: Request) {
-  const user = await requireModule("compliance", { admin: true });
+  const user = await requireModule("compliance", { admin: true, pausedToo: true });
   const { m: core, lang } = await getT();
   const m = messages[lang];
   const today = todayIso();

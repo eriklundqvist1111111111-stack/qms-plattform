@@ -75,6 +75,8 @@ function label(field: string, m: Messages["audit"]): string {
 
 /** Ett värde i klartext. */
 export function show(field: string, v: unknown, w: AuditWords): string {
+  // Kundens läge (docs/kunder.md). Modulernas egna lägen visas av modulen själv, före det här.
+  if (field === "status" && typeof v === "string" && (w.m as Record<string, string>)[`status${v}`]) return (w.m as Record<string, string>)[`status${v}`]!;
   if (field === "modules" && Array.isArray(v)) return v.length ? v.map((k) => w.moduleName(String(k))).join(", ") : w.m.valueNone;
   if (field === "access") {
     // Behörighet per roll: "Personal: Leverantörer ser inte; Läsare: Dokument ser inte".
@@ -153,6 +155,7 @@ export function title(entry: AuditEntry, w: AuditWords): string {
   const m = w.m;
   switch (entry.tableName) {
     case "Company":
+      if (op === "UPDATE" && o.status !== n.status && typeof n.status === "string") return (m as Record<string, string>)[`companyStatus_${n.status}`] ?? m.companyChanged;
       return op === "INSERT" ? fmt(m.companyCreated, { name: s(r.name) }) : op === "DELETE" ? fmt(m.companyRemoved, { name: s(r.name) }) : m.companyChanged;
     case "Unit":
       return fmt(op === "INSERT" ? m.unitCreated : op === "DELETE" ? m.unitRemoved : m.unitChanged, { name: s(r.name) });
@@ -173,6 +176,7 @@ export function title(entry: AuditEntry, w: AuditWords): string {
       return fmt(m.userChanged, { name });
     }
     case "Invitation":
+      if (r.reset === true) return fmt(op === "INSERT" ? m.passwordLinkCreated : m.passwordLinkGone, { name: s(ctx.user) || m.someone });
       return fmt(op === "INSERT" ? m.inviteCreated : m.inviteGone, { name: s(ctx.user) || m.someone });
     case "ReadLink": {
       const name = s(r.name);
