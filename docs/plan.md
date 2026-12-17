@@ -399,7 +399,7 @@ behåller allt.
 
 Byggs i den här ordningen, ett steg per PR:
 
-1. **Avvikelser, Utökad, del 1:** nivåvalet som byggkloss, typ av händelse (riskobservation, tillbud,
+1. ~~**Avvikelser, Utökad, del 1**~~ Klart (docs/avvikelser.md, *Nivån Utökad*): nivåvalet som byggkloss, typ av händelse (riskobservation, tillbud,
    allvarligt tillbud, olycka, allvarlig olycka, avvikelse, kundklagomål), allvarlighet som styr slutdatum,
    klassning som ett eget steg, och Avfärda. QR-rapporten är lika enkel i båda nivåerna.
 2. **Avvikelser, Utökad, del 2:** utredning med fem varför, orsakskategori, och uppföljning efter 14 dagar

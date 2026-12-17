@@ -5,11 +5,12 @@ import { Hero } from "@/components/app/hero";
 import { requireUser } from "@/core/auth";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
+import { levelOf } from "@/core/levels";
 import { availableModules, isModuleOn, linkStatus } from "@/core/modules";
 import { isAdmin } from "@/core/roles";
 import { MODULES } from "@/modules/registry";
 import { packOf } from "@/packs/registry";
-import { ModuleToggle } from "./toggle";
+import { LevelPicker, ModuleToggle } from "./toggle";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.modules.title };
@@ -58,6 +59,15 @@ export default async function ModulesPage() {
                   />
                 </div>
                 {mod.demoOnly && <div><Chip tone="info">{t.demoOnly}</Chip></div>}
+                {/* Nivån (src/core/levels.ts): bara för moduler som har en utökad nivå, och bara när modulen är på. */}
+                {mod.extended && on && (
+                  <div className="flex flex-col gap-2 border-t border-line pt-3">
+                    <h3 className="caption">{t.level}</h3>
+                    <LevelPicker moduleKey={mod.key} level={levelOf(user, mod.key)} name={mod.name[lang]} words={{ title: t.level, simple: t.levelSimple, extended: t.levelExtended, failed: m.common.saveFailed }} />
+                    <p className="text-sm leading-5 text-muted"><b className="font-semibold text-ink">{t.levelExtended}:</b> {mod.extended[lang]}</p>
+                    <p className="text-sm leading-5 text-muted">{t.levelKeep}</p>
+                  </div>
+                )}
                 {links.length > 0 && (
                   <div className="flex flex-col gap-2 border-t border-line pt-3">
                     <h3 className="caption">{t.links}</h3>

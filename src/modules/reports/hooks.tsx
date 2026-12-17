@@ -5,6 +5,8 @@ import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
 import { dayKey, formatDay } from "@/core/format";
 import { fmt, type Lang } from "@/core/i18n";
 import { prisma } from "@/core/db";
+import { fromIso, toIso, todayIso } from "@/core/dates";
+import { isExtended } from "@/core/levels";
 import { isModuleOn } from "@/core/modules";
 import { withUnit } from "@/core/scope";
 import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
@@ -12,7 +14,7 @@ import { MODULES } from "../registry";
 import { sortByKey } from "./content-for";
 import { messages } from "./messages";
 import { createReport } from "./report-write";
-import { AV_NEEDS, excerpt, kindLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
+import { AV_NEEDS, eventTypeLabel, excerpt, kindLabel, severityLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
 import { demo } from "./setup";
 import { reportCounts, reportRows } from "./store";
 
@@ -36,7 +38,10 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
     : op === "DELETE" ? fmt(m.auditRemoved, { n: no })
     : !moved && o.fixLink === false && n.fixLink === true ? fmt(m.auditLinkCreated, { n: no })
     : !moved && o.fixLink === true && n.fixLink === false ? fmt(m.auditLinkRemoved, { n: no })
+    : !moved && !o.eventType && n.eventType ? fmt(m.auditClassified, { n: no })
     : !moved ? fmt(m.auditChanged, { n: no })
+    : n.status === "DONE" && n.dismissedAt ? fmt(m.auditDismissed, { n: no })
+    : o.status === "NEW" && n.eventType ? fmt(m.auditClassified, { n: no })
     : n.status === "VERIFY" ? fmt(m.auditFixed, { n: no })
     : n.status === "DONE" ? fmt(m.auditClosed, { n: no })
     : o.status === "NEW" ? fmt(m.auditTaken, { n: no })
@@ -48,6 +53,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       kind: m.fieldKind, todoDone: m.fieldTodo, customer: m.customer, orderNo: m.orderNo, fixedByName: m.fieldFixedByName, fixLink: m.fieldFixLink, fixLinkUntil: m.fieldFixLinkUntil,
       cause: m.cause, fix: m.fix, verifyNote: m.verifyNote, fixedBy: m.fieldFixedBy, fixedAt: m.fieldFixedAt, closedBy: m.fieldClosedBy, closedAt: m.fieldClosedAt,
       serious: m.fieldSerious, avReportedAt: m.fieldAvReportedAt, avReference: m.fieldAvReference, subjectName: m.fieldSubject,
+      eventType: m.eventType, severity: m.severity, dueDate: m.dueDate, classifiedAt: m.fieldClassifiedAt, dismissedAt: m.fieldDismissedAt, dismissReason: m.dismissReason,
     },
     // Om ärendet har en länk visas bara när det ändras, inte på varje nytt ärende.
     hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt", "subjectKind", "subjectId", ...(op === "UPDATE" ? [] : ["fixLink"])],
@@ -60,6 +66,9 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       if (field === "todoDone" && Array.isArray(value)) return value.map((k) => sortByKey(s(r.kind))?.todo.find((t) => t.key === k)?.label[lang] ?? s(k)).join("; ") || "–";
       if (field === "fixLink" && typeof value === "boolean") return value ? m.yes : m.no;
       if (field === "avReportedAt" && typeof value === "string") return value.slice(0, 10);
+      if (field === "eventType" && value) return eventTypeLabel(s(value), m) || undefined;
+      if (field === "severity" && value) return severityLabel(s(value), m) || undefined;
+      if (field === "dueDate" && typeof value === "string") return value.slice(0, 10);
       return undefined;
     },
   };
@@ -72,6 +81,13 @@ export const hooks: ModuleHooks = {
     // Bedömt som allvarligt men inte anmält till Arbetsmiljöverket: det brådskar. Bara när Arbetsmiljö är på.
     const serious = isModuleOn(MODULES, user, AV_NEEDS) ? await withUnit(user.unitId, () => prisma.report.findMany({ where: { serious: true, avReportedAt: null, kind: { not: "complaint" } }, select: { id: true, number: true }, orderBy: { createdAt: "asc" }, take: 3 })) : [];
     const av = serious.map((r) => ({ key: `report-av-${r.id}`, title: fmt(m.todoAv, { n: r.number }), text: m.todoAvText, href: `/reports/${r.id}`, urgent: true }));
+    // Nivån Utökad: ärenden vars dag har gått. De brådskar.
+    const today = todayIso();
+    const late = isExtended(user, "reports")
+      ? await withUnit(user.unitId, () => prisma.report.findMany({ where: { status: { not: "DONE" }, dueDate: { lt: fromIso(today) } }, select: { id: true, number: true, dueDate: true }, orderBy: { dueDate: "asc" }, take: 20 }))
+      : [];
+    if (late.length === 1) av.push({ key: `report-late-${late[0]!.id}`, title: fmt(m.todoLateOne, { n: late[0]!.number }), text: fmt(m.todoLateText, { day: toIso(late[0]!.dueDate!) }), href: `/reports/${late[0]!.id}`, urgent: true });
+    if (late.length > 1) av.push({ key: "reports-late", title: fmt(m.todoLateMany, { n: late.length }), text: fmt(m.todoLateText, { day: toIso(late[0]!.dueDate!) }), href: "/reports", urgent: true });
     const rows = await withUnit(user.unitId, () => reportRows("NEW", 20));
     const first = rows[0];
     if (!first) return av;
@@ -183,10 +199,12 @@ export const hooks: ModuleHooks = {
     const rows = await prisma.report.findMany({ where: { OR: [{ createdAt: range }, { closedAt: range }] }, orderBy: { number: "asc" }, include: { responsible: { select: { name: true } } } });
     return [{
       name: m.exFile,
-      columns: exportColumns(m.exCols, [8, 13, 18, 22, 18, 60, 16, 22, 40, 40, 40, 13, 28, 12, 18]),
+      columns: exportColumns(m.exCols, [8, 13, 18, 22, 18, 60, 16, 22, 40, 40, 40, 13, 28, 12, 18, 20, 14, 13, 13, 40]),
       rows: rows.map((r) => [
         r.number, exportDay(r.createdAt), kindLabel(r.kind, m, sortByKey(r.kind)?.short[ctx.lang]), r.customer || null, r.placeName || null, r.text, statusLabel(r.status as Status, m), r.responsible?.name ?? null,
         r.cause || null, r.fix || null, r.verifyNote || null, exportDay(r.closedAt), r.subjectName || null, r.serious === null ? null : r.serious ? m.yes : m.no, r.avReportedAt,
+        // Nivån Utökad. Tomt för ärenden som inte är klassade.
+        eventTypeLabel(r.eventType, m) || null, severityLabel(r.severity, m) || null, r.dueDate, exportDay(r.dismissedAt), r.dismissReason || null,
       ]),
     }];
   },

@@ -136,6 +136,70 @@ Det är arbetsgivaren som bedömer om händelsen är allvarlig. Är man osäker 
 (av.se, *Anmäl svåra personskador, dödsfall och allvarliga tillbud*, kontrollerat december 2026).
 Appen gör inte anmälan, den håller bara reda på att den är gjord.
 
+## Nivån Utökad
+
+Avvikelserna har två nivåer (docs/moduler.md, *Nivåer*). **Enkel** är allt ovan. **Utökad** väljs under
+*Inställningar → Moduler* och lägger till det som står här. **Att rapportera är lika enkelt i båda nivåerna:**
+skillnaden ligger i hur ärendet handläggs. Upplägget följer hur AeroClean arbetar (bara idéerna, ingen kod).
+
+### Klassning
+
+Ett nytt ärende ska **klassas** innan något annat görs med det. Den som tar emot ärendet väljer:
+
+| Typ av händelse | Betyder |
+| --- | --- |
+| Avvikelse | Något blev fel, ingen fara för människor |
+| Kundklagomål | En kund har klagat. Förvalet för en kundreklamation |
+| Riskobservation | En risk upptäcktes innan något hände |
+| Tillbud | Det kunde ha blivit en skada |
+| Allvarligt tillbud | Det kunde ha blivit en allvarlig skada |
+| Olycka | Någon skadades |
+| Allvarlig olycka | Allvarlig skada |
+
+| Allvarlighet | Ärendet ska vara klart inom |
+| --- | --- |
+| Låg | 30 dagar |
+| Medel | 14 dagar |
+| Hög | 7 dagar |
+| Kritisk | 1 dag |
+
+- På ett **nytt** ärende väljs också den ansvariga, och ärendet går till *Pågår*. *Ta hand om* finns inte med
+  Utökad: klassningen ersätter det steget.
+- **Klart senast** räknas från dagen ärendet klassades första gången. Ändras allvarligheten räknas dagen om
+  från samma dag.
+- Ett ärende vars dag har gått är **Försenat**: det syns i listan, på ärendet, och överst på översikten.
+- Klassningen går att **ändra** så länge ärendet är öppet.
+- **Allvarligt tillbud och allvarlig olycka** besvarar frågan om Arbetsmiljöverket med Ja, om den inte redan
+  är besvarad (se *Arbetsmiljöverket*).
+- Ett ärende som åtgärdades via en länk innan det hann klassas ska klassas innan det kan stängas.
+
+Dagarna per allvarlighet är fasta i den här versionen (`SEVERITY_DAYS` i `rules.ts`).
+
+### Avfärda
+
+Den ansvariga kan **avfärda** ett öppet ärende som inte var en avvikelse, till exempel en rapport som
+skickades av misstag. En orsak krävs. Ärendet stängs utan åtgärd och visas som *Avfärdat*, med orsaken.
+Öppnas det igen är det inte längre avfärdat. I nivån Enkel finns i stället *Ta bort ärendet*.
+
+### Byta nivå
+
+Inget tas bort när nivån byts. Går företaget tillbaka till Enkel står klassningen kvar på ärendena där den
+finns, men nya ärenden behöver inte klassas. Ärenden från tiden med Enkel är oklassade, och klassas när de
+öppnas med Utökad.
+
+### Mer
+
+Revisionsmappen och exporten av allt har kolumnerna *Typ av händelse*, *Allvarlighet*, *Klart senast*,
+*Avfärdat* och *Orsak till avfärdandet*. Ändringsloggen skriver *Klassade ärende 12* och *Avfärdade ärende
+12*, med orden i stället för koderna.
+
+I koden: `Report.eventType`, `severity`, `dueDate`, `classifiedAt`, `dismissedAt` och `dismissReason`;
+`classifyReport` och `dismissReport` i modulens åtgärder; reglerna sist i `src/modules/reports/rules.ts`.
+Tester: `src/modules/reports/__tests__/extended.test.ts` och `e2e/reports-extended.spec.ts`.
+
+Kommer i nästa steg (docs/plan.md): utredning med fem varför, orsakskategori, uppföljning efter 14 dagar,
+och koppling till riskerna.
+
 ## På översikten och i menyn
 
 - **Gör det här först:** nya ärenden att ta hand om. De räknas inte som brådskande, så något försenat

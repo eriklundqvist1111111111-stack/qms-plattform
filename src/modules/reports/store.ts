@@ -6,7 +6,11 @@ import "server-only";
 import { prisma } from "@/core/db";
 import { MAX_QR_REPORTS_PER_10_MIN, type Status } from "./rules";
 
-export type ReportRow = { id: string; number: number; kind: string; customer: string; text: string; placeName: string; responsible: string | null; status: Status; createdAt: Date; photos: number };
+export type ReportRow = {
+  id: string; number: number; kind: string; customer: string; text: string; placeName: string; responsible: string | null; status: Status; createdAt: Date; photos: number;
+  /** Nivån Utökad: klassningen, dagen ärendet ska vara klart, och om det är avfärdat. Tomt när det inte är klassat. */
+  eventType: string; severity: string; dueDate: Date | null; dismissed: boolean;
+};
 
 const ORDER: Record<Status, number> = { NEW: 0, ONGOING: 1, VERIFY: 2, DONE: 3 };
 
@@ -14,12 +18,12 @@ const ORDER: Record<Status, number> = { NEW: 0, ONGOING: 1, VERIFY: 2, DONE: 3 }
 export async function reportRows(status: "open" | "all" | Status = "open", take = 200): Promise<ReportRow[]> {
   const list = await prisma.report.findMany({
     where: status === "all" ? {} : status === "open" ? { status: { not: "DONE" } } : { status },
-    select: { id: true, number: true, kind: true, customer: true, text: true, placeName: true, status: true, createdAt: true, responsible: { select: { name: true } }, _count: { select: { photos: true } } },
+    select: { id: true, number: true, kind: true, customer: true, text: true, placeName: true, status: true, createdAt: true, eventType: true, severity: true, dueDate: true, dismissedAt: true, responsible: { select: { name: true } }, _count: { select: { photos: true } } },
     orderBy: { number: "desc" },
     take,
   });
   return list
-    .map((r) => ({ id: r.id, number: r.number, kind: r.kind, customer: r.customer, text: r.text, placeName: r.placeName, responsible: r.responsible?.name ?? null, status: r.status as Status, createdAt: r.createdAt, photos: r._count.photos }))
+    .map((r) => ({ id: r.id, number: r.number, kind: r.kind, customer: r.customer, text: r.text, placeName: r.placeName, responsible: r.responsible?.name ?? null, status: r.status as Status, createdAt: r.createdAt, eventType: r.eventType, severity: r.severity, dueDate: r.dueDate, dismissed: r.dismissedAt !== null, photos: r._count.photos }))
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.number - a.number);
 }
 

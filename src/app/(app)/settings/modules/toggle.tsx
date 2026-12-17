@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setModule } from "./actions";
+import { setModule, setModuleLevel } from "./actions";
 
 /** Av/på-knappen för en modul. Lime när den är på; ordet säger läget. */
 export function ModuleToggle({ moduleKey, on, label, words }: { moduleKey: string; on: boolean; label: string; words: { on: string; off: string; failed: string } }) {
@@ -26,6 +26,33 @@ export function ModuleToggle({ moduleKey, on, label, words }: { moduleKey: strin
         {on ? words.on : words.off}
       </button>
       {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+    </div>
+  );
+}
+
+/** Valet mellan nivåerna Enkel och Utökad för en modul (src/core/levels.ts). Ordet säger vad som gäller. */
+export function LevelPicker({ moduleKey, level, name, words }: { moduleKey: string; level: "simple" | "extended"; name: string; words: { title: string; simple: string; extended: string; failed: string } }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div role="radiogroup" aria-label={`${words.title}: ${name}`} className="flex flex-wrap items-center gap-2">
+      {(["simple", "extended"] as const).map((l) => (
+        <button
+          key={l}
+          type="button"
+          role="radio"
+          aria-checked={level === l}
+          aria-busy={pending}
+          disabled={pending}
+          onClick={() => {
+            if (l !== level) start(async () => setError(await setModuleLevel(moduleKey, l).catch(() => words.failed)));
+          }}
+          className={`min-h-12 rounded-full border px-5 font-semibold disabled:opacity-60 ${level === l ? "border-transparent bg-brand text-on-brand" : "border-control bg-card text-ink"}`}
+        >
+          {words[l]}
+        </button>
+      ))}
+      {error && <p role="alert" className="basis-full text-sm font-semibold text-danger">{error}</p>}
     </div>
   );
 }
