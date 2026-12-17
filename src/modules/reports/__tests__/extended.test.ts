@@ -91,3 +91,43 @@ describe("nivån Utökad: utredningen och uppföljningen", () => {
     expect(none.success ? null : firstError(none.error, m)).toBe("Välj om åtgärden fungerade.");
   });
 });
+
+describe("nivån Utökad: liknande och återkommande ärenden", () => {
+  const base = { eventType: "incident", placeId: "p1", subjectKind: "", subjectId: "", refKind: "", refId: "", causeCategory: "routine" };
+
+  it("liknar varandra: samma sak, samma risk, eller samma typ på samma plats eller med samma sorts orsak", async () => {
+    const { isSimilar } = await import("../rules");
+    expect(isSimilar(base, { ...base })).toBe(true);
+    // Samma typ och plats, annan orsak. Samma typ och orsak, annan plats.
+    expect(isSimilar(base, { ...base, causeCategory: "equipment" })).toBe(true);
+    expect(isSimilar(base, { ...base, placeId: "p2" })).toBe(true);
+    // Samma plats och orsak men en annan typ av händelse liknar inte.
+    expect(isSimilar(base, { ...base, eventType: "deviation" })).toBe(false);
+    expect(isSimilar(base, { ...base, placeId: "p2", causeCategory: "equipment" })).toBe(false);
+    // Oklassade ärenden liknar inte varandra bara för att platsen är densamma.
+    expect(isSimilar({ ...base, eventType: "" }, { ...base, eventType: "" })).toBe(false);
+    // Utan plats och utan orsak finns inget att jämföra.
+    expect(isSimilar({ ...base, placeId: null, causeCategory: "" }, { ...base, placeId: null, causeCategory: "" })).toBe(false);
+    // Samma leverantör eller samma risk räcker, oavsett typ.
+    const supplier = { ...base, eventType: "deviation", placeId: null, causeCategory: "", subjectKind: "suppliers", subjectId: "s1" };
+    expect(isSimilar(supplier, { ...supplier, eventType: "complaint" })).toBe(true);
+    expect(isSimilar(supplier, { ...supplier, subjectId: "s2" })).toBe(false);
+    expect(isSimilar(supplier, { ...supplier, subjectKind: "equipment" })).toBe(false);
+    const risk = { ...base, eventType: "", placeId: null, causeCategory: "", refKind: "risks", refId: "r1" };
+    expect(isSimilar(risk, { ...risk, eventType: "accident" })).toBe(true);
+    expect(isSimilar(risk, { ...risk, refId: "r2" })).toBe(false);
+  });
+
+  it("återkommande: minst tre liknande, det här medräknat, inom 90 dagar", async () => {
+    const { isRecurring, RECURRING_COUNT, RECURRING_DAYS } = await import("../rules");
+    expect([RECURRING_COUNT, RECURRING_DAYS]).toEqual([3, 90]);
+    const at = new Date("2026-12-16T10:00:00Z");
+    const days = (n: number) => new Date(at.getTime() + n * 86_400_000);
+    expect(isRecurring(at, [])).toBe(false);
+    expect(isRecurring(at, [days(-10)])).toBe(false);
+    expect(isRecurring(at, [days(-10), days(-80)])).toBe(true);
+    expect(isRecurring(at, [days(-10), days(-100)])).toBe(false);
+    // Också ärenden som kom efter räknas, så att det äldsta ärendet i en serie märks.
+    expect(isRecurring(at, [days(5), days(40)])).toBe(true);
+  });
+});

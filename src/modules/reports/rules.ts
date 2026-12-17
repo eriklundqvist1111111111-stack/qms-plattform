@@ -239,3 +239,34 @@ export function followUpDue(r: { status: string; followUpAt: Date | null }, toda
 export const followUpSchema = z.object({ worked: z.enum(["yes", "no"], "errFollowUpChoice"), note: z.string().trim().max(2000).default("") });
 
 export const followUpDaysSchema = z.coerce.number().int().min(FOLLOW_UP_MIN).max(FOLLOW_UP_MAX);
+
+// --- Nivån Utökad, del 3: hänvisning till en annan modul (en risk), och liknande och återkommande ärenden. ---
+
+/** Det som jämförs när två ärenden kan vara samma sak som händer igen. */
+export type Comparable = { eventType: string; placeId: string | null; subjectKind: string; subjectId: string; refKind: string; refId: string; causeCategory: string };
+
+/**
+ * Liknar två ärenden varandra? Ja om de gäller samma sak (t.ex. samma leverantör) eller hänvisar till samma
+ * risk, eller är samma typ av händelse och dessutom på samma plats eller med samma sorts orsak.
+ */
+export function isSimilar(a: Comparable, b: Comparable): boolean {
+  if (a.subjectId && a.subjectKind === b.subjectKind && a.subjectId === b.subjectId) return true;
+  if (a.refId && a.refKind === b.refKind && a.refId === b.refId) return true;
+  if (!a.eventType || a.eventType !== b.eventType) return false;
+  return (a.placeId !== null && a.placeId === b.placeId) || (a.causeCategory !== "" && a.causeCategory === b.causeCategory);
+}
+
+/** Så långt bakåt letar appen efter liknande ärenden. */
+export const SIMILAR_MONTHS = 12;
+/** Återkommande: minst så här många liknande ärenden, det här medräknat, inom så här många dagar. */
+export const RECURRING_COUNT = 3;
+export const RECURRING_DAYS = 90;
+
+/** Är ärendet återkommande? `others`: när de liknande ärendena kom in. */
+export function isRecurring(createdAt: Date, others: Date[]): boolean {
+  const span = RECURRING_DAYS * 86_400_000;
+  return others.filter((d) => Math.abs(d.getTime() - createdAt.getTime()) <= span).length + 1 >= RECURRING_COUNT;
+}
+
+/** Modulen som hänvisningen till riskregistret hör ihop med. */
+export const REF_NEEDS = "risks";

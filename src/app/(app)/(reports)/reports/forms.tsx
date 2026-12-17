@@ -11,7 +11,7 @@ import { MAX_PHOTOS, PHOTO_MAX_SIDE } from "@/modules/reports/rules";
 import { FIX_LINK_DAYS } from "@/modules/reports/rules";
 import { OTHER, SortPicker, type SortView } from "@/modules/reports/sort-picker";
 import type { PrivacyWords } from "@/packs/privacy-for";
-import { addReportAction, assessSerious, classifyReport, closeReport, dismissReport, followUpReport, investigateReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setSubject, takeReport, toggleTodo, type FormState } from "./actions";
+import { addReportAction, assessSerious, classifyReport, closeReport, dismissReport, followUpReport, investigateReport, createInApp, deleteReport, dropFixLink, fixReport, makeFixLink, markAvReported, reopenReport, saveSettings, setReference, setSubject, takeReport, toggleTodo, type FormState } from "./actions";
 
 type Option = { id: string; name: string };
 /** Det ett ärende kan gälla i en annan påslagen modul, t.ex. leverantörerna. */
@@ -47,6 +47,25 @@ export function SubjectForm({ m, id, groups, chosen }: { m: ReportMessages; id: 
       <Message state={state} />
       {state.done && !pending && <p role="status" className="font-semibold text-ok">{m.saved}</p>}
       <button type="submit" disabled={pending} className="btn-secondary self-start">{m.subjectSave}</button>
+    </form>
+  );
+}
+
+/** Nivån Utökad: koppla ärendet till något i en annan modul, t.ex. en risk. Tomt val tar bort kopplingen. */
+export function ReferenceForm({ m, id, kind, label, none, items, chosen }: { m: ReportMessages; id: string; kind: string; label: string; none: string; items: Option[]; chosen: string }) {
+  const [state, action, pending] = useActionState(setReference.bind(null, id), START);
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+      <div className="max-w-xl">
+        <label htmlFor={`rep-ref-${kind}`} className="label">{label}</label>
+        <select id={`rep-ref-${kind}`} name="ref" defaultValue={chosen ? `${kind}:${chosen}` : ""} className="field">
+          <option value="">{none}</option>
+          {items.map((i) => <option key={i.id} value={`${kind}:${i.id}`}>{i.name}</option>)}
+        </select>
+      </div>
+      <Message state={state} />
+      {state.done && !pending && <p role="status" className="font-semibold text-ok">{m.saved}</p>}
+      <button type="submit" disabled={pending} className="btn-secondary self-start">{m.refSave}</button>
     </form>
   );
 }

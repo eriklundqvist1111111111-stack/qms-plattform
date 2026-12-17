@@ -137,6 +137,16 @@ const sv = {
   fieldMedium: "Medelrisker",
   fieldLow: "Låga risker",
   fieldReviewNote: "Anteckning",
+  // Det andra moduler kan hänvisa till (docs/moduler.md): avvikelserna kopplas till en risk.
+  refTitle: "Riskregistret",
+  refLabel: "Risk",
+  refNone: "Ingen risk",
+  refAsk: "Behöver risken bedömas om? Se över sannolikhet, konsekvens och åtgärder i riskbedömningen.",
+  refOpen: "Öppna riskbedömningen",
+  linkedTitle: "Kopplat till riskerna",
+  linkedLead: "Det som andra delar av appen har kopplat till en risk. Händer något som en risk handlar om kan den behöva bedömas om.",
+  linkedOpen: "Öppen",
+  linkedClosed: "Klar",
 };
 
 export type RiskMessages = typeof sv;
@@ -277,6 +287,16 @@ const en: RiskMessages = {
   fieldMedium: "Medium risks",
   fieldLow: "Low risks",
   fieldReviewNote: "Note",
+  // What other modules can refer to (docs/moduler.md): deviations are linked to a risk.
+  refTitle: "The risk register",
+  refLabel: "Risk",
+  refNone: "No risk",
+  refAsk: "Does the risk need to be assessed again? Review probability, consequence and actions in the risk assessment.",
+  refOpen: "Open the risk assessment",
+  linkedTitle: "Linked to the risks",
+  linkedLead: "What other parts of the app have linked to a risk. When something a risk is about happens, the risk may need to be assessed again.",
+  linkedOpen: "Open",
+  linkedClosed: "Done",
 };
 
 export const messages: Record<Lang, RiskMessages> = { sv, en };

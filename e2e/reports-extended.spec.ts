@@ -186,3 +186,85 @@ test("utökade avvikelser: utred med Varför?, lämna till uppföljning, och fö
   await expect(main.getByText(/^Följde upp ärende \d+: åtgärden fungerade inte$/).first()).toBeVisible();
   await expect(main.getByText(/^Stängde ärende \d+$/).first()).toBeVisible();
 });
+
+test("utökade avvikelser: koppla till en risk, och se liknande och återkommande ärenden", async ({ page }) => {
+  test.setTimeout(120_000);
+  await newCompany(page, { company: unique(page, "Riskkopplingen"), admin: "Rut Rektor" });
+  await page.goto("/settings/modules");
+  const card = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Avvikelser och rapporter" }) });
+  await card.getByRole("radio", { name: "Utökad" }).click();
+  await expect(card.getByRole("radio", { name: "Utökad" })).toBeChecked();
+
+  // En risk i riskregistret.
+  await page.goto("/risks");
+  const own = page.getByRole("region", { name: "Egna risker" });
+  await own.getByText("+ Lägg till en egen risk").click();
+  await own.getByLabel("Vad är risken?").fill("Fallrisk vid arbete på stege");
+  await own.getByRole("button", { name: "Möjligt", exact: true }).click();
+  await own.getByRole("button", { name: "Allvarligt", exact: true }).click();
+  await own.getByRole("button", { name: "Lägg till risken" }).click();
+  await expect(own.getByRole("listitem").filter({ hasText: "Fallrisk vid arbete på stege" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Kopplat till riskerna" })).toHaveCount(0);
+
+  const state = page.getByRole("region", { name: "Läget" });
+  const register = page.getByRole("region", { name: "Riskregistret" });
+  const similar = page.getByRole("region", { name: "Liknande ärenden" });
+  /** Lägger in ett ärende, klassar det som tillbud och kopplar det till risken. */
+  const reportOnLadder = async (text: string) => {
+    await page.goto("/reports/new");
+    await page.getByLabel("Vad har hänt?").fill(text);
+    await page.getByRole("button", { name: "Lägg in ärendet" }).click();
+    const classify = page.getByRole("region", { name: "Klassa ärendet" });
+    await classify.getByLabel("Typ av händelse").selectOption({ label: "Tillbud" });
+    await classify.getByLabel("Allvarlighet").selectOption({ label: "Medel" });
+    await classify.getByRole("button", { name: "Klassa ärendet" }).click();
+    await expect(state).toContainText("Tillbud · Medel");
+    await register.getByLabel("Risk").selectOption({ label: "Fallrisk vid arbete på stege" });
+    await register.getByRole("button", { name: "Spara kopplingen" }).click();
+    await expect(register).toContainText("Behöver risken bedömas om?");
+  };
+
+  // Det första ärendet: kopplingen visas, med frågan om risken ska bedömas om. Inga liknande ärenden än.
+  await reportOnLadder("Stegen gled på det hala golvet");
+  await expect(register.getByRole("link", { name: "Öppna riskbedömningen" })).toHaveAttribute("href", "/risks");
+  await expect(page.getByRole("region", { name: "Rapporten" })).toContainText("Fallrisk vid arbete på stege");
+  await expect(similar).toContainText("Inga liknande ärenden det senaste året.");
+  await expect(state).not.toContainText("Återkommande");
+
+  // Det andra liknar det första, men två är inte återkommande.
+  await reportOnLadder("En kollega tappade balansen på stegen");
+  await expect(similar.getByRole("listitem")).toHaveCount(1);
+  await expect(similar).toContainText("Stegen gled på det hala golvet");
+  await expect(state).not.toContainText("Återkommande");
+
+  // Det tredje på 90 dagar: återkommande.
+  await reportOnLadder("Stegen stod på ojämnt underlag");
+  await expect(similar.getByRole("listitem")).toHaveCount(2);
+  await expect(state).toContainText("Återkommande");
+  await expect(similar).toContainText("Det här har hänt 3 gånger på 90 dagar.");
+
+  // Kopplingen går att ta bort: då liknar ärendet de andra bara om något annat är lika.
+  await register.getByText("Byt eller ta bort kopplingen").click();
+  await register.getByLabel("Risk").selectOption({ label: "Ingen risk" });
+  await register.getByRole("button", { name: "Spara kopplingen" }).click();
+  await expect(register).not.toContainText("Behöver risken bedömas om?");
+  await expect(similar).toContainText("Inga liknande ärenden det senaste året.");
+
+  // Riskregistret visar ärendena som är kopplade till risken.
+  await page.goto("/risks");
+  const linked = page.getByRole("region", { name: "Kopplat till riskerna" });
+  await expect(linked.getByRole("listitem")).toHaveCount(2);
+  await expect(linked).toContainText("En kollega tappade balansen på stegen");
+  await expect(linked.getByRole("listitem").first()).toContainText("Fallrisk vid arbete på stege");
+
+  // Utan modulen Risker finns ingen koppling, bara en rad om att den går att slå på. Utökad fungerar ändå.
+  await page.goto("/settings/modules");
+  await page.getByRole("switch", { name: "Stäng av Risker" }).click();
+  await expect(page.getByRole("switch", { name: "Slå på Risker" })).toBeVisible();
+  await page.goto("/reports");
+  await page.getByRole("link", { name: /Stegen gled på det hala golvet/ }).click();
+  await expect(register).toHaveCount(0);
+  await expect(page.getByText("Slå på modulen Risker under Inställningar")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Rapporten" })).not.toContainText("Fallrisk vid arbete på stege");
+  await expect(page.getByRole("region", { name: "Utred och åtgärda" })).toBeVisible();
+});

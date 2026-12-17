@@ -82,6 +82,20 @@ export const hooks: ModuleHooks = {
     return last ? [{ key: "risks-review", ownerId: null, title: m.yearName, due: nextReview(todayIso(last.doneAt)), source: m.title }] : [];
   },
 
+  /**
+   * Riskerna som andra modulers rader kan hänvisa till, t.ex. en avvikelse: de som är funna (svaret Nej på en fråga) och de
+   * egna. Namnet är frågan i paketet, eller den egna riskens rubrik.
+   */
+  async references(lang) {
+    const m = messages[lang];
+    const rows = await prisma.risk.findMany({ where: { answer: "NO" }, select: { id: true, title: true, questionKey: true } });
+    const items = rows
+      .map((r) => ({ id: r.id, name: r.title ?? (r.questionKey ? anyRiskQuestion(r.questionKey)?.text[lang] : undefined) ?? "" }))
+      .filter((r) => r.name)
+      .sort((a, b) => a.name.localeCompare(b.name, lang));
+    return { title: m.refTitle, label: m.refLabel, none: m.refNone, items, href: "/risks", ask: m.refAsk, open: m.refOpen };
+  },
+
   audit,
 
   /** Guiden kan se om riskbedömningen är genomgången det senaste året. */

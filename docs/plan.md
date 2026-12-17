@@ -404,7 +404,7 @@ Byggs i den här ordningen, ett steg per PR:
    klassning som ett eget steg, och Avfärda. QR-rapporten är lika enkel i båda nivåerna.
 2. ~~**Avvikelser, Utökad, del 2**~~ Klart (docs/avvikelser.md, *Utredning* och *Uppföljning*): utredning med fem varför, orsakskategori, och uppföljning efter 14 dagar
    (*Fungerade åtgärden?* Nej skickar ärendet tillbaka till utredning).
-3. **Avvikelser, Utökad, del 3:** koppling till riskerna när modulen Risker är på (krävs inte), och
+3. ~~**Avvikelser, Utökad, del 3**~~ Klart (docs/avvikelser.md, *Koppling till riskerna*): koppling till riskerna när modulen Risker är på (krävs inte), och
    återkommande och liknande ärenden.
 4. **Dokument, Utökad, del 1:** fyra ögon (en skriver, en annan ansvarig godkänner), stegen Utkast → På
    granskning → Godkänd → Gällande → Ersatt, orsak till ändringen, och underskrift med lösenord. Ingen

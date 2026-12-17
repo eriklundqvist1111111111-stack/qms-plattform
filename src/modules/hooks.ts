@@ -31,6 +31,12 @@ export type ScheduledItem = { key: string; name: string; detail: string; owner: 
 
 /** Det i en modul som en annan moduls rader kan gälla, t.ex. leverantörerna på en avvikelse. */
 export type Subjects = { label: string; none: string; items: { id: string; name: string }[] };
+/**
+ * Det en modul har som andra modulers rader kan hänvisa till, utöver det de gäller: riskerna i riskregistret,
+ * som en avvikelse kan kopplas till. `href` är sidan där de sköts, och `ask` frågan som ställs efter en
+ * koppling ("Behöver risken bedömas om?").
+ */
+export type References = Subjects & { title: string; href: string; ask: string; open: string };
 /** Det ett ärende gäller i en annan modul: modulens nyckel, radens id och namnet. */
 export type SubjectRef = { kind: string; id: string; name: string };
 /** En rad i en modul som gäller något i en annan, t.ex. en avvikelse om en leverantör. Dagen som ÅÅÅÅ-MM-DD. */
@@ -118,6 +124,8 @@ export type ModuleHooks = {
    * kan gälla. Körs inom enheten. Kopplingen finns bara när båda modulerna är på.
    */
   subjects?: (lang: Lang) => Promise<Subjects | null>;
+  /** Det modulen har som andra modulers rader kan hänvisa till (se `References`). Körs inom enheten. */
+  references?: (lang: Lang) => Promise<References | null>;
   /** Modulens rader som gäller något i modulen `kind`, t.ex. avvikelserna om leverantörer. Körs inom enheten. */
   linked?: (kind: string, lang: Lang) => Promise<Linked | null>;
   /**

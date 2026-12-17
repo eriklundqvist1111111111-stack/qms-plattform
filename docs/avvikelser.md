@@ -205,6 +205,32 @@ sätts till **14 dagar** efter åtgärden. Antalet dagar ställs in under *Avvik
 
 Flödet är alltså det flygkunderna vill se: rapport, utredning, åtgärd och uppföljning.
 
+### Koppling till riskerna
+
+När modulen **Risker** är på har ärendet rutan *Riskregistret*. Där kopplas ärendet till en risk: någon av
+de risker som är funna i riskbedömningen (svaret Nej på en fråga), eller en egen risk (docs/risker.md).
+
+- Efter kopplingen frågar rutan **Behöver risken bedömas om?**, med en länk till riskbedömningen.
+- Kopplingen går att byta och ta bort. Riskens namn sparas på ärendet som det var när det valdes.
+- Risksidan har listan *Kopplat till riskerna*: ärendena, vilken risk de gäller och om de är öppna.
+- **Risker krävs inte.** Är modulen av finns ingen ruta, bara en rad om att den går att slå på. Allt annat i
+  Utökad fungerar som vanligt. En koppling som redan finns ligger kvar och visas igen när modulen slås på.
+
+Avvikelserna känner inte till riskerna: kopplingen går genom kroken `references` (docs/moduler.md), så en
+annan modul kan erbjuda något att hänvisa till på samma sätt. Det sparas i `Report.refKind`, `refId` och
+`refName`.
+
+### Liknande och återkommande ärenden
+
+Ett klassat ärende visar **Liknande ärenden** från det senaste året. Två ärenden liknar varandra om de
+
+- gäller samma sak (till exempel samma leverantör eller utrustning), eller
+- är kopplade till samma risk, eller
+- är samma typ av händelse och dessutom på samma plats eller med samma sorts orsak.
+
+Ett ärende är **Återkommande** när det finns minst tre liknande, det här medräknat, inom 90 dagar. Då står det
+på ärendet, med uppmaningen att se över om grundorsaken verkligen är åtgärdad. Avfärdade ärenden räknas inte.
+
 ### Avfärda
 
 Den ansvariga kan **avfärda** ett öppet ärende som inte var en avvikelse, till exempel en rapport som
@@ -220,8 +246,8 @@ finns, men nya ärenden behöver inte klassas. Ärenden från tiden med Enkel ä
 ### Mer
 
 Revisionsmappen och exporten av allt har kolumnerna *Typ av händelse*, *Allvarlighet*, *Klart senast*,
-*Avfärdat*, *Orsak till avfärdandet*, *Sortens orsak*, *Varför?*, *Följs upp* och *Uppföljningar som inte
-gick bra*. Ändringsloggen skriver *Klassade ärende 12*, *Utredde ärende 12*, *Följde upp ärende 12: åtgärden
+*Avfärdat*, *Orsak till avfärdandet*, *Sortens orsak*, *Varför?*, *Följs upp*, *Uppföljningar som inte gick
+bra* och *Hänvisar till*. Ändringsloggen skriver *Klassade ärende 12*, *Utredde ärende 12*, *Följde upp ärende 12: åtgärden
 fungerade inte* och *Avfärdade ärende 12*, med orden i stället för koderna.
 
 I koden: `Report.eventType`, `severity`, `dueDate`, `classifiedAt`, `dismissedAt`, `dismissReason`, `whys`,
@@ -230,7 +256,8 @@ I koden: `Report.eventType`, `severity`, `dueDate`, `classifiedAt`, `dismissedAt
 i `src/modules/reports/rules.ts`.
 Tester: `src/modules/reports/__tests__/extended.test.ts` och `e2e/reports-extended.spec.ts`.
 
-Kommer i nästa steg (docs/plan.md): koppling till riskerna, och återkommande och liknande ärenden.
+Inte med än: incidentrapporten med PDF, trender över tid, och att Återkommande syns i listan och på
+översikten (i dag syns det på ärendet).
 
 ## På översikten och i menyn
 
