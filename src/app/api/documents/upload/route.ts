@@ -1,3 +1,4 @@
+import { isExtended } from "@/core/levels";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { levelFor } from "@/core/access";
 import { getSessionUser } from "@/core/auth";
@@ -26,7 +27,7 @@ export async function POST(request: Request): Promise<Response> {
         const user = await getSessionUser();
         if (!user || user.mustTwoStep || user.isDemo || !user.fileUpload || !isModuleOn(MODULES, user, "documents") || levelFor(user.role, "documents", user.access) !== "write") throw new Error("Inte tillåtet.");
         const versionId = String(clientPayload ?? "").slice(0, 40);
-        const version = await withUnit(user.unitId, () => versionForUpload(versionId));
+        const version = await withUnit(user.unitId, () => versionForUpload(versionId, isExtended(user, "documents")));
         if (typeof version === "string") throw new Error("Versionen finns inte, eller har redan en fil.");
         const type = fileTypeOf(pathname);
         if (!type || !pathname.startsWith(prefixFor(user.unitId, ownerOf(versionId))) || pathname.includes("..")) throw new Error("Filen tas inte emot.");

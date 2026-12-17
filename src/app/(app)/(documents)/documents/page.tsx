@@ -10,7 +10,8 @@ import { getT } from "@/core/i18n/server";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { messages } from "@/modules/documents/messages";
-import { counts, registerRows, warnDaysFor } from "@/modules/documents/store";
+import { counts, pendingVersions, registerRows, warnDaysFor } from "@/modules/documents/store";
+import { stageLabel } from "@/modules/documents/rules";
 import { requireModule } from "@/modules/guard";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,7 +33,7 @@ export default async function DocumentsPage({ searchParams }: Props) {
   const q = (sp.q ?? "").trim().slice(0, 100);
   const obsolete = sp.obsolete === "1";
   const now = new Date();
-  const { rows, all, areas, types, warnDays } = await withUnit(user.unitId, async () => {
+  const { rows, all, areas, types, warnDays, waiting } = await withUnit(user.unitId, async () => {
     const warnDays = await warnDaysFor(user.unitId);
     const filter = { q, areaId: sp.area, typeId: sp.type, obsolete };
     return {
@@ -42,6 +43,7 @@ export default async function DocumentsPage({ searchParams }: Props) {
       rows: await registerRows(warnDays, m, { ...filter, status }),
       areas: await prisma.documentArea.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
       types: await prisma.documentType.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      waiting: await pendingVersions(),
     };
   });
   const n = counts(all);
@@ -66,6 +68,24 @@ export default async function DocumentsPage({ searchParams }: Props) {
         {isAdmin(user.role) && <Link href="/documents/settings" className="btn-on-fade">{m.settingsLink}</Link>}
         {canWrite(user.role) && <Link href="/documents/new" className="btn-light">{m.newDocument}</Link>}
       </Hero>
+
+      {waiting.length > 0 && (
+        <section aria-labelledby="docs-waiting-title" className="card flex flex-col gap-3 p-6">
+          <h2 id="docs-waiting-title" className="h2">{m.waitingTitle}</h2>
+          <p className="text-sm text-muted">{m.waitingLead}</p>
+          <ul className="flex flex-col">
+            {waiting.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line py-2 first:border-t-0">
+                <span className="min-w-0">
+                  <Link href={`/documents/${w.document.id}`} className="font-semibold hover:underline">{fmt(m.waitingLine, { code: w.document.code, title: w.document.title, v: w.version })}</Link>
+                  <small className="block text-xs text-muted">{fmt(m.writtenBy, { name: w.createdBy?.name ?? "–" })}</small>
+                </span>
+                <Chip tone={w.stage === "review" ? "warn" : "neutral"}>{stageLabel(w.stage, m)}</Chip>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <form action="/documents" role="search" className="no-print card flex flex-wrap items-end gap-3 p-4">
         {status !== "all" && <input type="hidden" name="status" value={status} />}

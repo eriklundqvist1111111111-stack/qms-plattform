@@ -3,6 +3,7 @@
  * ska kvitteras. Var och en som är inloggad kvitterar då den gällande versionen själv, och för den som saknar
  * inloggning skriver någon in namnet. En ny version ska kvitteras på nytt. Körs inom enheten.
  */
+import { CURRENT } from "./rules";
 import "server-only";
 import type { Db } from "@/core/audit";
 import { prisma } from "@/core/db";
@@ -44,13 +45,13 @@ export async function toAcknowledge(userId: string): Promise<{ id: string; code:
   const docs = await prisma.document.findMany({
     where: { mustRead: true },
     orderBy: { code: "asc" },
-    select: { id: true, code: true, title: true, versions: { where: { obsoleteAt: null }, select: { acks: { where: { userId }, select: { id: true } } } } },
+    select: { id: true, code: true, title: true, versions: { where: CURRENT, select: { acks: { where: { userId }, select: { id: true } } } } },
   });
   return docs.filter((d) => d.versions.length > 0 && d.versions.every((v) => v.acks.length === 0)).map((d) => ({ id: d.id, code: d.code, title: d.title }));
 }
 
 async function current(db: Db, documentId: string) {
-  return db.documentVersion.findFirst({ where: { documentId, obsoleteAt: null, document: { mustRead: true } }, select: { id: true, version: true, document: { select: { code: true } } } });
+  return db.documentVersion.findFirst({ where: { documentId, ...CURRENT, document: { mustRead: true } }, select: { id: true, version: true, document: { select: { code: true } } } });
 }
 
 /** Slår på eller av att dokumentet ska kvitteras. Samma läge sparas inte om. Kvittenserna som finns ligger kvar. */

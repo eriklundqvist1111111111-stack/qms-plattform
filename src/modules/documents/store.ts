@@ -6,7 +6,7 @@ import "server-only";
 import { toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import type { DocMessages } from "./messages";
-import { docStatus, type DocStatus } from "./rules";
+import { CURRENT, docStatus, type DocStatus } from "./rules";
 
 export type DocRow = {
   id: string;
@@ -22,6 +22,11 @@ export type DocRow = {
   reviewAt: string;
   obsoleteAt: string | null;
   status: DocStatus;
+  /** Nivån Utökad: varför versionen gjordes, vad som ändrades, och vilka som skrev under. Tomt annars. */
+  reason: string;
+  changes: string;
+  author: string;
+  approver: string;
 };
 
 export type RegisterFilter = { q?: string; areaId?: string; typeId?: string; status?: string; obsolete?: boolean };
@@ -43,7 +48,7 @@ export async function registerRows(warnDays: number, m: DocMessages, filter: Reg
       area: { select: { name: true } },
       type: { select: { name: true } },
       owner: { select: { name: true } },
-      versions: { where: filter.obsolete ? {} : { obsoleteAt: null }, orderBy: [{ signedAt: "desc" }, { createdAt: "desc" }] },
+      versions: { where: filter.obsolete ? { stage: "approved" } : CURRENT, orderBy: [{ signedAt: "desc" }, { createdAt: "desc" }], include: { signatures: { select: { role: true, name: true } } } },
     },
     orderBy: { code: "asc" },
   });
@@ -55,6 +60,8 @@ export async function registerRows(warnDays: number, m: DocMessages, filter: Reg
         id: d.id, code: d.code, title: d.title, area: d.area.name, type: d.type.name, owner: d.owner?.name ?? null, location: d.location,
         version: v.version, signedAt: toIso(v.signedAt), validMonths: v.validMonths, reviewAt, obsoleteAt: v.obsoleteAt ? toIso(v.obsoleteAt) : null,
         status: docStatus(reviewAt, !!v.obsoleteAt, today, warnDays, m),
+        reason: v.reason, changes: v.changes,
+        author: v.signatures.find((s) => s.role === "author")?.name ?? "", approver: v.signatures.find((s) => s.role === "approver")?.name ?? "",
       });
     }
   }
@@ -69,4 +76,13 @@ export function counts(rows: DocRow[]): { all: number; late: number; soon: numbe
   const current = rows.filter((r) => r.status.kind !== "obsolete");
   const of = (kind: string) => current.filter((r) => r.status.kind === kind).length;
   return { all: current.length, late: of("late"), soon: of("soon"), planned: of("planned") };
+}
+
+/** Nivån Utökad: versioner som väntar (utkast eller på granskning), de som har väntat längst först. */
+export async function pendingVersions() {
+  return prisma.documentVersion.findMany({
+    where: { stage: { in: ["draft", "review"] } },
+    select: { id: true, version: true, stage: true, createdById: true, createdBy: { select: { name: true } }, document: { select: { id: true, code: true, title: true } } },
+    orderBy: { createdAt: "asc" },
+  });
 }

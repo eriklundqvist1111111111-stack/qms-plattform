@@ -64,6 +64,8 @@ Hur långt i förväg ett dokument visas som *Snart* styrs av enhetens **varning
 | --- | --- | --- | --- |
 | Se registret och historiken | ja | ja | ja |
 | Lägga in och ändra dokument, registrera och rätta versioner | ja | ja | nej |
+| Utökad: skriva ett utkast och lämna det till granskning | ja | ja | nej |
+| Utökad: godkänna eller skicka tillbaka en version (aldrig sin egen) | ja | nej | nej |
 | Ta bort dokument, sköta områden och typer | ja | nej | nej |
 | Kvittera att man har läst, skriva in någon utan inloggning | ja | ja | nej |
 | Bestämma att ett dokument ska kvitteras, ta bort en inskriven kvittens | ja | nej | nej |
@@ -155,6 +157,59 @@ arbetsmiljöpolicyn kvitteras: två har gjort det, en är inskriven och en åter
 I koden: tabellen `DocumentAck` (en rad per person och version) och fältet `Document.mustRead`,
 `src/modules/documents/acks.ts`, och knapparna i `file-parts.tsx`. Tester:
 `src/core/__tests__/document-acks.db.test.ts` och `e2e/acks.spec.ts`.
+
+## Nivån Utökad: fyra ögon
+
+Dokumenten har två nivåer (docs/moduler.md, *Nivåer*). **Enkel** är allt ovan. **Utökad** väljs under
+*Inställningar → Moduler* och är tänkt för små, granskade företag, till exempel nystartade företag som behöver
+ordning från början och senare byter till ett större system. Appen påstår inte att den uppfyller
+läkemedelsreglerna om elektroniska underskrifter (21 CFR Part 11).
+
+Med Utökad får ingen ändra den gällande versionen ensam:
+
+1. **Utkast.** *Ny version (utkast)* på dokumentets sida: versionsnummer, hur länge den gäller, **varför
+   ändringen görs** (krävs) och vad som är ändrat. Den gällande versionen står kvar och gäller. Högst ett
+   utkast per dokument åt gången.
+2. **På granskning.** Den som skrev lämnar utkastet till granskning, och skriver under med sitt lösenord.
+   Efter det går utkastet inte att ändra.
+3. **Godkänd.** En **annan ansvarig** än den som skrev godkänner, med sitt lösenord. Versionen blir då
+   gällande **samma dag** (dagen räknas härifrån, liksom nästa granskning), och den förra blir ersatt.
+   Granskaren kan i stället skicka tillbaka utkastet med en rad om vad som behöver ändras.
+
+- **Vem får godkänna:** vilken ansvarig som helst, utom den som skrev versionen. Det kontrolleras på servern,
+  inte bara på sidan. Finns det bara en ansvarig säger sidan att en till behöver bjudas in.
+- **Lösenordet är underskriften.** Det kontrolleras mot inloggningen (`src/core/sign.ts`). Fel lösenord räknas
+  som ett misslyckat inloggningsförsök, med samma spärr. I demon finns inga lösenord som någon kan: där räcker
+  det att skriva något, och sidan säger det. Underskrifterna sparas en rad per person
+  (`DocumentSignature`: vem, som vad och när) och visas på den gällande versionen: *Skriven av …*, *Godkänd av …*.
+- **Ingen fil krävs.** Vissa kunder vill inte ladda upp sina dokument. Den som skriver under intygar att hen
+  har läst dokumentet där det finns. Har företaget slagit på uppladdning läggs filen på utkastet, innan det
+  lämnas till granskning. Filen på en version som granskas eller är godkänd går inte att byta eller ta bort.
+- **Ett nytt dokument** börjar också som ett utkast (version 1, orsak *Nytt dokument*). Det syns under
+  *Väntar på godkännande* i registret, och kommer in i registret, i påminnelserna och bland kvittenserna
+  först när det är godkänt.
+- **Det går inte att registrera eller rätta en version direkt** med Utökad. Excel-inläsningen är kvar som
+  förut: den är till för att lägga in dokument som redan är godkända när företaget börjar använda appen.
+- **På översikten:** den som ska granska får *Godkänn RUT-001 version 2*, och den som fick tillbaka sitt
+  utkast får *RUT-001 version 2 skickades tillbaka*.
+- **Ändringsloggen** har en mening per steg: *Skrev ett utkast till version 2 av RUT-001*, *Lämnade … till
+  granskning*, *Skickade tillbaka …*, *Godkände …*, och underskrifterna.
+- **Revisionsmappens fil med registret** har fyra kolumner till: orsak till ändringen, vad som är
+  ändrat, skriven av och godkänd av. De är tomma med Enkel.
+- **Byter företaget tillbaka till Enkel** ligger allt kvar. Ett utkast som väntar visas fortfarande och går
+  att ta bort, men inte att lämna in eller godkänna.
+
+Allt som frågar efter *den gällande versionen* (registret, kvittenserna, påminnelserna, gemensamma underlag)
+går genom `CURRENT`/`isCurrent` i `src/modules/documents/rules.ts`: godkänd och inte ersatt. Ett utkast
+räknas aldrig som gällande.
+
+I koden: fälten `DocumentVersion.stage` (`draft`, `review`, `approved`), `reason`, `changes`, `submittedAt`
+och `returnNote`, tabellen `DocumentSignature`, `src/modules/documents/approval.ts`, och formulären i
+`approval-parts.tsx`. Tester: `src/core/__tests__/document-approval.db.test.ts`,
+`src/modules/documents/__tests__/rules.test.ts` och `e2e/documents-extended.spec.ts`.
+
+Kommer i nästa delar (docs/plan.md): gäller från ett datum, läst före giltighet, utskrifter märkta
+*Okontrollerad kopia*, och att dra in ett dokument.
 
 ## Inte med än
 

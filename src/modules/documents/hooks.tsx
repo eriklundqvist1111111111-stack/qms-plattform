@@ -13,7 +13,8 @@ import { fieldTitle, TEMPLATE_FIELDS, type ImportRow } from "./import";
 import { acksBetween, toAcknowledge } from "./acks";
 import { saveImport } from "./import-store";
 import { messages } from "./messages";
-import { monthsLabel } from "./rules";
+import { CURRENT, monthsLabel, stageLabel } from "./rules";
+import { isExtended } from "@/core/levels";
 import { demo, onEnable } from "./setup";
 import { counts, registerRows, warnDaysFor } from "./store";
 
@@ -32,8 +33,9 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
     mustRead: m.fieldMustRead,
     code: m.code, title: m.docTitle, area: m.area, type: m.type, owner: m.owner, location: m.location, name: m.name,
     version: m.version, signedAt: m.signedAt, validMonths: m.validFor, reviewAt: m.colReview, obsoleteAt: m.fieldObsoleteAt,
+    stage: m.fieldStage, reason: m.reason, changes: m.changes, returnNote: m.fieldReturnNote, submittedAt: m.fieldSubmittedAt,
   };
-  const day = (field: string, v: unknown) => (["signedAt", "reviewAt", "obsoleteAt"].includes(field) && typeof v === "string" ? v.slice(0, 10) : undefined);
+  const day = (field: string, v: unknown) => (["signedAt", "reviewAt", "obsoleteAt", "submittedAt"].includes(field) && typeof v === "string" ? v.slice(0, 10) : undefined);
   switch (entry.tableName) {
     case "DocumentArea":
     case "DocumentType": {
@@ -70,9 +72,28 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
         hidden: ["versionId", "label", "name", "type", "pathname", "uploadedById", "uploadedByName"],
         show: (field, value) => (field === "size" && typeof value === "number" ? fileSizeText(value, lang) : undefined),
       };
+    case "DocumentSignature":
+      // Underskriften i fyra ögon: vem som skrev under, och som vad.
+      if (op !== "INSERT") return { title: fmt(m.auditSignatureRemoved, { name: s(r.name), label: s(r.label) }), labels: {}, hidden: ["versionId", "label", "role", "userId", "name", "signedAt"] };
+      return { title: fmt(r.role === "approver" ? m.auditSignedApprover : m.auditSignedAuthor, { name: s(r.name), label: s(r.label) }), labels: {}, hidden: ["versionId", "label", "role", "userId", "name", "signedAt"] };
     case "DocumentVersion": {
       const code = s(ctx.documentCode) || m.auditDeletedDoc;
       const v = s(r.version);
+      // Nivån Utökad: stegen i fyra ögon har egna meningar.
+      const step =
+        op === "INSERT" && r.stage === "draft" ? m.auditDraft
+        : op === "DELETE" && r.stage !== "approved" && r.stage !== undefined ? m.auditWithdrawn
+        : op === "UPDATE" && o.stage === "draft" && n.stage === "review" ? m.auditSubmitted
+        : op === "UPDATE" && o.stage === "review" && n.stage === "approved" ? m.auditApproved
+        : op === "UPDATE" && o.stage === "review" && n.stage === "draft" ? m.auditReturned
+        : null;
+      if (step) {
+        return {
+          title: fmt(step, { v, code }), labels,
+          hidden: ["documentId", "createdById", ...(op === "UPDATE" ? [] : ["version", "stage"])],
+          show: (field, value) => (field === "validMonths" && typeof value === "number" ? monthsLabel(value, m) : field === "stage" ? stageLabel(s(value), m) || undefined : day(field, value)),
+        };
+      }
       const onlyObsolete = op === "UPDATE" && !o.obsoleteAt && !!n.obsoleteAt && o.version === n.version && o.signedAt === n.signedAt && o.validMonths === n.validMonths;
       const title =
         op === "INSERT" ? fmt(m.auditVersionAdded, { v, code })
@@ -81,7 +102,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       return {
         title, labels,
         hidden: ["documentId", "createdById", ...(op === "UPDATE" ? [] : ["version"])],
-        show: (field, value) => (field === "validMonths" && typeof value === "number" ? monthsLabel(value, m) : day(field, value)),
+        show: (field, value) => (field === "validMonths" && typeof value === "number" ? monthsLabel(value, m) : field === "stage" ? stageLabel(s(value), m) || undefined : day(field, value)),
       };
     }
     default:
@@ -101,6 +122,16 @@ export const hooks: ModuleHooks = {
     const read = mine.length === 1 ? [{ key: `doc-ack-${mine[0]!.id}`, title: fmt(m.todoAckOne, mine[0]!), text: m.todoAckOneText, href: `/documents/${mine[0]!.id}`, urgent: false }]
       : mine.length > 1 ? [{ key: "docs-ack", title: fmt(m.todoAckMany, { n: mine.length }), text: `${mine.slice(0, 3).map((d) => d.code).join(", ")}${mine.length > 3 ? " …" : ""}`, href: `/documents/${mine[0]!.id}`, urgent: false }]
       : [];
+    // Nivån Utökad: versioner som väntar på personens godkännande, och utkast som skickades tillbaka till hen.
+    if (isExtended(user, "documents")) {
+      const { wait, back } = await withUnit(user.unitId, async () => ({
+        wait: user.role === "ADMIN" ? await prisma.documentVersion.findMany({ where: { stage: "review", NOT: { createdById: user.id } }, select: { version: true, document: { select: { id: true, code: true } } }, orderBy: { submittedAt: "asc" } }) : [],
+        back: await prisma.documentVersion.findMany({ where: { stage: "draft", createdById: user.id, returnNote: { not: "" } }, select: { version: true, document: { select: { id: true, code: true } } }, take: 1 }),
+      }));
+      if (wait.length === 1) read.push({ key: `doc-approve-${wait[0]!.document.id}`, title: fmt(m.todoApproveOne, { code: wait[0]!.document.code, v: wait[0]!.version }), text: m.todoApproveText, href: `/documents/${wait[0]!.document.id}`, urgent: false });
+      else if (wait.length > 1) read.push({ key: "docs-approve", title: fmt(m.todoApproveMany, { n: wait.length }), text: `${wait.slice(0, 3).map((w) => w.document.code).join(", ")}${wait.length > 3 ? " …" : ""}`, href: "/documents", urgent: false });
+      for (const b of back) read.push({ key: `doc-returned-${b.document.id}`, title: fmt(m.todoReturnedOne, { code: b.document.code, v: b.version }), text: m.todoReturnedText, href: `/documents/${b.document.id}`, urgent: false });
+    }
     const first = rows[0];
     if (!first) return read;
     if (rows.length === 1) {
@@ -162,7 +193,7 @@ export const hooks: ModuleHooks = {
   /** Granskningar till påminnelserna: den gällande versionen av varje dokument, till dokumentets ägare. */
   async due(lang) {
     const m = messages[lang];
-    const versions = await prisma.documentVersion.findMany({ where: { obsoleteAt: null }, select: { reviewAt: true, document: { select: { id: true, code: true, title: true, ownerId: true } } } });
+    const versions = await prisma.documentVersion.findMany({ where: CURRENT, select: { reviewAt: true, document: { select: { id: true, code: true, title: true, ownerId: true } } } });
     return versions.map((v) => ({ key: `document:${v.document.id}`, ownerId: v.document.ownerId, title: fmt(m.dueTitle, { code: v.document.code, title: v.document.title }), due: toIso(v.reviewAt), source: m.title }));
   },
 
@@ -189,8 +220,9 @@ export const hooks: ModuleHooks = {
     const acks = await acksBetween(exportRange(ctx));
     return [...(acks.length ? [{ name: m.exFileAcks, columns: exportColumns(m.exColsAcks, [14, 18, 44, 28, 20]), rows: acks.map((a) => [exportDay(a.createdAt), a.label, a.version.document.title, a.name, a.how === "paper" ? m.ackHowPaper : m.ackHowApp]) }] : []), {
       name: m.exFile,
-      columns: [...TEMPLATE_FIELDS.map((f) => ({ title: fieldTitle(f, m), width: widths[f] })), { title: m.colReview, width: 16 }, { title: m.colStatus, width: 16 }],
-      rows: [...rows].sort((a, b) => a.code.localeCompare(b.code)).map((r) => [r.code, r.title, r.area, r.type, r.version, fromIso(r.signedAt), r.validMonths, r.owner, r.location, fromIso(r.reviewAt), r.status.label]),
+      // De fyra sista kolumnerna hör till nivån Utökad, och är tomma annars.
+      columns: [...TEMPLATE_FIELDS.map((f) => ({ title: fieldTitle(f, m), width: widths[f] })), { title: m.colReview, width: 16 }, { title: m.colStatus, width: 16 }, ...exportColumns(m.exColsExtra, [40, 40, 24, 24])],
+      rows: [...rows].sort((a, b) => a.code.localeCompare(b.code)).map((r) => [r.code, r.title, r.area, r.type, r.version, fromIso(r.signedAt), r.validMonths, r.owner, r.location, fromIso(r.reviewAt), r.status.label, r.reason || null, r.changes || null, r.author || null, r.approver || null]),
     }];
   },
 
@@ -202,7 +234,7 @@ export const hooks: ModuleHooks = {
     async read(lang) {
       const docs = await prisma.document.findMany({
         orderBy: { code: "asc" },
-        select: { code: true, title: true, location: true, area: { select: { name: true } }, type: { select: { name: true } }, versions: { where: { obsoleteAt: null }, orderBy: { signedAt: "desc" }, take: 1, select: { version: true, signedAt: true, validMonths: true } } },
+        select: { code: true, title: true, location: true, area: { select: { name: true } }, type: { select: { name: true } }, versions: { where: CURRENT, orderBy: { signedAt: "desc" }, take: 1, select: { version: true, signedAt: true, validMonths: true } } },
       });
       const rows: ImportRow[] = docs.flatMap((d, i) => {
         const v = d.versions[0];

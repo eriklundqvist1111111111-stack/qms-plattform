@@ -86,7 +86,8 @@ Regler för den som bygger en utökad nivå:
 - Enkel ändras inte för att Utökad ska bli lättare att bygga.
 - Bygg en utökad nivå först när en riktig kundgrupp frågar efter den (docs/plan.md).
 
-Har i dag två nivåer: **Avvikelser och rapporter** (docs/avvikelser.md).
+Har i dag två nivåer: **Avvikelser och rapporter** (docs/avvikelser.md) och **Dokument och rutiner**
+(docs/dokument.md, *Nivån Utökad: fyra ögon*).
 
 ## Så beskriver en modul sig själv
 

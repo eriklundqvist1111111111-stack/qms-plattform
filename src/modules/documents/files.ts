@@ -12,9 +12,11 @@ import { fileInfo, prefixFor, removeFile } from "@/core/files";
 export const ownerOf = (versionId: string) => `dokument/${versionId}`;
 
 /** Versionen en fil ska höra till, om den finns på enheten och inte redan har en fil. */
-export async function versionForUpload(versionId: string): Promise<{ id: string; label: string } | "gone" | "has-file"> {
-  const v = await prisma.documentVersion.findFirst({ where: { id: versionId }, select: { id: true, version: true, document: { select: { code: true } }, file: { select: { id: true } } } });
+export async function versionForUpload(versionId: string, draftOnly = false): Promise<{ id: string; label: string } | "gone" | "has-file" | "locked"> {
+  const v = await prisma.documentVersion.findFirst({ where: { id: versionId }, select: { id: true, version: true, stage: true, document: { select: { code: true } }, file: { select: { id: true } } } });
   if (!v) return "gone";
+  // Nivån Utökad: filen hör till utkastet. En version som granskas eller är godkänd ändras inte.
+  if (draftOnly && v.stage !== "draft") return "locked";
   return v.file ? "has-file" : { id: v.id, label: `${v.document.code} v${v.version}` };
 }
 
