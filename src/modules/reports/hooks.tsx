@@ -56,10 +56,10 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       cause: m.cause, fix: m.fix, verifyNote: m.verifyNote, fixedBy: m.fieldFixedBy, fixedAt: m.fieldFixedAt, closedBy: m.fieldClosedBy, closedAt: m.fieldClosedAt,
       serious: m.fieldSerious, avReportedAt: m.fieldAvReportedAt, avReference: m.fieldAvReference, subjectName: m.fieldSubject,
       eventType: m.eventType, severity: m.severity, dueDate: m.dueDate, classifiedAt: m.fieldClassifiedAt, dismissedAt: m.fieldDismissedAt, dismissReason: m.dismissReason,
-      whys: m.fieldWhys, causeCategory: m.causeCategory, followUpAt: m.followUpAt, followUpNote: m.followUpNoteNo, followUpTries: m.fieldFollowUpTries,
+      refName: m.fieldRef, whys: m.fieldWhys, causeCategory: m.causeCategory, followUpAt: m.followUpAt, followUpNote: m.followUpNoteNo, followUpTries: m.fieldFollowUpTries,
     },
     // Om ärendet har en länk visas bara när det ändras, inte på varje nytt ärende.
-    hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt", "subjectKind", "subjectId", ...(op === "UPDATE" ? [] : ["fixLink"])],
+    hidden: ["number", "clientId", "placeId", "responsibleId", "fixedById", "closedById", "updatedAt", "subjectKind", "subjectId", "refKind", "refId", ...(op === "UPDATE" ? [] : ["fixLink"])],
     before: op === "UPDATE" ? { responsible: ctx.oldResponsible } : { responsible: ctx.responsible },
     after: { responsible: ctx.responsible, fixedBy: n.fixedById ? ctx.fixedBy : undefined, closedBy: n.closedById ? ctx.closedBy : undefined },
     show: (field, value) => {
@@ -165,7 +165,9 @@ export const hooks: ModuleHooks = {
   /** Ärendena som gäller något i en annan modul, t.ex. en leverantör. De senaste först. */
   async linked(kind, lang) {
     const m = messages[lang];
-    const rows = await prisma.report.findMany({ where: { subjectKind: kind, subjectId: { not: "" } }, select: { id: true, number: true, text: true, status: true, subjectId: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 500 });
+    // Ärendena som gäller något i modulen, och de som hänvisar dit (t.ex. till en risk).
+    const found = await prisma.report.findMany({ where: { OR: [{ subjectKind: kind, subjectId: { not: "" } }, { refKind: kind, refId: { not: "" } }] }, select: { id: true, number: true, text: true, status: true, subjectKind: true, subjectId: true, refId: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 500 });
+    const rows = found.map((r) => ({ ...r, subjectId: r.subjectKind === kind && r.subjectId ? r.subjectId : r.refId }));
     return {
       title: m.linkedTitle, empty: m.linkedEmpty,
       add: { label: m.linkedAdd, href: (subjectId) => `/reports/new?subject=${kind}:${subjectId}` },
@@ -211,13 +213,13 @@ export const hooks: ModuleHooks = {
     const rows = await prisma.report.findMany({ where: { OR: [{ createdAt: range }, { closedAt: range }] }, orderBy: { number: "asc" }, include: { responsible: { select: { name: true } } } });
     return [{
       name: m.exFile,
-      columns: exportColumns(m.exCols, [8, 13, 18, 22, 18, 60, 16, 22, 40, 40, 40, 13, 28, 12, 18, 20, 14, 13, 13, 40, 26, 60, 13, 14]),
+      columns: exportColumns(m.exCols, [8, 13, 18, 22, 18, 60, 16, 22, 40, 40, 40, 13, 28, 12, 18, 20, 14, 13, 13, 40, 26, 60, 13, 14, 40]),
       rows: rows.map((r) => [
         r.number, exportDay(r.createdAt), kindLabel(r.kind, m, sortByKey(r.kind)?.short[ctx.lang]), r.customer || null, r.placeName || null, r.text, statusLabel(r.status as Status, m), r.responsible?.name ?? null,
         r.cause || null, r.fix || null, r.verifyNote || null, exportDay(r.closedAt), r.subjectName || null, r.serious === null ? null : r.serious ? m.yes : m.no, r.avReportedAt,
         // Nivån Utökad. Tomt för ärenden som inte är klassade.
         eventTypeLabel(r.eventType, m) || null, severityLabel(r.severity, m) || null, r.dueDate, exportDay(r.dismissedAt), r.dismissReason || null,
-        causeCategoryLabel(r.causeCategory, m) || null, r.whys.length ? r.whys.map((w, i) => `${i + 1}. ${w}`).join("\n") : null, r.followUpAt, r.followUpTries || null,
+        causeCategoryLabel(r.causeCategory, m) || null, r.whys.length ? r.whys.map((w, i) => `${i + 1}. ${w}`).join("\n") : null, r.followUpAt, r.followUpTries || null, r.refName || null,
       ]),
     }];
   },

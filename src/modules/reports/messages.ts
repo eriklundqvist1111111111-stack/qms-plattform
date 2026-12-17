@@ -4,7 +4,7 @@ import type { Lang } from "@/core/i18n";
 const sv = {
   title: "Avvikelser",
   exFile: "Avvikelser",
-  exCols: "Nr|Kom in|Sort|Kund|Plats|Vad har hänt|Läge|Ansvarig|Orsak|Åtgärd|Kontroll|Stängt|Gäller|Allvarligt|Anmält till Arbetsmiljöverket|Typ av händelse|Allvarlighet|Klart senast|Avfärdat|Orsak till avfärdandet|Sortens orsak|Varför?|Följs upp|Uppföljningar som inte gick bra",
+  exCols: "Nr|Kom in|Sort|Kund|Plats|Vad har hänt|Läge|Ansvarig|Orsak|Åtgärd|Kontroll|Stängt|Gäller|Allvarligt|Anmält till Arbetsmiljöverket|Typ av händelse|Allvarlighet|Klart senast|Avfärdat|Orsak till avfärdandet|Sortens orsak|Varför?|Följs upp|Uppföljningar som inte gick bra|Hänvisar till",
   evNone: "Inga ärenden är rapporterade än.",
   evSerious: "Allvarliga händelser som inte är anmälda till Arbetsmiljöverket: {n}.",
   evNew: "Ärenden det senaste året: {year}. Nya som ingen har tagit hand om: {n}.",
@@ -316,6 +316,19 @@ const sv = {
   auditFollowUpFailed: "Följde upp ärende {n}: åtgärden fungerade inte",
   fieldWhys: "Varför?",
   fieldFollowUpTries: "Antal uppföljningar som inte gick bra",
+  // Nivån Utökad, del 3
+  refChange: "Byt eller ta bort kopplingen",
+  refSave: "Spara kopplingen",
+  refLead: "Koppla ärendet till det som det handlar om.",
+  refNoItems: "Det finns inget att koppla till än.",
+  refOff: "Slå på modulen Risker under Inställningar för att koppla ärendet till en risk i riskregistret.",
+  errRef: "Det valda finns inte längre. Ladda om sidan.",
+  similarTitle: "Liknande ärenden",
+  similarLead: "Det senaste året: ärenden som gäller samma sak eller samma risk, eller är samma typ av händelse på samma plats eller med samma sorts orsak.",
+  similarNone: "Inga liknande ärenden det senaste året.",
+  recurring: "Återkommande",
+  recurringLine: "Det här har hänt {n} gånger på {days} dagar. Se över om grundorsaken verkligen är åtgärdad.",
+  fieldRef: "Hänvisar till",
 };
 
 export type ReportMessages = typeof sv;
@@ -323,7 +336,7 @@ export type ReportMessages = typeof sv;
 const en: ReportMessages = {
   title: "Deviations",
   exFile: "Deviations",
-  exCols: "No.|Came in|Kind|Customer|Place|What happened|Status|Responsible|Cause|Action taken|Check|Closed|Concerns|Serious|Reported to the authority|Type of event|Severity|Done by|Dismissed|Reason for dismissal|Kind of cause|Why?|Follow-up|Follow-ups that did not go well",
+  exCols: "No.|Came in|Kind|Customer|Place|What happened|Status|Responsible|Cause|Action taken|Check|Closed|Concerns|Serious|Reported to the authority|Type of event|Severity|Done by|Dismissed|Reason for dismissal|Kind of cause|Why?|Follow-up|Follow-ups that did not go well|Refers to",
   evNone: "No cases have been reported yet.",
   evSerious: "Serious events not reported to the Work Environment Authority: {n}.",
   evNew: "Cases in the past year: {year}. New ones that no one has taken on: {n}.",
@@ -635,6 +648,19 @@ const en: ReportMessages = {
   auditFollowUpFailed: "Followed up case {n}: the action did not work",
   fieldWhys: "Why?",
   fieldFollowUpTries: "Number of follow-ups that did not go well",
+  // The Extended level, part 3
+  refChange: "Change or remove the link",
+  refSave: "Save the link",
+  refLead: "Link the case to what it is about.",
+  refNoItems: "There is nothing to link to yet.",
+  refOff: "Turn on the Risks module under Settings to link the case to a risk in the risk register.",
+  errRef: "What you chose no longer exists. Reload the page.",
+  similarTitle: "Similar cases",
+  similarLead: "The last year: cases that concern the same thing or the same risk, or are the same type of event in the same place or with the same kind of cause.",
+  similarNone: "No similar cases in the last year.",
+  recurring: "Recurring",
+  recurringLine: "This has happened {n} times in {days} days. Check whether the root cause has really been dealt with.",
+  fieldRef: "Refers to",
 };
 
 export const messages: Record<Lang, ReportMessages> = { sv, en };

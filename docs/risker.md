@@ -51,6 +51,14 @@ En hög risk är det föreskrifterna kallar en *allvarlig* risk: dokumentationen
 - **Nästa genomgång är ett år efter den senaste.** Föreskrifterna säger *regelbundet* och inte hur ofta;
   ett år är appens val, och följer den årliga uppföljningen av arbetsmiljöarbetet.
 
+## Kopplat till riskerna
+
+Andra delar av appen kan koppla sina rader till en risk (docs/moduler.md, *Hänvisningar mellan moduler*). En
+avvikelse med nivån Utökad kan kopplas till en funnen risk eller en egen risk (docs/avvikelser.md). Risksidan
+visar då listan *Kopplat till riskerna*: ärendet, vilken risk det gäller och om det är öppet. Händer något
+som en risk handlar om kan den behöva bedömas om. De risker som går att koppla till är de som är funna
+(svaret Nej på en fråga) och de egna.
+
 ## På översikten, i menyn, i Året och i guiden
 
 | Var | Vad |

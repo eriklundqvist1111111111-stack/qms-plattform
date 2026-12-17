@@ -12,7 +12,7 @@ import { isExtended } from "@/core/levels";
 import { isModuleOn } from "@/core/modules";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
-import { subjectsFor } from "@/modules/hook-registry";
+import { referencesFor, subjectsFor } from "@/modules/hook-registry";
 import type { SubjectRef } from "@/modules/hooks";
 import { MODULES } from "@/modules/registry";
 import { reportSorts, sortByKey } from "@/modules/reports/content-for";
@@ -160,6 +160,28 @@ export async function fixReport(id: string, _prev: FormState, form: FormData): P
   if (!parsed.success) return { error: firstError(parsed.error, m) };
   // Med nivån Utökad klassas ärendet först.
   return step(id, isExtended(user, "reports") ? ["ONGOING"] : ["NEW", "ONGOING"], async () => ({ status: "VERIFY", cause: parsed.data.cause, fix: parsed.data.fix, fixedById: user.id, fixedAt: new Date() }));
+}
+
+/**
+ * Nivån Utökad: koppla ärendet till något i en annan modul, t.ex. en risk i riskregistret. Namnet kommer från
+ * den modulen, aldrig från webbläsaren. Tomt val tar bort kopplingen.
+ */
+export async function setReference(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const { user, m } = await writer();
+  if (!isExtended(user, "reports")) return { error: m.errNotExtended };
+  const picked = parseSubject(form.get("ref") ?? "");
+  if (picked === "bad") return { error: m.errRef };
+  let data = { refKind: "", refId: "", refName: "" };
+  if (picked) {
+    const groups = await withUnit(user.unitId, () => referencesFor(user, "reports", user.lang));
+    const item = groups.find((g) => g.kind === picked.kind)?.items.find((i) => i.id === picked.id);
+    if (!item) return { error: m.errRef };
+    data = { refKind: picked.kind, refId: item.id, refName: item.name };
+  }
+  const n = await asUser(user, (db) => db.report.updateMany({ where: { id }, data }));
+  if (n.count === 0) return { error: m.errNotFound };
+  changed();
+  return { error: null, done: Date.now() };
 }
 
 type Writer = Awaited<ReturnType<typeof writer>>;

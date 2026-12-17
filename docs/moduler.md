@@ -57,6 +57,14 @@ Appen har tre lager. **Grunden** är alltid på. **Byggklossarna** är de få de
 Senare, när ett paket behöver dem: kemikalier, lokalen, personalenkäten, arbetsplatsträffen,
 och förskolans egna (kränkande behandling, utflykter, gården).
 
+## Hänvisningar mellan moduler
+
+Utöver det en rad *gäller* (kroken `subjects`, t.ex. leverantören som en avvikelse gäller) kan en rad
+**hänvisa** till något i en annan modul, genom kroken `references`: riskerna erbjuder sina funna risker, och
+en avvikelse med nivån Utökad kan kopplas till en av dem. Modulen som erbjuder säger också vad rutan heter,
+var det sköts och vilken fråga som ställs efter kopplingen (*Behöver risken bedömas om?*). Den andra modulen
+visar sina kopplade rader med `linked`, som för leverantörerna. Kopplingen finns bara när båda är på.
+
 ## Nivåer: Enkel och Utökad
 
 En modul kan ha två nivåer, som företaget väljer på modulens kort under *Inställningar → Moduler*.

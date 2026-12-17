@@ -10,18 +10,18 @@ import { dayKey, formatDay, formatStamp } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { isExtended } from "@/core/levels";
-import { isModuleOn } from "@/core/modules";
+import { availableModules, isModuleOn } from "@/core/modules";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
-import { subjectsFor } from "@/modules/hook-registry";
+import { referencesFor, subjectsFor } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { sortByKey } from "@/modules/reports/content-for";
 import { messages } from "@/modules/reports/messages";
-import { AV_NEEDS, avState, causeCategoryLabel, eventTypeLabel, excerpt, isInvestigated, isLate, MAX_WHYS, kindLabel, SEVERITY_DAYS, severityLabel, severityTone, statusLabel, statusTone, stepsFrom, todoState, type Status } from "@/modules/reports/rules";
+import { AV_NEEDS, avState, causeCategoryLabel, eventTypeLabel, excerpt, isInvestigated, isLate, isRecurring, isSimilar, MAX_WHYS, RECURRING_DAYS, REF_NEEDS, SIMILAR_MONTHS, kindLabel, SEVERITY_DAYS, severityLabel, severityTone, statusLabel, statusTone, stepsFrom, todoState, type Status } from "@/modules/reports/rules";
 import { reportSettings } from "@/modules/reports/store";
 import { privacyFor } from "@/packs/privacy-for";
-import { ActionForm, AvReportForm, ClassifyForm, CloseForm, DismissForm, FollowUpForm, InvestigateForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, SubjectForm, TakeForm, TodoList } from "../forms";
+import { ActionForm, AvReportForm, ClassifyForm, CloseForm, DismissForm, FollowUpForm, InvestigateForm, ReferenceForm, DeleteForm, FixForm, FixLinkForm, ReopenButton, SeriousButtons, SubjectForm, TakeForm, TodoList } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: messages[(await getT()).lang].title };
@@ -45,10 +45,22 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       people: await prisma.user.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
       // Det ärendet kan gälla i andra påslagna moduler, t.ex. leverantörerna.
       subjects: await subjectsFor(user, "reports", user.lang),
+      // Nivån Utökad: det ärendet kan hänvisa till (riskerna), och de liknande ärendena det senaste året.
+      refs: isExtended(user, "reports") ? await referencesFor(user, "reports", user.lang) : [],
+      others: isExtended(user, "reports")
+        ? await prisma.report.findMany({
+            where: { id: { not: id }, dismissedAt: null, createdAt: { gte: new Date(report.createdAt.getTime() - SIMILAR_MONTHS * 31 * 86_400_000) } },
+            select: { id: true, number: true, text: true, status: true, createdAt: true, eventType: true, placeId: true, subjectKind: true, subjectId: true, refKind: true, refId: true, causeCategory: true },
+            orderBy: { createdAt: "desc" }, take: 500,
+          })
+        : [],
     };
   });
   if (!data) notFound();
-  const { report, settings, actions, people, subjects } = data;
+  const { report, settings, actions, people, subjects, refs, others } = data;
+  const similar = others.filter((o) => isSimilar(report, o));
+  const recurring = isRecurring(report.createdAt, similar.map((o) => o.createdAt));
+  const recentSimilar = similar.filter((o) => Math.abs(o.createdAt.getTime() - report.createdAt.getTime()) <= RECURRING_DAYS * 86_400_000).length + 1;
   // Det ärendet gäller visas bara när den modulen är på. Namnet är det som gällde när det valdes.
   const subjectGroup = subjects.find((g) => g.kind === report.subjectKind);
   const choices = subjects.filter((g) => g.items.length > 0 || g.kind === report.subjectKind);
@@ -88,6 +100,8 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     ...(classified ? ([[m.eventType, eventTypeLabel(report.eventType, m)], [m.severity, severityLabel(report.severity, m)]] as [string, string][]) : []),
     ...(report.dueDate ? ([[m.dueDate, toIso(report.dueDate)]] as [string, string][]) : []),
     ...(followDay && status === "VERIFY" ? ([[m.followUpAt, followDay]] as [string, string][]) : []),
+    // Hänvisningen visas när modulen den pekar på är på.
+    ...(report.refName && refs.some((g) => g.kind === report.refKind) ? ([[refs.find((g) => g.kind === report.refKind)!.label, report.refName]] as [string, string][]) : []),
   ];
 
   return (
@@ -136,6 +150,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             {classified && <Chip tone={severityTone(report.severity)}>{eventTypeLabel(report.eventType, m)} · {severityLabel(report.severity, m)}</Chip>}
             {extended && !classified && status !== "DONE" && <Chip tone="warn">{m.notClassified}</Chip>}
             {late && <Chip tone="danger">{m.late}</Chip>}
+            {recurring && <Chip tone="warn">{m.recurring}</Chip>}
           </div>
           {report.dueDate && status !== "DONE" && <p className="text-sm"><span className="text-muted">{m.dueDate}:</span> <b className="font-semibold">{toIso(report.dueDate)}</b></p>}
           {dismissed && <p className="text-sm">{fmt(m.dismissedLine, { date: dayKey(report.dismissedAt!), reason: report.dismissReason })}</p>}
@@ -193,6 +208,65 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           )}
           {av === "not" && <p>{m.avNot}</p>}
           {av !== "unassessed" && canWrite(user.role) && <SeriousButtons m={m} id={report.id} assessed />}
+        </section>
+      )}
+
+      {/* Nivån Utökad: det ärendet hänvisar till i en annan modul, t.ex. en risk i riskregistret. */}
+      {extended && refs.map((g) => {
+        const linked = report.refKind === g.kind && report.refId !== "";
+        const form = <ReferenceForm m={m} id={report.id} kind={g.kind} label={g.label} none={g.none} items={g.items} chosen={linked ? report.refId : ""} />;
+        return (
+          <section key={g.kind} aria-labelledby={`rep-ref-title-${g.kind}`} className="card flex flex-col gap-3 p-6">
+            <h2 id={`rep-ref-title-${g.kind}`} className="h2">{g.title}</h2>
+            {linked ? (
+              <>
+                <p><span className="text-sm text-muted">{g.label}:</span> <b className="font-semibold">{report.refName}</b></p>
+                <p className="max-w-[75ch]">{g.ask}</p>
+                <div><Link href={g.href} className="btn-secondary">{g.open}</Link></div>
+                {canWrite(user.role) && (
+                  <details className="no-print rounded-2xl bg-surface-2 px-4">
+                    <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.refChange}</summary>
+                    <div className="pb-4">{form}</div>
+                  </details>
+                )}
+              </>
+            ) : g.items.length === 0 ? (
+              <p className="text-muted">{m.refNoItems} <Link href={g.href} className="font-semibold text-brand-text underline">{g.open}</Link></p>
+            ) : canWrite(user.role) ? (
+              <>
+                <p className="text-sm text-muted">{m.refLead}</p>
+                <div className="no-print">{form}</div>
+              </>
+            ) : (
+              <p className="text-muted">{g.none}</p>
+            )}
+          </section>
+        );
+      })}
+      {/* Risker är inte påslagen: en rad om att kopplingen finns. */}
+      {extended && refs.length === 0 && availableModules(MODULES, user).some((mod) => mod.key === REF_NEEDS) && !isModuleOn(MODULES, user, REF_NEEDS) && (
+        <p className="no-print card p-6 text-sm text-muted">{m.refOff}</p>
+      )}
+
+      {/* Nivån Utökad: liknande ärenden det senaste året, och om det här är återkommande. */}
+      {extended && classified && (
+        <section aria-labelledby="rep-similar-title" className="card flex flex-col gap-3 p-6">
+          <h2 id="rep-similar-title" className="h2">{m.similarTitle}</h2>
+          <p className="max-w-[75ch] text-sm text-muted">{m.similarLead}</p>
+          {recurring && <p className="rounded-2xl bg-warn-bg px-4 py-3 font-semibold text-warn">{fmt(m.recurringLine, { n: recentSimilar, days: RECURRING_DAYS })}</p>}
+          {similar.length === 0 ? (
+            <p className="text-muted">{m.similarNone}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {similar.slice(0, 8).map((o) => (
+                <li key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                  <Link href={`/reports/${o.id}`} className="min-w-0 flex-1 basis-56 font-semibold break-words hover:underline">{fmt(m.caseNo, { n: o.number })}: {excerpt(o.text, 70)}</Link>
+                  <span className="text-sm text-muted">{dayKey(o.createdAt)}</span>
+                  <Chip tone={statusTone(o.status as Status)}>{statusLabel(o.status as Status, m)}</Chip>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

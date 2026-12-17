@@ -42,6 +42,13 @@ Från del 2:
 - **14 dagar som förval, inställbart per enhet** (användarens besked: "till exempel två veckor senare").
 - **Nej vid uppföljningen skickar ärendet tillbaka till utredning** och räknas, i stället för att ärendet
   öppnas på nytt utan spår. Det ska synas när en åtgärd inte hjälpte.
+- **Kopplingen till riskerna är en hänvisning, skild från det ärendet gäller.** Ett ärende kan gälla en
+  leverantör och samtidigt höra till en risk. Den går genom en egen krok (`references`), så att avvikelserna
+  inte känner till riskerna.
+- **Återkommande är tre liknande på 90 dagar.** AeroClean har tre på 30 dagar, men där kommer avvikelserna
+  dagligen. Ett litet företag har färre ärenden, och ska ändå få veta när samma sak händer igen.
+- **Liknande räknas på det som redan finns på ärendet** (typ, plats, sorts orsak, det ärendet gäller och
+  risken), inte på texten. Det går att förklara för den som undrar varför två ärenden hör ihop.
 - **Sorterna av orsak är sju och fasta.** AeroClean har fyra (kunskap, färdighet, attityd, organisatoriskt),
   som passar personal i en drift. Här ska de passa en verkstad, ett kök och ett flygbolag.
 

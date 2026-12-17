@@ -744,6 +744,11 @@ model Report {
   /// Senaste gången åtgärden inte fungerade: vad som inte blev bra, och hur många gånger det har hänt.
   followUpNote  String       @default("")
   followUpTries Int          @default(0)
+  /// Nivån Utökad: det ärendet hänvisar till i en annan modul, t.ex. en risk i riskregistret (docs/moduler.md):
+  /// modulens nyckel, radens id och namnet när det valdes. Tomt = inget. Visas bara när den modulen är på.
+  refKind       String       @default("")
+  refId         String       @default("")
+  refName       String       @default("")
   /// Det ärendet gäller i en annan modul, t.ex. en leverantör (docs/moduler.md): modulens nyckel, radens id
   /// och namnet när det valdes. Tomt = inget. Visas bara när den modulen är på.
   subjectKind   String       @default("")

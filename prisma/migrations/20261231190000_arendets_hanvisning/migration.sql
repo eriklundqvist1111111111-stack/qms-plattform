@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Report" ADD COLUMN     "refId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "refKind" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "refName" TEXT NOT NULL DEFAULT '';
+

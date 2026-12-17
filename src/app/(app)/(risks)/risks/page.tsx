@@ -10,6 +10,7 @@ import { getT } from "@/core/i18n/server";
 import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { requireModule } from "@/modules/guard";
+import { linkedTo } from "@/modules/hook-registry";
 import { riskAreas } from "@/modules/risks/areas";
 import { messages } from "@/modules/risks/messages";
 import { LEVEL_TONE, LEVELS, levelOf, reviewStatus, riskSourceKey, type Level } from "@/modules/risks/rules";
@@ -27,7 +28,11 @@ export default async function RisksPage() {
   const m = messages[lang];
   const now = new Date();
   const areas = riskAreas(user.pack);
-  const { data, warnDays } = await withUnit(user.unitId, async () => ({ data: await loadRisks(areas), warnDays: await warnDaysFor(user.unitId) }));
+  const { data, warnDays, linked } = await withUnit(user.unitId, async () => ({ data: await loadRisks(areas), warnDays: await warnDaysFor(user.unitId), linked: await linkedTo(user, "risks", lang) }));
+  // Riskens namn, för det som andra moduler har kopplat till riskerna (t.ex. avvikelser).
+  const questions = new Map(areas.flatMap((a) => a.questions.map((q) => [q.key, q.text[lang]] as const)));
+  const riskName = new Map<string, string>([...data.own.map((r) => [r.id, r.title ?? ""] as const), ...[...data.byKey.entries()].map(([key, r]) => [r.id, questions.get(key) ?? ""] as const)]);
+  const linkedRows = linked.flatMap((l) => l.rows.filter((r) => riskName.get(r.subjectId)).map((r) => ({ ...r, risk: riskName.get(r.subjectId)! })));
   const write = canWrite(user.role);
   const admin = isAdmin(user.role);
   const n = data.levels;
@@ -73,6 +78,27 @@ export default async function RisksPage() {
               );
             })}
           </ol>
+        </section>
+      )}
+
+      {linkedRows.length > 0 && (
+        <section aria-labelledby="risk-linked-title" className="card flex flex-col gap-3 p-6">
+          <div className="flex flex-col gap-0.5">
+            <h2 id="risk-linked-title" className="h2">{m.linkedTitle}</h2>
+            <p className="max-w-[75ch] text-sm text-muted">{m.linkedLead}</p>
+          </div>
+          <ul className="flex flex-col divide-y divide-line">
+            {linkedRows.slice(0, 20).map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <div className="flex min-w-0 flex-1 basis-56 flex-col">
+                  <Link href={r.href} className="font-semibold break-words hover:underline">{r.title}: {r.detail}</Link>
+                  <span className="text-sm text-muted">{r.risk}</span>
+                </div>
+                <span className="text-sm text-muted">{r.day}</span>
+                <Chip tone={r.open ? "brand" : "ok"}>{r.open ? m.linkedOpen : m.linkedClosed}</Chip>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

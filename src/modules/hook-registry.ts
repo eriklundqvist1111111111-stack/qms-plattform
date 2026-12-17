@@ -21,7 +21,7 @@ import { hooks as documents } from "./documents/hooks";
 import { hooks as equipment } from "./equipment/hooks";
 import { hooks as fire } from "./fire/hooks";
 import { hooks as logs } from "./logs/hooks";
-import type { Evidence, EvidenceContext, ExportContext, ExportFile, Linked, ModuleHooks, Subjects } from "./hooks";
+import type { Evidence, EvidenceContext, ExportContext, ExportFile, Linked, ModuleHooks, References, Subjects } from "./hooks";
 import { MODULES } from "./registry";
 import { hooks as reports } from "./reports/hooks";
 import { hooks as risks } from "./risks/hooks";
@@ -80,6 +80,13 @@ export async function subjectsFor(company: { isDemo: boolean; modules: string[] 
   const mods = enabledModules(MODULES, company).filter((m) => m.key !== own);
   const lists = await Promise.all(mods.map(async (m) => ({ kind: m.key, subjects: (await HOOKS[m.key]?.subjects?.(lang)) ?? null })));
   return lists.flatMap((l) => (l.subjects ? [{ kind: l.kind, ...l.subjects }] : []));
+}
+
+/** Det de andra påslagna modulerna har som modulen `own`s rader kan hänvisa till, t.ex. riskerna. Körs inom enheten. */
+export async function referencesFor(company: { isDemo: boolean; modules: string[] }, own: string, lang: Lang): Promise<(References & { kind: string })[]> {
+  const mods = enabledModules(MODULES, company).filter((m) => m.key !== own);
+  const lists = await Promise.all(mods.map(async (m) => ({ kind: m.key, refs: (await HOOKS[m.key]?.references?.(lang)) ?? null })));
+  return lists.flatMap((l) => (l.refs ? [{ kind: l.kind, ...l.refs }] : []));
 }
 
 /** Det de andra påslagna modulerna har som gäller något i modulen `kind`. Körs inom enheten (`withUnit`). */
