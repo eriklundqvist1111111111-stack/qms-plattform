@@ -2,6 +2,27 @@
 
 Nyaste överst.
 
+## December 2026 – två nivåer, Enkel och Utökad
+
+- **Ett flöde med två nivåer, inte två olika delar** (användarens val, före reglage per del). En kund som
+  växer byter nivå och behåller sina ärenden. Två fasta lägen är lätta att förklara, sälja och testa.
+- **Nivån är en byggkloss för alla delar,** vald per företag under *Inställningar → Moduler*.
+- **QR-rapporten är lika enkel i båda nivåerna** (användarens val): det är den som gör att folk rapporterar.
+  Skillnaden ligger i handläggningen.
+- **Utökade avvikelser följer AeroClean:** rapport, utredning med fem varför, åtgärd och uppföljning, till
+  exempel två veckor senare. Det täcker vad flygkunderna vill se (användarens besked). Bara idéerna är
+  hämtade, ingen kod.
+- **Utökade avvikelser kräver inte modulen Risker.** Kopplingen till riskerna visas när Risker är på. Ett kök
+  kan vilja ha ordentlig utredning utan riskregister, och delarna ska fungera var för sig.
+- **Utökade dokument: vilken ansvarig som helst utom den som skrev får godkänna** (användarens val), före
+  utsedda godkännare per område.
+- **Underskrift med lösenord i Utökad** (användarens val): den som godkänner skriver sitt lösenord igen.
+- **Utökade dokument kräver ingen uppladdad fil** (användarens val): vissa kunder vill inte ladda upp sina
+  dokument. Den som skriver under ansvarar för att ha läst det fysiska dokumentet.
+- **Målgruppen för utökade dokument är små nystartade företag,** inte stora läkemedelsföretag. Appen sägs
+  inte uppfylla regelverk som 21 CFR Part 11: det kräver validering hos kunden och är inte kontrollerat.
+- **Internrevision och Ändringshantering är nya moduler,** inte nivåer. De står i planen.
+
 ## December 2026 – hämta ut allt
 
 - **En egen export, utöver revisionsmappen.** Revisionsmappen är till för en revisor: en period, Excel, och
