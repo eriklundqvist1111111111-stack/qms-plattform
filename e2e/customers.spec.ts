@@ -4,7 +4,8 @@ import { newCompany, OWNER_KEY, unique } from "./helpers";
 // Kundens läge (docs/kunder.md): ägaren pausar, varnar och avslutar en kund från ägarsidan. En pausad kund
 // kan läsa och hämta ut sina uppgifter, och QR-sidorna fungerar. I ett avslutat företag kommer ingen in.
 
-const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+// Dagen i svensk tid, som appen räknar.
+const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
 
 /** Ägaren byter läge på företaget, i en egen webbläsare. */
 async function setStatus(owner: Page, company: string, status: string, opts: { until?: string; note?: string } = {}) {

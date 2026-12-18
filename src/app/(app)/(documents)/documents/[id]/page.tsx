@@ -1,3 +1,4 @@
+import { dayKey } from "@/core/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -78,7 +79,8 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const toRead = scheduled ? pending : current;
   const mayRead = readers.chosen.length === 0 || readers.chosen.includes(user.id);
   const myDraft = !!pending && pending.createdById === user.id;
-  const signLine = (s: { role: string; name: string; signedAt: Date }) => fmt(s.role === "author" ? m.signedAuthor : m.signedApprover, { name: s.name, day: toIso(s.signedAt) });
+  // Tidpunkter (underskrift, kvittens, uppladdning) visas som dagen i svensk tid, inte i UTC.
+  const signLine = (s: { role: string; name: string; signedAt: Date }) => fmt(s.role === "author" ? m.signedAuthor : m.signedApprover, { name: s.name, day: dayKey(s.signedAt) });
   // Uppladdning är ett val per företag. En fil som redan finns visas även när uppladdningen är avstängd.
   const store = user.fileUpload && !user.isDemo ? fileStore() : null;
   const c = { save: core.common.save, cancel: core.common.cancel, add: core.common.add, remove: core.common.remove, saved: core.settings.saved };
@@ -174,7 +176,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
           </dl>
           <p className="text-sm text-muted">
             {fmt(m.writtenBy, { name: pending.createdBy?.name ?? "–" })}
-            {pending.submittedAt && <> · {fmt(m.submittedOn, { day: toIso(pending.submittedAt) })}</>}
+            {pending.submittedAt && <> · {fmt(m.submittedOn, { day: dayKey(pending.submittedAt) })}</>}
           </p>
           {pending.signatures.length > 0 && (
             <ul aria-label={m.signatures} className="flex flex-col text-sm text-muted">
@@ -189,7 +191,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               {pending.file ? (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <a href={`/documents/file/${pending.file.id}`} className="btn-secondary">{m.fileDownload}</a>
-                  <span className="text-sm text-muted">{fmt(m.fileLine, { name: pending.file.name, size: fileSizeText(pending.file.size, user.lang), by: pending.file.uploadedByName || "–", day: toIso(pending.file.createdAt) })}</span>
+                  <span className="text-sm text-muted">{fmt(m.fileLine, { name: pending.file.name, size: fileSizeText(pending.file.size, user.lang), by: pending.file.uploadedByName || "–", day: dayKey(pending.file.createdAt) })}</span>
                   {write && pending.stage === "draft" && <RemoveFile m={m} id={pending.file.id} />}
                 </div>
               ) : write && store && pending.stage === "draft" ? (
@@ -234,7 +236,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
           <h2 id="doc-file-title" className="h2">{m.fileTitle}</h2>
           {current.file ? (
             <>
-              <p>{fmt(m.fileLine, { name: current.file.name, size: fileSizeText(current.file.size, user.lang), by: current.file.uploadedByName || "–", day: toIso(current.file.createdAt) })}</p>
+              <p>{fmt(m.fileLine, { name: current.file.name, size: fileSizeText(current.file.size, user.lang), by: current.file.uploadedByName || "–", day: dayKey(current.file.createdAt) })}</p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {/* En vanlig länk: filen laddas ner, och ska inte hämtas i förväg. */}
                 <a href={`/documents/file/${current.file.id}`} className="btn-secondary">{m.fileDownload}</a>
@@ -263,7 +265,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             <>
               <p className="text-muted">{scheduled ? fmt(m.ackLeadBefore, { v: toRead.version, date: toIso(toRead.signedAt) }) : fmt(m.ackLead, { v: toRead.version })}</p>
               <p className="text-sm text-muted">{readers.chosen.length === 0 ? m.readersLineAll : fmt(m.readersLineSome, { names: readers.people.filter((p) => readers.chosen.includes(p.id)).map((p) => p.name).join(", ") })}</p>
-              {reads && (mine ? <p className="font-semibold text-ok">{fmt(m.ackMineDone, { v: toRead.version, day: toIso(mine.createdAt) })}</p> : mayRead && <div className="no-print"><AckButton m={m} id={doc.id} version={toRead.version} /></div>)}
+              {reads && (mine ? <p className="font-semibold text-ok">{fmt(m.ackMineDone, { v: toRead.version, day: dayKey(mine.createdAt) })}</p> : mayRead && <div className="no-print"><AckButton m={m} id={doc.id} version={toRead.version} /></div>)}
               <div className="grid gap-4 border-t border-line pt-4 md:grid-cols-2">
                 <div>
                   <h3 className="font-semibold">{m.ackDone}</h3>
@@ -273,7 +275,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
                     <ul className="flex flex-col">
                       {acks.done.map((a) => (
                         <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-3 py-1">
-                          <span>{a.name} <span className="text-sm text-muted">{a.how === "paper" ? fmt(m.ackPaper, { day: toIso(a.at) }) : fmt(m.ackLine, { day: toIso(a.at) })}</span></span>
+                          <span>{a.name} <span className="text-sm text-muted">{a.how === "paper" ? fmt(m.ackPaper, { day: dayKey(a.at) }) : fmt(m.ackLine, { day: dayKey(a.at) })}</span></span>
                           {a.how === "paper" && isAdmin(user.role) && <span className="no-print"><RemoveAck m={m} id={a.id} name={a.name} /></span>}
                         </li>
                       ))}
