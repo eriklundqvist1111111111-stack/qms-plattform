@@ -50,9 +50,10 @@ export function Sidebar({ appName, company, logo, unit, switchUnit = null, items
   const menuOpen = menu.path === path ? menu.open : menuPinned;
   const setMenuOpen = (open: boolean) => setMenu({ path, open });
   const small = menuOpen ? "" : "max-md:hidden";
-  // Inställningar hör till grunden och ska alltid gå att nå: den ligger för sig, under listan som rullar.
-  const main = items.filter((it) => it.href !== "/settings");
-  const pinned = items.filter((it) => it.href === "/settings");
+  // Hjälp och Inställningar hör till grunden och ska alltid gå att nå: de ligger för sig, under listan som rullar.
+  const PINNED = ["/help", "/settings"];
+  const main = items.filter((it) => !PINNED.includes(it.href));
+  const pinned = items.filter((it) => PINNED.includes(it.href));
   const link = (it: NavItem) => {
     const active = path === it.href || path.startsWith(`${it.href}/`);
     return (

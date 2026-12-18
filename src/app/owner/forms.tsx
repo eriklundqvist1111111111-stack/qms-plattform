@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, eraseCompanyByOwner, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
+import { saveProviderByOwner, addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, eraseCompanyByOwner, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
 
 type O = Messages["owner"];
 
@@ -349,5 +349,44 @@ export function CompanyForm({ o, app, packs, languages, days }: { o: O; app: str
         </div>
       )}
     </div>
+  );
+}
+
+/** Uppgifterna om leverantören (docs/kunder.md): namn, organisationsnummer och hur kunderna når supporten. */
+export function ProviderForm({ o, provider }: { o: O; provider: { name: string; orgNo: string; email: string; phone: string; address: string; legalOn: boolean } }) {
+  const [state, action, pending] = useActionState(saveProviderByOwner, {});
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="provider-name" className="label">{o.providerName}</label>
+          <input id="provider-name" name="name" defaultValue={provider.name} maxLength={120} className="field" />
+        </div>
+        <div>
+          <label htmlFor="provider-org" className="label">{o.providerOrgNo}</label>
+          <input id="provider-org" name="orgNo" defaultValue={provider.orgNo} maxLength={40} className="field" />
+        </div>
+        <div>
+          <label htmlFor="provider-email" className="label">{o.providerEmail}</label>
+          <input id="provider-email" name="email" type="email" defaultValue={provider.email} maxLength={200} className="field" />
+        </div>
+        <div>
+          <label htmlFor="provider-phone" className="label">{o.providerPhone}</label>
+          <input id="provider-phone" name="phone" defaultValue={provider.phone} maxLength={40} className="field" />
+        </div>
+      </div>
+      <div>
+        <label htmlFor="provider-address" className="label">{o.providerAddress}</label>
+        <input id="provider-address" name="address" defaultValue={provider.address} maxLength={300} className="field" />
+      </div>
+      <label className="flex min-h-12 items-center gap-3 font-semibold">
+        <input type="checkbox" name="legalOn" defaultChecked={provider.legalOn} className="size-5 shrink-0 accent-[var(--color-brand)]" />
+        {o.providerLegalOn}
+      </label>
+      <p className="-mt-2 max-w-[65ch] text-sm text-muted">{o.providerLegalHelp}</p>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.ok && <p role="status" className="font-semibold text-ok">{o.providerSaved}</p>}
+      <div><button type="submit" disabled={pending} className="btn-secondary">{o.providerSave}</button></div>
+    </form>
   );
 }

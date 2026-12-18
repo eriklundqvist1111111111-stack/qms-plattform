@@ -56,6 +56,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           {notice && <p role="alert" className="font-semibold text-danger">{notice}</p>}
           <DemoForm m={m.start} />
         </section>
+        <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm md:col-span-full">
+          <Link href="/privacy" className="text-muted underline">{m.legal.privacy}</Link>
+          <Link href="/terms" className="text-muted underline">{m.legal.terms}</Link>
+        </p>
       </main>
     </div>
   );

@@ -1,14 +1,15 @@
-import { Backpack, Blocks, Building2, CalendarDays, ClipboardCheck, Compass, FileText, Flame, GraduationCap, HardHat, Heart, House, ListChecks, Package, Settings, Shield, Shuffle, Siren, SquareCheck, Thermometer, TriangleAlert, Truck, Utensils, Wrench, type LucideIcon } from "lucide-react";
+import { Backpack, Blocks, Building2, CalendarDays, ClipboardCheck, Compass, FileText, Flame, GraduationCap, HardHat, Heart, House, LifeBuoy, ListChecks, Package, Settings, Shield, Shuffle, Siren, SquareCheck, Thermometer, TriangleAlert, Truck, Utensils, Wrench, type LucideIcon } from "lucide-react";
 import type { IconName } from "@/core/modules";
 
 /** Ikonerna i menyn: grundens egna och de en modul kan välja (ICONS i src/core/modules.ts). */
-export type NavIcon = IconName | "home" | "list-checks" | "compass" | "settings";
+export type NavIcon = IconName | "home" | "list-checks" | "compass" | "settings" | "help";
 
 const MAP: Record<NavIcon, LucideIcon> = {
   home: House,
   "list-checks": ListChecks,
   compass: Compass,
   settings: Settings,
+  help: LifeBuoy,
   blocks: Blocks,
   "file-text": FileText,
   calendar: CalendarDays,

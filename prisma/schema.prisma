@@ -1895,3 +1895,17 @@ model ChangeCounter {
   unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
   last   Int
 }
+
+/// Uppgifterna om den som tillhandahåller tjänsten (docs/kunder.md): en enda rad, som ägaren fyller i på
+/// ägarsidan. De står på sidorna Villkor, Integritet och Hjälp.
+model ProviderInfo {
+  id        String   @id @default("provider")
+  name      String   @default("")
+  orgNo     String   @default("")
+  email     String   @default("")
+  phone     String   @default("")
+  address   String   @default("")
+  /// Villkoren och integritetssidan är fastställda. Annars är de märkta som utkast.
+  legalOn   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}

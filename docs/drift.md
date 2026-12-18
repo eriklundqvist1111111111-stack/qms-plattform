@@ -72,8 +72,12 @@ Det här görs av användaren och Claude ihop, på den riktiga sidan. Stryk det 
 3. **En egen domän för e-posten,** när företaget har ett namn. I dag går e-posten i Resends provläge: från
    `onboarding@resend.dev`, och bara till adressen som Resend-kontot har. Med en domän: lägg in den i Resend
    (region Irland, går inte att ändra efteråt), och byt `EMAIL_FROM` i Vercel. Inget i appen ändras.
-4. **Se att morgonkörningen går:** ägarsidan ska visa *Morgonkörningen: Gick bra senast …* efter klockan 06.
-5. **Byt nyckeln till fillagringen** (Vercel varnar för att den går att läsa: *Rotate Blob Credentials*, bygg
+   **Sätt också `APP_URL`** till sidans riktiga adress: utan den skickas inga länkar för *Glömt lösenord?*
+   (docs/kunder.md). I provläget kommer de mejlen bara fram till Resend-kontots egen adress.
+4. **Fyll i uppgifterna om leverantören** på ägarsidan (namn, organisationsnummer, e-post till supporten), och
+   låt en jurist läsa sidorna Integritet och Villkor innan rutan *fastställda* bockas i (docs/kunder.md).
+5. **Se att morgonkörningen går:** ägarsidan ska visa *Morgonkörningen: Gick bra senast …* efter klockan 06.
+6. **Byt nyckeln till fillagringen** (Vercel varnar för att den går att läsa: *Rotate Blob Credentials*, bygg
    om), och prova sedan att ladda upp en fil igen.
 
 Provat på den riktiga sidan 16 december 2026, och klart: uppladdning, nedladdning och borttagning av en fil

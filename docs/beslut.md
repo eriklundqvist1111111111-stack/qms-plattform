@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – villkor, integritet, hjälp och glömt lösenord
+
+- **Leverantörens uppgifter fylls i på ägarsidan** (användarens val), inte i Vercel: namnet och domänen är
+  inte bestämda än, och ska gå att ändra utan en ny utrullning.
+- **Villkoren och integritetssidan är utkast tills ägaren fastställer dem** (användarens val). Claude har
+  skrivit dem utifrån vad appen gör, men de är inte juridiskt granskade.
+- **Villkoren säger inget om pris, ansvar och uppsägningstid.** Det står i avtalet med varje kund.
+- **Hjälpsidan har korta svar och kontaktuppgifter, inget formulär** (användarens val). Ett formulär kräver
+  att e-posten är igång på riktigt.
+- **Glömt lösenord: samma svar för alla adresser, och arbetet görs efter svaret,** så att det inte går att
+  ta reda på vilka adresser som finns, varken på texten eller på tiden.
+- **Länken för glömt lösenord gäller en timme** och byggs bara från `APP_URL`. En inbjudan gäller sju dagar som
+  förut.
+- **Hjälp står i menyn,** bredvid Inställningar, så att den alltid syns.
+
 ## December 2026 – rättningar efter testet den 17 december
 
 - **Guidens åtgärder följer språket.** Texten sparas när åtgärden skapas, men visas på det språk som är valt
