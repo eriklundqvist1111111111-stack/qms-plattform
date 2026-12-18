@@ -17,6 +17,22 @@ länk. Bestämt december 2026 (docs/beslut.md).
 
 Den gamla adressen `/demo` leder till anmälan på startsidan.
 
+
+## Startsidan
+
+Startsidan (`src/app/page.tsx`) är en vanlig, bred hemsida för den som inte är inloggad:
+
+- **Överst:** märket, länkar till sidans delar, språkbytet och **Logga in** uppe till höger.
+- **Rubriken** med en bild av översikten (*Gör det här först*), byggd av appens egna delar med påhittat
+  innehåll som i demon. Knappen *Anmäl dig till demon* leder till anmälan längst ner, aldrig in i demon.
+- **Tre skäl,** **sex exempel** på vad appen gör i vardagen, **delarna** (alla moduler, lästa ur registret) och
+  **branschpaketen** (lästa ur paketen), och **säkerheten**.
+- **Anmälan till demon,** och längst ner länkar till Integritet och Villkor.
+
+Allt som står på startsidan ska vara sant om appen. **Inga påhittade kunder, omdömen, siffror eller priser.**
+Delarna och paketen läses ur registren, så sidan följer med när en modul eller ett paket läggs till. På mobilen
+visas delarna som namn, två i bredd. Texterna står i `start` i `src/core/i18n`, på båda språken.
+
 ## Ägarsidan (`/owner`)
 
 Under **Demoföretagen** öppnar ägaren själv en demo direkt, utan demolänk: en knapp per demoföretag, och
