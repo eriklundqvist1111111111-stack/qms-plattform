@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { Deco } from "@/components/app/deco";
-import { NAV_COOKIE, Sidebar, type NavItem } from "@/components/app/sidebar";
+import { MaxLengthHint } from "@/components/app/max-length-hint";
+import { MENU_COOKIE, NAV_COOKIE } from "@/components/app/nav-cookies";
+import { Sidebar, type NavItem } from "@/components/app/sidebar";
 import { unitsFor } from "@/core/accounts";
 import { requireUser } from "@/core/auth";
 import { prisma } from "@/core/db";
@@ -18,6 +20,15 @@ import { hooksFor } from "@/modules/hook-registry";
 import { MODULES } from "@/modules/registry";
 import { guideAreas } from "@/packs/guide-for";
 
+/**
+ * Dokumenten och Året står först bland modulerna i menyn: de är kärnan i ett kvalitetssystem, och ska inte
+ * hamna längst ner när många moduler är på. Resten står i registrets ordning.
+ */
+const MENU_FIRST = ["/documents", "/year"];
+function menuFirst<T extends { href: string }>(items: T[]): T[] {
+  return [...MENU_FIRST.flatMap((href) => items.filter((it) => it.href === href)), ...items.filter((it) => !MENU_FIRST.includes(it.href))];
+}
+
 /** Allt bakom inloggningen: glasmenyn till vänster (överst på smal skärm), formerna bakom och innehållet. */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -34,13 +45,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/plan", label: m.nav.plan, icon: "list-checks", badge: late ? { count: late, label: m.nav.badgeLate, hot: true } : undefined },
     // Kom igång-guiden finns när företagets paket har frågor.
     ...(guideAreas(user).length > 0 ? [{ href: "/guide", label: m.nav.guide, icon: "compass" as const }] : []),
-    ...moduleMenu(MODULES, user, lang).filter((it) => canSee(user.role, it.href.slice(1), user.access)).map((it) => ({ ...it, badge: badges[it.href] })),
+    ...menuFirst(moduleMenu(MODULES, user, lang).filter((it) => canSee(user.role, it.href.slice(1), user.access))).map((it) => ({ ...it, badge: badges[it.href] })),
     { href: "/settings", label: m.nav.settings, icon: "settings" },
   ];
   // Den som har fler än en enhet ser enhetens namn som en länk till Byt enhet. Inte med en läslänk.
   const many = user.readLinkUntil === null && (await unitsFor(user.accountId)).length > 1;
   const initials = user.name.split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
-  const closed = (await cookies()).get(NAV_COOKIE)?.value === "closed";
+  const jar = await cookies();
+  const closed = jar.get(NAV_COOKIE)?.value === "closed";
   return (
     <div className="relative flex min-h-screen flex-col gap-4 overflow-x-clip p-4 md:flex-row md:items-start md:gap-6 md:p-6">
       <Deco />
@@ -53,8 +65,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         items={items}
         search={searchable ? { action: `/${searchable.key}`, label: searchable.search![lang] } : null}
         user={{ name: user.name, role: m.roles[user.role], initials }}
-        labels={{ menu: m.nav.menu, collapse: m.nav.collapse, expand: m.nav.expand, logout: m.nav.logout }}
+        labels={{ menu: m.nav.menu, collapse: m.nav.collapse, expand: m.nav.expand, logout: m.nav.logout, openMenu: m.nav.openMenu, closeMenu: m.nav.closeMenu }}
         initialClosed={closed}
+        menuPinned={jar.get(MENU_COOKIE)?.value === "open"}
       />
       <div className="relative flex min-w-0 flex-1 flex-col gap-4 md:gap-6 md:px-2 md:pb-6">
         {user.isDemo && (
@@ -85,6 +98,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           !canWrite(user.role) && <p className="no-print rounded-2xl bg-surface-2 px-5 py-2.5 text-sm font-semibold text-muted">{m.nav.readerBanner}</p>
         )}
         <main className="flex flex-col gap-6">{children}</main>
+        <MaxLengthHint text={m.common.fieldFull} />
       </div>
     </div>
   );

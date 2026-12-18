@@ -260,6 +260,13 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - Vercel släpper inte igenom mer än cirka 4 MB i en förfrågan: större filer laddas upp direkt från
   webbläsaren till fillagringen, med ett tillstånd från servern, och servern kontrollerar efteråt att filen
   finns. Det som bara finns i drift (fillagringen) får en ersättare för testerna, bakom samma funktioner.
+- En tidpunkt (`now`, `createdAt`) visas som dag med `dayKey` (svensk tid), inte `toIso` (UTC): annars står
+  gårdagens datum den första timmen efter midnatt. `toIso` är för dagar som är sparade utan klockslag
+  (`fromIso`). Samma sak i testerna: räkna dagar i svensk tid, inte med `toISOString()`.
+- Det en serverkomponent hämtar från en fil med `"use client"` är en hänvisning, inte värdet: en konstant som
+  servern behöver (ett kaknamn) ligger i en egen fil utan `"use client"`.
+- På mobilen är menyn hopfälld bakom en knapp. Webbläsartesterna kör med den utfälld (kakan `qms_menu` i
+  `playwright.config.ts`); ett test som ska pröva knappen sätter kakan till något annat.
 - Databastesterna delar databas och körs en fil i taget. Ett riktigt företag kan inte tas bort, så
   testerna skapar demoföretag för det som ska städas efteråt.
 

@@ -8,11 +8,17 @@ det valda menyvalet. Varje företag kan ha sitt eget utseende med exakt samma la
 
 | Del | Var | Fil |
 | --- | --- | --- |
-| **Glasmenyn** | Till vänster på datorn, där den går att fälla ihop till en smal list (appen minns valet). Överst på smal skärm, med menyvalen i rader. En siffra vid handlingsplanen visar det som är försenat. | `src/components/app/sidebar.tsx` |
+| **Glasmenyn** | Till vänster på datorn, där den går att fälla ihop till en smal list (appen minns valet). På smal skärm ligger den överst som en rad med företagets namn och knappen *Meny*: menyvalen fälls ut med knappen och ihop igen vid varje sidbyte, så att sidans innehåll syns direkt. Dokument och Året står först bland modulerna, och Inställningar står alltid kvar längst ner på datorn. En siffra vid handlingsplanen visar det som är försenat. | `src/components/app/sidebar.tsx` |
 | **Rubrikfältet** | Överst på varje sida: toningen, en liten rad ovanför, sidans rubrik, en mening om läget och knappar. | `src/components/app/hero.tsx` |
 | **Formerna** | De mjuka cirklarna bakom sidan. Bara dekor: de ligger still när sidan rullar och skrivs inte ut. | `src/components/app/deco.tsx` |
 | **Kort och plattor** | Vita kort med tunn kant, och en ljus platta i kundens färg för det som ligger vid sidan av (t.ex. *Snart* på översikten, med datumrutor). | `src/app/globals.css` |
 | **Lägen** | Ett ord i en liten platta: *Brådskar*, *Avstängd*. Färgen bär aldrig betydelsen ensam. | `src/components/app/chip.tsx` |
+
+**Fel vid fältet.** Ett fel som gäller ett fält visas under fältet, som får fokus (`FieldError` i
+`src/components/app/field-error.tsx`): serveråtgärden svarar med fältets `name` i `field`. Det är infört i
+utrustningens formulär och på handlingsplanens datum. Övriga formulär har felet vid knappen, och görs om
+modul för modul. **Ett fullt fält säger till** (`max-length-hint.tsx`, för alla fält i appen): webbläsaren
+stoppar tyst vid fältets gräns, också när man klistrar in.
 
 Knappar är minst 48 px höga, även där designens skiss hade 44. På papper skrivs toningen inte ut:
 rubrikfältet blir vanlig text.

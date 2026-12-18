@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldError } from "@/components/app/field-error";
 import { Check, Undo2 } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
@@ -76,7 +77,7 @@ export function DeleteButton({ id, label, confirmText }: { id: string; label: st
 }
 
 /** Formuläret för en ny eller ändrad åtgärd. */
-export function ActionForm({ people, action, w, names = null }: { people: Person[]; action?: { id: string; title: string; responsibleId: string | null; dueDate: string }; w: Words; names?: NameGuardWords | null }) {
+export function ActionForm({ people, action, w, names = null, earliest }: { earliest: string; people: Person[]; action?: { id: string; title: string; responsibleId: string | null; dueDate: string }; w: Words; names?: NameGuardWords | null }) {
   const [state, submit, pending] = useActionState<FormState, FormData>(action ? updateAction : createAction, { error: null });
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -103,10 +104,11 @@ export function ActionForm({ people, action, w, names = null }: { people: Person
         </div>
         <div>
           <label htmlFor={`${p}-due`} className="label">{w.due}</label>
-          <input id={`${p}-due`} name="dueDate" type="date" defaultValue={action?.dueDate} className="field" />
+          <input id={`${p}-due`} name="dueDate" type="date" defaultValue={action?.dueDate} min={action ? undefined : earliest} className="field" />
+          <FieldError state={state} name="dueDate" id={`${p}-due`} />
         </div>
       </div>
-      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.error && state.field !== "dueDate" && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       <button type="submit" disabled={pending} className="btn-primary self-start">{action ? w.save : w.add}</button>
     </form>
   );

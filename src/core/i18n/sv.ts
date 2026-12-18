@@ -14,6 +14,7 @@ export const sv = {
     again: "Det står kvar något som ser ut som ett namn. Ska det stå kvar? Tryck en gång till.",
   },
   common: {
+    fieldFull: "Fältet är fullt: det rymmer högst {n} tecken. Det som inte fick plats kom inte med.",
     save: "Spara",
     cancel: "Avbryt",
     add: "Lägg till",
@@ -339,6 +340,8 @@ export const sv = {
   },
   nav: {
     menu: "Meny",
+    openMenu: "Meny",
+    closeMenu: "Stäng",
     overview: "Översikt",
     plan: "Handlingsplan",
     guide: "Kom igång",
@@ -424,6 +427,7 @@ export const sv = {
     due: "Klar senast",
     confirmRemove: "Ta bort åtgärden?",
     errTitle: "Skriv vad som ska göras.",
+    errPastDue: "Datumet ligger mer än en månad bakåt i tiden. Kontrollera året.",
     errGone: "Åtgärden finns inte.",
     errAlreadyDone: "Åtgärden är redan klar.",
   },

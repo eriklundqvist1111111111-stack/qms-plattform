@@ -114,3 +114,9 @@ export function firstError(e: z.ZodError, m: EquipmentMessages): string {
   const key = e.issues[0]?.message as ErrorKey | undefined;
   return (key && m[key]) || m.errSave;
 }
+
+/** Fältet som det första felet gäller (fältets `name`), så att felet kan visas vid fältet. */
+export function firstField(e: z.ZodError): string | undefined {
+  const at = e.issues[0]?.path[0];
+  return typeof at === "string" ? at : undefined;
+}

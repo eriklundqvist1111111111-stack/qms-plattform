@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { asUser, type Db } from "@/core/audit";
 import { requireUser } from "@/core/auth";
-import { parseDay } from "@/core/format";
+import { dayKey, parseDay } from "@/core/format";
+import { prisma } from "@/core/db";
 import { getT } from "@/core/i18n/server";
+import { withUnit } from "@/core/scope";
 
 const Id = z.string().min(1).max(40);
 const Fields = z.object({
@@ -45,7 +47,20 @@ export async function reopenAction(id: string): Promise<void> {
   done();
 }
 
-export type FormState = { error: string | null; ok?: number };
+export type FormState = { error: string | null; ok?: number; field?: string };
+
+/** Så många dagar bakåt får en åtgärds datum ligga när det sätts. */
+const PAST_DAYS = 30;
+
+/**
+ * Ett datum långt bak i tiden är oftast ett skrivfel (fel år), och stoppas. Några veckor bakåt går bra: en
+ * åtgärd som bestämdes på ett möte kan läggas in i efterhand. En åtgärd som redan är försenad får behålla sitt
+ * datum när något annat ändras.
+ */
+function pastDue(dueDate: string, kept: Date | null = null): boolean {
+  const limit = dayKey(new Date(Date.now() - PAST_DAYS * 86_400_000));
+  return /^\d{4}-\d{2}-\d{2}$/.test(dueDate) && dueDate < limit && !(kept && dayKey(kept) === dueDate);
+}
 
 function read(form: FormData) {
   return Fields.safeParse({ title: form.get("title"), responsibleId: form.get("responsibleId") ?? "", dueDate: form.get("dueDate") ?? "" });
@@ -56,7 +71,8 @@ export async function createAction(_prev: FormState, form: FormData): Promise<Fo
   const user = await requireUser({ write: true });
   const { m } = await getT();
   const parsed = read(form);
-  if (!parsed.success) return { error: m.plan.errTitle };
+  if (!parsed.success) return { error: m.plan.errTitle, field: "title" };
+  if (pastDue(parsed.data.dueDate)) return { error: m.plan.errPastDue, field: "dueDate" };
   await asUser(user, async (db) => {
     const responsibleId = await checkResponsible(db, parsed.data.responsibleId);
     await db.action.create({ data: { title: parsed.data.title, source: "manual", responsibleId, dueDate: parseDay(parsed.data.dueDate) } });
@@ -72,7 +88,9 @@ export async function updateAction(_prev: FormState, form: FormData): Promise<Fo
   const id = String(form.get("id") ?? "");
   const parsed = read(form);
   if (!Id.safeParse(id).success) return { error: m.plan.errGone };
-  if (!parsed.success) return { error: m.plan.errTitle };
+  if (!parsed.success) return { error: m.plan.errTitle, field: "title" };
+  const before = await withUnit(user.unitId, () => prisma.action.findFirst({ where: { id }, select: { dueDate: true } }));
+  if (pastDue(parsed.data.dueDate, before?.dueDate)) return { error: m.plan.errPastDue, field: "dueDate" };
   await asUser(user, async (db) => {
     const responsibleId = await checkResponsible(db, parsed.data.responsibleId);
     await db.action.updateMany({ where: { id }, data: { title: parsed.data.title, responsibleId, dueDate: parseDay(parsed.data.dueDate) } });

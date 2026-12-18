@@ -4,7 +4,8 @@ import { newCompany, unique } from "./helpers";
 // Avvikelser med nivån Utökad (docs/avvikelser.md): ärendet klassas med typ av händelse och allvarlighet innan
 // det utreds, får en dag då det ska vara klart, och kan avfärdas. Nivån väljs under Inställningar → Moduler.
 
-const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+// Dagen i svensk tid, som appen räknar: annars faller testet den första timmen efter midnatt.
+const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
 
 test("utökade avvikelser: välj nivån, klassa, ändra klassningen, avfärda, och tillbaka till Enkel", async ({ page }) => {
   test.setTimeout(90_000);
@@ -143,7 +144,7 @@ test("utökade avvikelser: utred med Varför?, lämna till uppföljning, och fö
   await work.getByLabel("Vad gjordes?").fill("En rutin är skriven och genomgången med lagret.");
   await work.getByRole("button", { name: "Lämna till uppföljning" }).click();
   await expect(state).toContainText("Väntar på uppföljning");
-  const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  const day = iso(3);
   await expect(page.getByRole("region", { name: "Rapporten" })).toContainText(day);
 
   // Utredningen står på ärendet, med grundorsaken sist.

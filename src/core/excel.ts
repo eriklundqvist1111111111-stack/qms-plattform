@@ -6,7 +6,7 @@
  *   och LibreOffice skiljer sig åt mer än man tror).
  * - Skriva: gör vi själva. Vi bestämmer innehållet, så det räcker med en enkel fil med rubriker i fetstil.
  */
-import { strToU8, zipSync } from "fflate";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import { readSheet } from "read-excel-file/node";
 
 export type Cell = string | number | boolean | Date | null;
@@ -14,8 +14,32 @@ export type SheetColumn = { title: string; width?: number };
 
 export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+/** Så mycket får en inläst fil packa upp till, och så många delar får den ha. En vanlig Excel-fil är långt under. */
+export const XLSX_MAX_UNPACKED = 40 * 1024 * 1024;
+export const XLSX_MAX_PARTS = 500;
+
+/**
+ * Kontrollerar en uppladdad fil innan den packas upp: att den verkligen är en zip (det en .xlsx är), och att
+ * den inte packar upp till något orimligt stort. En liten fil kan annars vara gjord för att fylla minnet.
+ * Storleken läses ur filens innehållsförteckning, utan att något packas upp. Null: inget fel.
+ */
+export function xlsxProblem(bytes: Uint8Array): "type" | "size" | null {
+  if (!(bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04)) return "type";
+  let total = 0;
+  let parts = 0;
+  try {
+    // Filtret svarar alltid nej: då läses bara förteckningen.
+    unzipSync(bytes, { filter: (file) => { total += file.originalSize; parts++; return false; } });
+  } catch {
+    return "type";
+  }
+  return total > XLSX_MAX_UNPACKED || parts > XLSX_MAX_PARTS ? "size" : null;
+}
+
 /** Första bladet som rader av celler: text, tal, sant/falskt, datum eller tomt. Kastar om filen inte går att läsa. */
 export async function readFirstSheet(data: ArrayBuffer | Uint8Array): Promise<Cell[][]> {
+  const problem = xlsxProblem(data instanceof Uint8Array ? data : new Uint8Array(data));
+  if (problem) throw new Error(`Filen går inte att läsa (${problem}).`);
   const rows = await readSheet(data instanceof Uint8Array ? Buffer.from(data) : Buffer.from(new Uint8Array(data)));
   return rows.map((row) => row.map((c) => (c === undefined || c === "" ? null : (c as Cell))));
 }

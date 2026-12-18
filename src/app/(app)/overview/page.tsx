@@ -11,7 +11,7 @@ import { loadOverview } from "@/core/overview-store";
 import { canWrite } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { hooksFor } from "@/modules/hook-registry";
-import { guideFor } from "@/packs/guide-for";
+import { guideFor, guideWordsFor } from "@/packs/guide-for";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.overview.title };
@@ -33,7 +33,7 @@ export default async function OverviewPage() {
   const guideTodo = guide.next ? [{ key: "guide", title: guide.answered > 0 ? m.guide.todoContinue : m.guide.todoStart, text: left === 1 ? m.guide.todoTextOne : fmt(m.guide.todoText, { n: left }), href: `/guide/${guide.next}`, urgent: false }] : [];
   const first = [...guideTodo, ...fromModules];
   const sections = await Promise.all(active.map(async (a) => ({ key: a.key, node: await a.hooks.section?.({ user: a.user, lang, now }) })));
-  const { todo, soon, summary, warnDays } = await withUnit(user.unitId, () => loadOverview(user.unitId, o, lang, now, first));
+  const { todo, soon, summary, warnDays } = await withUnit(user.unitId, () => loadOverview(user.unitId, o, lang, now, first, guideWordsFor(user, lang)));
   return (
     <>
       <Hero eyebrow={formatToday(now, lang)} title={o.title} summary={summary}>

@@ -2,6 +2,7 @@
  * Kravlistorna med läge: modulernas underlag och företagets egna bedömningar. Allt går genom spärren
  * (src/core/db.ts), så bara den aktuella enhetens bedömningar syns.
  */
+import { dayKey } from "@/core/format";
 import "server-only";
 import { toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
@@ -42,9 +43,9 @@ export async function loadLists(lists: RequirementList[], evidence: Map<string, 
       const found = (req.evidence ?? []).flatMap((k) => (evidence.has(k) ? [evidence.get(k)!] : []));
       const j = own.get(`${list.key}:${req.key}`) ?? null;
       const auto = autoStatus(found);
-      const s = requirementStatus(auto, j ? { status: j.status, judgedAt: toIso(j.judgedAt) } : null, today);
+      const s = requirementStatus(auto, j ? { status: j.status, judgedAt: dayKey(j.judgedAt) } : null, today);
       const a = action.get(req.key);
-      return { req, evidence: found, auto, own: j ? { status: j.status, note: j.note, judgedAt: toIso(j.judgedAt), judgedByName: j.judgedByName } : null, ...s, action: a ? { id: a.id, title: a.title } : null };
+      return { req, evidence: found, auto, own: j ? { status: j.status, note: j.note, judgedAt: dayKey(j.judgedAt), judgedByName: j.judgedByName } : null, ...s, action: a ? { id: a.id, title: a.title } : null };
     };
     const groups = list.groups.map((g) => ({ title: g.title, rows: g.items.map(row) }));
     const rows = groups.flatMap((g) => g.rows);

@@ -1,9 +1,10 @@
+import { dayKey } from "@/core/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chip } from "@/components/app/chip";
 import { Hero } from "@/components/app/hero";
-import { toIso, todayIso } from "@/core/dates";
+import { fromIso, toIso, todayIso } from "@/core/dates";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { canWrite, isAdmin } from "@/core/roles";
@@ -77,7 +78,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
             <h2 id="change-rejected-title" className="h2">{m.stageRejected}</h2>
             <Chip tone="neutral">{m.stageRejected}</Chip>
           </div>
-          <p className="break-words whitespace-pre-line">{fmt(m.rejectedBy, { day: change.rejectedAt ? toIso(change.rejectedAt) : "–", reason: change.rejectReason || "–" })}</p>
+          <p className="break-words whitespace-pre-line">{fmt(m.rejectedBy, { day: change.rejectedAt ? dayKey(change.rejectedAt) : "–", reason: change.rejectReason || "–" })}</p>
         </section>
       )}
 
@@ -92,7 +93,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
           <div className="contents"><dt className="text-sm text-muted">{m.colPlanned}</dt><dd className="id font-medium">{change.plannedAt ? toIso(change.plannedAt) : m.noDate}</dd></div>
           <div className="contents"><dt className="text-sm text-muted">{m.colResponsible}</dt><dd className="font-medium">{change.responsible?.name ?? m.noResponsible}</dd></div>
         </dl>
-        <p className="text-sm text-muted">{fmt(m.proposedBy, { name: change.proposedByName || "–", day: toIso(change.createdAt) })}</p>
+        <p className="text-sm text-muted">{fmt(m.proposedBy, { name: change.proposedByName || "–", day: dayKey(change.createdAt) })}</p>
         {/* Uppföljningen visade att det inte blev som tänkt: ändringen bedöms om. */}
         {open && change.followUpOk === false && <p role="note" className="rounded-2xl bg-surface-2 px-4 py-3 font-semibold break-words">{fmt(m.followBack, { note: change.followUpNote })}</p>}
         {open && write && (mine || admin) && (
@@ -126,7 +127,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
                 </div>
               )}
             </dl>
-            <p className="text-sm text-muted">{fmt(m.assessedBy, { name: change.assessedByName || "–", day: toIso(change.assessedAt!) })}</p>
+            <p className="text-sm text-muted">{fmt(m.assessedBy, { name: change.assessedByName || "–", day: dayKey(change.assessedAt!) })}</p>
             {open && admin && (
               <details className="no-print rounded-2xl bg-surface-2 px-4">
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">{m.assessAgain}</summary>
@@ -170,7 +171,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
             <h2 id="change-doing-title" className="h2">{m.doingTitle}</h2>
             {actions.length > 0 && <Chip tone={done === actions.length ? "ok" : "warn"}>{fmt(m.doingCount, { done, total: actions.length })}</Chip>}
           </div>
-          <p className="text-sm text-muted">{fmt(m.approvedBy, { name: change.approvedByName || "–", day: change.approvedAt ? toIso(change.approvedAt) : "–" })}</p>
+          <p className="text-sm text-muted">{fmt(m.approvedBy, { name: change.approvedByName || "–", day: change.approvedAt ? dayKey(change.approvedAt) : "–" })}</p>
           {actions.length === 0 ? (
             <p className="text-muted">{m.doingNone}</p>
           ) : (
@@ -189,10 +190,10 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
           )}
           {stage === "doing" && drives && (
             <div className="no-print border-t border-line pt-4">
-              {done === actions.length ? <FinishForm m={m} id={change.id} today={today} followUpAt={toIso(new Date(Date.now() + FOLLOW_UP_DAYS * 86_400_000))} /> : <p className="text-sm text-muted">{m.finishOpen}</p>}
+              {done === actions.length ? <FinishForm m={m} id={change.id} today={today} followUpAt={toIso(new Date(fromIso(today).getTime() + FOLLOW_UP_DAYS * 86_400_000))} /> : <p className="text-sm text-muted">{m.finishOpen}</p>}
             </div>
           )}
-          {change.doneAt && <p className="text-sm text-muted">{fmt(m.doneBy, { day: toIso(change.doneAt), name: change.doneByName || "–" })}</p>}
+          {change.doneAt && <p className="text-sm text-muted">{fmt(m.doneBy, { day: dayKey(change.doneAt), name: change.doneByName || "–" })}</p>}
         </section>
       )}
 
@@ -203,7 +204,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
             {stage === "closed" ? <Chip tone="ok">{m.stageClosed}</Chip> : followDay && followDay < today ? <Chip tone="danger">{fmt(m.followLate, { day: followDay })}</Chip> : null}
           </div>
           {stage === "closed" ? (
-            <p className="break-words whitespace-pre-line">{fmt(m.closedBy, { day: change.closedAt ? toIso(change.closedAt) : "–", name: change.closedByName || "–", note: change.followUpNote })}</p>
+            <p className="break-words whitespace-pre-line">{fmt(m.closedBy, { day: change.closedAt ? dayKey(change.closedAt) : "–", name: change.closedByName || "–", note: change.followUpNote })}</p>
           ) : (
             <>
               {followDay && followDay >= today && <p className="text-muted">{fmt(m.followWait, { day: followDay })}</p>}

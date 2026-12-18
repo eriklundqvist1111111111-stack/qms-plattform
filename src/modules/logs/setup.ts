@@ -2,6 +2,8 @@
  * Demons loggar. Ligger för sig, utan något som bara går att köra i appen, så att prisma/seed.ts kan
  * använda det vid bygget.
  */
+import { todayIso } from "@/core/dates";
+import { dayStart } from "@/core/format";
 import type { Db } from "@/core/audit";
 import type { DemoIds } from "@/core/demo";
 import { withinLimits } from "./rules";
@@ -13,9 +15,11 @@ import { withinLimits } from "./rules";
  */
 export async function demo(db: Db, { people, now }: DemoIds): Promise<void> {
   const lagret = await db.place.findFirst({ where: { name: "Lagret" }, select: { id: true } });
+  // Dagarna räknas i svensk tid, som appen gör när den avgör om något är mätt i dag. Räknat i UTC hamnade
+  // dagens värde på gårdagen den första timmen efter midnatt, och då stod allt som Dags att mäta.
+  const today = dayStart(todayIso(now)).getTime();
   const ago = (days: number, hour: number) => {
-    const d = new Date(now.getTime() - days * 86_400_000);
-    d.setUTCHours(hour, 10, 0, 0);
+    const d = new Date(today - days * 86_400_000 + hour * 3_600_000 + 600_000);
     // Dagens värde får inte hamna i framtiden.
     return d > now ? now : d;
   };
@@ -34,7 +38,7 @@ export async function demo(db: Db, { people, now }: DemoIds): Promise<void> {
           pointId: point.id, pointName: p.name, value, measure: p.measure, min: p.min, max: p.max, ok,
           handled: ok ? "" : "Rättade till det direkt", note: ok ? "" : "Porten hade stått öppen i regnet. Avfuktaren startad.",
           doneById: i % 2 ? people.staff : people.safety, doneByName: i % 2 ? "Johan Berg" : "Lena Holm", source: p.placeId && i % 3 === 0 ? "qr" : "app",
-          measuredAt: ago((p.values.length - 1 - i) * p.step, 7),
+          measuredAt: ago((p.values.length - 1 - i) * p.step, 8),
         };
       }),
     });

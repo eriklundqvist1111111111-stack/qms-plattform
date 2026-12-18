@@ -27,6 +27,17 @@ oberoende granskning.
 | Var uppgifterna finns | Databasen (Neon) och filerna (Vercel Blob) ligger i Frankfurt. | docs/drift.md |
 | Hemligheter | Nycklar ligger bara i Vercels inställningar, aldrig i koden. | docs/drift.md |
 
+### Uppladdade filer och spärren mellan företag
+
+- **Bilder** (ärenden, kontroller, logotypen): sorten läses ur filens första byte, inte ur namnet eller det
+  webbläsaren påstår. Bara PNG, JPEG och WebP, aldrig SVG. Högst 1,5 MB per bild (logotypen 300 kB) och tre
+  bilder per ärende. När en bild visas läses sorten en gång till, och svaret får inte köra något.
+- **Excel-filer** kontrolleras innan de packas upp (docs/excel.md).
+- **Dokumentens filer** ligger i fillagringen, och sorten och storleken kontrolleras på servern (docs/dokument.md).
+- **Ett företag kommer inte åt ett annats sidor** ens med rätt adress: `e2e/polish.spec.ts` lägger upp två
+  företag och prövar adresserna till det ena företagets dokument, ärende, utrustning och ändring från det
+  andra. Databastesterna prövar samma sak för varje tabell (`units.db.test.ts` och modulernas egna).
+
 ## Tvåstegsinloggning
 
 Efter lösenordet skriver personen en sexsiffrig kod från en app i mobilen (Google Authenticator, Microsoft
