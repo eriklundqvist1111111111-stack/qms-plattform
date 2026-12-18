@@ -12,7 +12,10 @@ Nyaste överst.
 - **Protokollet som fil använder samma val som dokumentens filer** (uppladdning av filer, per företag), och
   samma kontroller. En fil per tillfälle.
 - **Översikten ligger överst i registret,** inte på en egen sida: rutorna räknar varje sak en gång.
-- **Väntar:** inläsning av historik från Excel, och att välja vem som utförde.
+- **Historiken läses in från Excel, en rad per tillfälle** (docs/utrustning.md). Det som läggs upp av
+  inläsningen spärrar inte, tillfällen som redan finns hoppas över, och datum med bara siffror i oklar ordning
+  läses inte in hellre än att gissas.
+- **Väntar:** att välja vem som utförde när ett tillfälle registreras i appen.
 
 ## December 2026 – säkerhetschecklistan
 

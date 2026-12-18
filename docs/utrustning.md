@@ -150,14 +150,45 @@ Förslagen på vad som görs regelbundet är **modulens eget innehåll** (`src/m
 Ett branschpaket kan byta ut det (`content.equipment`): ett kök har rengöring av kylaggregat och
 kontroll av termometrar. Nycklarna byts aldrig när de är i bruk.
 
+## Läsa in historik från Excel
+
+Sidan `/equipment/import` (länken *Läs in historik från Excel* i registret, bara den ansvariga) läser in det som
+redan är gjort, till exempel från ett tidigare system. Den fungerar som inläsningen av dokument (docs/excel.md):
+filen visas först, och inget sparas förrän den ansvariga trycker på *Läs in*.
+
+- **En rad för varje tillfälle.** Samma utrustning står på flera rader, en för varje gång.
+- **Måste finnas:** *Utrustning* och *Dag*. **Frivilligt:** *Märkning*, *Tillverkare*, *Modell*, *Serienummer*,
+  *Vad*, *Hur ofta*, *Resultat*, *Nästa gång*, *Utförd av*, *Anteckning* och *Protokoll*. Rubrikerna känns igen
+  på svenska och engelska, också vanliga namn från andra system (*Equipment*, *Gage ID*, *Calibration Date*,
+  *Next Due*, *Technician*). Okända kolumner hoppas över, och det står vilka.
+- **Det som saknas fylls i:** står det inte vad som gjordes blir det Kalibrering, tomt resultat räknas som
+  godkänt, och saknas *Hur ofta* räknas det ut från *Dag* och *Nästa gång* (i hela månader när det stämmer på
+  dagen, annars i dagar), annars tolv månader.
+- **Datum** läses som ett vanligt datum i Excel, som `2026-10-14` eller med månadens namn (`14/Oct/2026`,
+  `14 okt 2026`). Ett datum med bara siffror i annan ordning (`03/04/2026`) läses inte: det kan betyda två
+  olika dagar.
+- **Utrustning som inte finns läggs upp,** och det som görs regelbundet med den. Utrustning känns igen på namn
+  och märkning. Intervallet för något nytt kommer från det senaste tillfället i filen. **Det som läggs upp
+  spärrar inte:** det väljer den ansvariga efteråt, så att en inläsning aldrig spärrar något av sig själv.
+- **Tillfällen som redan finns** (samma utrustning, samma sak, samma dag) hoppas över. Samma fil kan därför
+  läsas in igen, till exempel efter att en rad med fel har rättats.
+- **Vem som gjorde det:** står det i filen (*Utförd av*) sparas det namnet. Annars den som läser in.
+- En rad med fel läses inte in, men de andra gör det, och felet säger vad som är fel på vilken rad.
+- Högst 1 000 rader och 2 MB per fil. Bara `.xlsx`. Allt läses in i en och samma ändring: antingen kommer allt
+  in eller inget.
+- Filerna (rapporterna som PDF) kommer inte med i inläsningen: de bifogas för hand på de tillfällen där de
+  behövs.
+- Koden: `src/modules/equipment/import.ts` (reglerna), `import-store.ts` (mot databasen) och sidorna under
+  `src/app/(app)/(equipment)/equipment/import/`. Mallen hämtas på `/equipment/import/template`.
+
 ## Önskemålen från ett labb (december 2026)
 
 En kund inom cellanalys beskrev vad de behöver: ett register över instrument, flera återkommande aktiviteter
 per instrument med olika intervall, dokumentation av varje utfört tillfälle med vem, resultat och en bifogad
 rapport, hela historiken sparad, och en översikt över vad som ska göras. Det mesta fanns. Det här lades till:
 tillverkare, modell och serienummer; intervall i dagar och veckor; protokollet som fil; och översikten med
-siffror. **Inte gjort än:** att läsa in historiken från deras nuvarande system (Excel), och att välja en annan
-person än den som registrerar som den som utförde.
+siffror, och sedan inläsningen av historiken från Excel. **Inte gjort än:** att välja en annan person än den
+som registrerar som den som utförde, när ett tillfälle registreras i appen (i en inläst fil går det).
 
 ## Demon
 
@@ -170,5 +201,5 @@ står på Lagret, så platsens QR-kod visar att den får användas. En av demons
 `src/modules/equipment/__tests__/rules.test.ts` (innehållet, indata, läget, spärren, ändringsloggens
 meningar), `src/core/__tests__/equipment.db.test.ts` (registret, det som görs regelbundet, underkännande,
 krokarna, platsens länk, kopplingen till avvikelserna och spärren mellan enheter) och
-`e2e/equipment.spec.ts` (hela vägen i ett eget företag med QR-sidan i en egen webbläsare, modulen av och
+`src/modules/equipment/__tests__/import.test.ts` (inläsningens regler) och `e2e/equipment.spec.ts` (hela vägen i ett eget företag med QR-sidan i en egen webbläsare, modulen av och
 på, demon och rollerna).

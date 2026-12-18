@@ -82,6 +82,12 @@ Datum skrivs som riktiga datum (`ÅÅÅÅ-MM-DD`), och rubrikraden är låst och
   `src/core/__tests__/units.db.test.ts` och `e2e/excel.spec.ts`, som laddar upp en riktig fil och läser
   den som tas ut.
 
+## Utrustningens historik
+
+Utrustningsregistret har en egen inläsning, av det som redan är gjort (kalibreringar, service och kontroller):
+en rad per tillfälle. Den följer samma två steg och samma kontroller av filen som här. Se docs/utrustning.md,
+*Läsa in historik från Excel*.
+
 ## Inte med än
 
 - Läsa in aktiviteter till Året, och tidigare versioner av ett dokument.

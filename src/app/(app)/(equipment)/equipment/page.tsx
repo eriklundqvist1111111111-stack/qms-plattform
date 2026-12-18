@@ -67,6 +67,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
           <Fold summary={`+ ${m.newEquipment}`} startOpen={data.list.length === 0}>
             <EquipmentForm m={m} users={choices.users} places={choices.places} />
           </Fold>
+          <Link href="/equipment/import" className="flex min-h-12 items-center self-start text-sm font-semibold text-brand-text underline">{m.imLink}</Link>
         </section>
       )}
 
