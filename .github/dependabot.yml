@@ -1,0 +1,24 @@
+# Dependabot (docs/sakerhet.md): säger till när ett paket har en ny version eller en känd sårbarhet, med en
+# färdig ändring att granska. En gång i veckan, och mindre uppdateringar samlade i en ändring, så att det inte
+# blir många små. Stora versionshopp (t.ex. en ny Next) tas inte med: de görs för hand, efter att ha frågats om.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Stockholm
+    open-pull-requests-limit: 3
+    groups:
+      mindre-uppdateringar:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2

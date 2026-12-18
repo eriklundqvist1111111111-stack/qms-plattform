@@ -69,6 +69,35 @@ export async function openFile(pathname: string): Promise<ReadableStream<Uint8Ar
   return null;
 }
 
+/** Filens första byte (högst `max`), för att se vad filen verkligen är. Null om den inte finns. */
+export async function fileHead(pathname: string, max = 4096): Promise<Uint8Array | null> {
+  const stream = await openFile(pathname);
+  if (!stream) return null;
+  const reader = stream.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (size < max) {
+      const { done, value } = await reader.read();
+      if (done || !value) break;
+      parts.push(value);
+      size += value.length;
+    }
+  } finally {
+    // Resten av filen behövs inte.
+    await reader.cancel().catch(() => undefined);
+  }
+  const out = new Uint8Array(Math.min(size, max));
+  let at = 0;
+  for (const p of parts) {
+    const take = p.subarray(0, out.length - at);
+    out.set(take, at);
+    at += take.length;
+    if (at >= out.length) break;
+  }
+  return out;
+}
+
 /** Tar bort filen ur lagringen. Finns den inte händer inget. */
 export async function removeFile(pathname: string): Promise<void> {
   const store = fileStore();

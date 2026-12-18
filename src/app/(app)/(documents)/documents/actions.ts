@@ -11,7 +11,7 @@ import { withUnit } from "@/core/scope";
 import { fileStore } from "@/core/files";
 import { acknowledge, acknowledgeFor, removeAck, setMustRead, setReaders } from "@/modules/documents/acks";
 import { approveVersion, createDraft, returnDraft, submitDraft, updateDraft, withdrawDraft } from "@/modules/documents/approval";
-import { attachFile, detachFile, filesOfDocument, versionForUpload } from "@/modules/documents/files";
+import { attachFile, detachFile, filesOfDocument, ownUploadPath, removeStray, versionForUpload } from "@/modules/documents/files";
 import { removeFile } from "@/core/files";
 import { messages } from "@/modules/documents/messages";
 import { keepYears, purgeExpired, restoreDoc, setKeepYears, withdrawDoc } from "@/modules/documents/lifecycle";
@@ -387,15 +387,20 @@ export async function removeName(kind: Kind, id: string): Promise<string | null>
 export async function attachUploaded(versionId: string, pathname: string, name: string): Promise<string | null> {
   const { user, m } = await writer();
   if (!user.fileUpload || user.isDemo || !fileStore()) return m.errFileOff;
+  const vid = String(versionId).slice(0, 40);
+  const path = String(pathname).slice(0, 400);
+  // Platsen kommer från webbläsaren: inget tas bort ur lagringen som inte ligger under enhetens egen
+  // mapp för just den här versionen (docs/sakerhet.md).
+  if (!ownUploadPath(user.unitId, vid, path)) return m.errFileUpload;
   // Nivån Utökad: filen hör till utkastet.
-  if (isExtended(user, "documents") && (await withUnit(user.unitId, () => versionForUpload(String(versionId).slice(0, 40), true))) === "locked") {
-    await removeFile(String(pathname).slice(0, 400));
+  if (isExtended(user, "documents") && (await withUnit(user.unitId, () => versionForUpload(vid, true))) === "locked") {
+    await withUnit(user.unitId, () => removeStray(path));
     return m.errFileLocked;
   }
-  const res = await asUser(user, (db) => attachFile(db, user.unitId, user, String(versionId).slice(0, 40), String(pathname).slice(0, 400), String(name).slice(0, 110)));
+  const res = await asUser(user, (db) => attachFile(db, user.unitId, user, vid, path, String(name).slice(0, 110)));
   if (res !== "ok") {
-    // En fil som inte gick att koppla ska inte ligga kvar i lagringen.
-    if (res !== "missing" && res !== "bad") await removeFile(String(pathname).slice(0, 400));
+    // En fil som inte gick att koppla ska inte ligga kvar i lagringen (men aldrig en fil som redan är sparad).
+    if (res !== "missing" && res !== "bad") await withUnit(user.unitId, () => removeStray(path));
     return res === "has-file" ? m.errFileHas : res === "gone" ? m.errNotFound : m.errFileUpload;
   }
   revalidatePath("/", "layout");

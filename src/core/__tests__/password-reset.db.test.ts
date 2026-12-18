@@ -4,7 +4,7 @@ import { audited, type Actor } from "../audit";
 import { setCompanyStatus } from "../company-store";
 import { prisma } from "../db";
 import { createInvitation, findInvitation } from "../invitations";
-import { requestReset, RESET_MINUTES, resetAvailable } from "../password-reset";
+import { requestReset, RESET_MAX_PER_HOUR, RESET_MINUTES, resetAvailable } from "../password-reset";
 import { getProvider, saveProvider } from "../provider";
 import { unscoped, withUnit } from "../scope";
 import { setUpCompany } from "../../packs/setup";
@@ -85,6 +85,23 @@ describe("glömt lösenord via e-post", () => {
     const admin = await withUnit(c.unitId, () => prisma.user.findFirstOrThrow({ where: { role: "ADMIN" } }));
     const week = await withUnit(c.unitId, () => audited(actor, (db) => createInvitation(db, admin.id, now)));
     expect((await findInvitation(week, now))!.expiresAt.getTime() - now.getTime()).toBe(7 * 86_400_000);
+  });
+});
+
+describe("taket för mejl om nytt lösenord", () => {
+  it("efter trettio mejl på en timme, för alla konton tillsammans, skickas inga fler, och ägaren får ett larm", async () => {
+    const c = await company("Glomt4");
+    // En egen tidpunkt för varje körning, långt fram: testerna delar databas, och raderna ligger kvar.
+    const now = new Date(stamp + 5 * 365 * 86_400_000);
+    // Trettio mejl har redan gått den här timmen, till andra konton.
+    await withUnit(c.unitId, () => prisma.emailLog.createMany({ data: Array.from({ length: RESET_MAX_PER_HOUR }, (_, n) => ({ key: `reset:annat-${stamp}-${n}:1`, to: `annan-${n}@test.invalid`, subject: "Nytt lösenord till QMS", status: "SENT", createdAt: new Date(now.getTime() - 60_000) })) }));
+    const before = await unscoped(() => prisma.errorEvent.count({ where: { place: "/login/forgot" } }));
+    expect(await requestReset(c.email, now, { force: true })).toEqual({ status: "limited" });
+    expect(await withUnit(c.unitId, () => prisma.invitation.count({ where: { reset: true } }))).toBe(0);
+    expect(await unscoped(() => prisma.errorEvent.count({ where: { place: "/login/forgot" } }))).toBeGreaterThanOrEqual(Math.max(before, 1));
+    // En timme senare går det igen.
+    expect((await requestReset(c.email, new Date(now.getTime() + 3_700_000), { force: true })).status).toBe("sent");
+    await unscoped(() => prisma.errorEvent.deleteMany({ where: { place: "/login/forgot" } }));
   });
 });
 

@@ -2,6 +2,19 @@
 
 Nyaste överst.
 
+## December 2026 – säkerhetschecklistan
+
+- **Filens innehåll avgör, inte namnet.** Dokumentens filer kontrolleras nu på sina första byte, som bilderna
+  och Excel-filerna redan gjorde. En fil som inte stämmer tas bort ur lagringen.
+- **Glömt lösenord har ett tak för hela appen** (30 mejl i timmen), utöver gränsen per konto. Nås taket går
+  ett larm, så att ägaren ser om någon försöker använda appen för att skicka skräp.
+- **Kund-isoleringen prövas tabell för tabell av ett eget test,** så att en ny tabell inte kan glömmas.
+- **Dependabot föreslår bara små uppdateringar.** Stora versionsbyten görs för sig.
+- **Inloggningen rördes inte** i den här genomgången. Det som hittades om lösenordslänkar mellan enheter i
+  samma företag står i docs/sakerhet.md och bestäms för sig.
+- **Mjuk radering är inte byggd än:** den ändrar hur ärenden, dokument och åtgärder tas bort och har flera
+  rimliga vägar, så användaren väljer först.
+
 ## December 2026 – en lättarbetad ägarsida
 
 - **Flikar i stället för en lång sida** (användarens val): Översikt, Kunder, Demo, Drift och Inställningar.

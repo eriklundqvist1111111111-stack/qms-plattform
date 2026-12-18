@@ -10,7 +10,7 @@ import { fileInfo, fileStore, newPathname, openFile, prefixFor, saveLocalFile } 
 import { MESSAGES } from "../i18n";
 import { unscoped, withUnit } from "../scope";
 import { auditWords } from "../../modules/audit-words";
-import { attachFile, detachFile, filesOfDocument, ownerOf, versionForUpload } from "../../modules/documents/files";
+import { attachFile, detachFile, filesOfDocument, ownerOf, ownUploadPath, removeStray, versionForUpload } from "../../modules/documents/files";
 import { setUpCompany } from "../../packs/setup";
 
 // Dokumentens filer mot databasen (docs/dokument.md): filen kopplas till en version, hålls isär mellan enheter,
@@ -68,12 +68,31 @@ describe("filen till en version av ett dokument", () => {
     // Den andra enheten kan inte koppla filen till den här enhetens version.
     expect(await other.run((db) => attachFile(db, other.unitId, other.by, c.version.id, newPathname(other.unitId, ownerOf(c.version.id), "Rutin.pdf"), "Rutin.pdf"))).toBe("gone");
 
+    // Namnet räcker inte: en webbsida som heter .pdf tas inte emot, och tas bort ur lagringen.
+    const fake = newPathname(c.unitId, ownerOf(c.version.id), "Falsk.pdf");
+    expect(await saveLocalFile(fake, new TextEncoder().encode("<html><script>alert(1)</script></html>"))).toBe(true);
+    expect(await attach(fake, "Falsk.pdf")).toBe("bad");
+    expect(await fileInfo(fake)).toBeNull();
+    expect(await withUnit(c.unitId, () => prisma.documentFile.count())).toBe(0);
+
     expect(await attach(pathname)).toBe("ok");
     const file = await withUnit(c.unitId, () => prisma.documentFile.findFirstOrThrow());
     expect(file).toMatchObject({ versionId: c.version.id, label: "RUT-1 v2", name: "Rutin.pdf", type: "application/pdf", size: bytes.byteLength, uploadedByName: "Rut" });
     // En version har en fil: en till går inte.
     expect(await attach(pathname)).toBe("has-file");
     expect(await withUnit(c.unitId, () => versionForUpload(c.version.id))).toBe("has-file");
+    // Platsen kommer från webbläsaren: bara enhetens egen mapp för versionen godtas, och en sparad fil tas
+    // aldrig bort som om den vore en fil som blev över. En fil som blev över tas bort.
+    expect(ownUploadPath(c.unitId, c.version.id, pathname)).toBe(true);
+    expect(ownUploadPath(other.unitId, c.version.id, pathname)).toBe(false);
+    expect(ownUploadPath(c.unitId, "en-annan-version", pathname)).toBe(false);
+    expect(ownUploadPath(c.unitId, c.version.id, `${pathname}/../../x`)).toBe(false);
+    await withUnit(c.unitId, () => removeStray(pathname));
+    expect(await fileInfo(pathname)).not.toBeNull();
+    const extra = newPathname(c.unitId, ownerOf(c.version.id), "Extra.pdf");
+    expect(await saveLocalFile(extra, bytes)).toBe(true);
+    await withUnit(c.unitId, () => removeStray(extra));
+    expect(await fileInfo(extra)).toBeNull();
     // Filen går att läsa, och den andra enheten ser den inte.
     const stream = await openFile(file.pathname);
     expect(new TextDecoder().decode(await new Response(stream).arrayBuffer())).toBe("%PDF-1.4 påhittad fil");
