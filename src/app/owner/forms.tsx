@@ -4,7 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState, useTransi
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { saveProviderByOwner, addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, eraseCompanyByOwner, verifyStoredFiles, type VerifyState, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
+import { saveProviderByOwner, addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, eraseCompanyByOwner, movePhotosByOwner, verifyStoredFiles, type VerifyState, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
 
 type O = Messages["owner"];
 
@@ -194,12 +194,12 @@ export function ResolveAllAlarmsButton({ a }: { a: A }) {
 }
 
 /** Filkontrollen: läser varje fil och jämför med kontrollsumman. Svaret står under knappen. */
-export function VerifyFilesButton({ label }: { label: string }) {
+export function VerifyFilesButton({ label, move = false }: { label: string; move?: boolean }) {
   const [result, setResult] = useState<VerifyState>(null);
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-col items-start gap-2">
-      <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(async () => setResult(await verifyStoredFiles()))} className="btn-secondary">{label}</button>
+      <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(async () => setResult(await (move ? movePhotosByOwner() : verifyStoredFiles())))} className="btn-secondary">{label}</button>
       {result && <p role={result.bad ? "alert" : "status"} className={`font-semibold ${result.bad ? "text-danger" : "text-ok"}`}>{result.text}</p>}
     </div>
   );

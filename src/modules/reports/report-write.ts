@@ -55,10 +55,15 @@ export async function createReport(db: Db, r: NewReport): Promise<{ id: string; 
       placeId: r.place?.id ?? null, placeName: r.place?.name ?? "",
       subjectKind: r.subject?.kind ?? "", subjectId: r.subject?.id ?? "", subjectName: r.subject?.name ?? "", ...(r.createdAt ? { createdAt: r.createdAt } : {}),
     },
-    select: { id: true, number: true },
+    select: { id: true, number: true, unitId: true },
   });
-  for (const p of r.photos) await db.reportPhoto.create({ data: { reportId: report.id, type: p.type, data: Buffer.from(p.data) } });
-  return report;
+  if (r.photos.length) {
+    // Bilderna sparas i fillagringen (docs/fillagring.md). Hämtas först här: demon och skripten har inga bilder,
+    // och ska kunna köras utan det som bara finns i appen.
+    const { savePhoto } = await import("./photo-store");
+    for (const p of r.photos) await savePhoto(db, report, p, r.reporterName);
+  }
+  return { id: report.id, number: report.number };
 }
 
 /**

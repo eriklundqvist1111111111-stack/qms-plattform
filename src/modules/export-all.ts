@@ -5,6 +5,7 @@
  *
  * Filerna lämnas en i taget (en generator), så att zip-filen kan skickas medan den byggs (src/core/zip.ts).
  */
+import { photoBytes } from "./reports/photo-store";
 import "server-only";
 import type { Company } from "@prisma/client";
 import { auditPages, AUDIT_EXPORT_ROWS } from "@/core/audit-store";
@@ -28,6 +29,9 @@ const TO = "2999-12-31";
 
 type Rows = Record<string, unknown>[];
 type Finder = { findMany: (args?: object) => Promise<Rows> };
+/** Fältet med filens plats i lagret, per tabell. */
+const STORAGE_PLACE: Record<string, string> = { StoredFile: "key", DocumentFile: "pathname", EquipmentFile: "pathname" };
+
 const table = (model: string) => (prisma as unknown as Record<string, Finder>)[model.charAt(0).toLowerCase() + model.slice(1)]!;
 
 async function bytesOf(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
@@ -70,7 +74,9 @@ export async function* exportAllEntries(company: Company, units: ExportUnit[], b
       const found = await withUnit(unit.id, () => table(model).findMany(model === "ReportPhoto" ? { select: { id: true, reportId: true, type: true, createdAt: true } } : undefined));
       if (found.length === 0) continue;
       rows += found.length;
-      yield { path: `${dir}/${x.dataDir}/${model}.json`, data: exportJson(found) };
+      // Var en fil ligger i fillagringen lämnas aldrig ut (docs/fillagring.md): filerna själva kommer med längre ner.
+      const place = STORAGE_PLACE[model];
+      yield { path: `${dir}/${x.dataDir}/${model}.json`, data: exportJson(place ? found.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== place))) : found) };
     }
 
     // 3. Uppladdade filer, i en mapp per dokument och version.
@@ -85,10 +91,11 @@ export async function* exportAllEntries(company: Company, units: ExportUnit[], b
     // 4. Bilderna till avvikelserna, en i taget.
     const photos = await withUnit(unit.id, () => prisma.reportPhoto.findMany({ select: { id: true, reportId: true, type: true }, orderBy: { createdAt: "asc" } }));
     for (const p of photos) {
-      const photo = await withUnit(unit.id, () => prisma.reportPhoto.findUnique({ where: { id: p.id }, select: { data: true } }));
-      if (!photo) continue;
+      const photo = await withUnit(unit.id, () => prisma.reportPhoto.findUnique({ where: { id: p.id }, select: { data: true, key: true } }));
+      const bytes = photo ? await photoBytes(photo) : null;
+      if (!bytes) continue;
       files++;
-      yield { path: `${dir}/${x.photosDir}/${p.reportId}/${p.id}.${imageExt(p.type)}`, data: new Uint8Array(photo.data) };
+      yield { path: `${dir}/${x.photosDir}/${p.reportId}/${p.id}.${imageExt(p.type)}`, data: bytes };
     }
 
     // 5. Ändringsloggen som går att läsa, en fil per 5 000 rader.

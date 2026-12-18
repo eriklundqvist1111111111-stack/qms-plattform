@@ -5,7 +5,7 @@
  */
 import type { Db } from "./audit";
 
-export type NewFile = { key: string; kind: string; name: string; type: string; size: number; sha256: string; by: { id: string; name: string } };
+export type NewFile = { key: string; kind: string; name: string; type: string; size: number; sha256: string; by: { id: string | null; name: string } };
 
 /** Skriver in en fil i registret. Körs i samma ändring som raden filen hör till. */
 export async function registerFile(db: Db, f: NewFile): Promise<void> {

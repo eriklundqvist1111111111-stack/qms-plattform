@@ -18,6 +18,7 @@ import { unscoped, withUnit } from "@/core/scope";
 import { turnOff } from "@/core/two-step";
 import { addDemoRequest, createDemoLink, deleteDemoRequest } from "@/core/demo-request-store";
 import { demoRequestSchema } from "@/core/demo-requests";
+import { moveAllPhotos, photosInDatabase } from "@/modules/reports/photo-store";
 import { recordError } from "@/core/alarms";
 import { verifyFiles } from "@/core/stored-files";
 import { fmt } from "@/core/i18n";
@@ -64,6 +65,15 @@ export async function verifyStoredFiles(): Promise<VerifyState> {
   if (bad) await recordError({ kind: "action", place: "/owner", message: fmt(m.storage.alarm, { missing: r.missing.length, changed: r.changed.length }) });
   revalidatePath("/owner");
   return { bad, text: bad ? fmt(m.storage.resultBad, { n: r.checked, missing: r.missing.length, changed: r.changed.length }) : fmt(r.added ? m.storage.resultAdded : m.storage.resultOk, { n: r.checked, added: r.added }) };
+}
+
+/** Flyttar bilder till ärenden från databasen till fillagringen (docs/fillagring.md), några hundra åt gången. */
+export async function movePhotosByOwner(): Promise<VerifyState> {
+  await requireOwner();
+  const { m } = await getT();
+  const moved = await moveAllPhotos();
+  revalidatePath("/owner");
+  return { bad: false, text: fmt(m.storage.photosMoved, { n: moved, left: await photosInDatabase() }) };
 }
 
 const StatusInput = z.object({

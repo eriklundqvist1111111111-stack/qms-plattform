@@ -15,7 +15,9 @@ Efter byggspecen från användaren (docs/fillagring.md).
 - **Appen tar inte bort sparade filer ur lagret,** med ett undantag: när ägaren raderar ett avslutat företag.
   Avsteg från byggspecens "aldrig", eftersom kunden har rätt att bli raderad.
 - **Nycklarnas mönster byts inte nu.** De börjar redan med kundens enhet. Ett byte kräver att filerna flyttas.
-- **Bilderna på ärenden flyttas inte i det här steget.** De är små och ligger i databasen, som säkerhetskopieras.
+- **Bilderna till ärenden ligger i lagret** (tillagt efter steg 1). Äldre bilder flyttas av morgonens körning,
+  några åt gången, och tas ur databasen först när de har lästs tillbaka ur lagret. Demons bilder och logotypen
+  ligger kvar i databasen: demon återställs vid varje bygge, och logotypen är en liten inställning.
 
 ## December 2026 – utrustningen efter önskemål från ett labb
 

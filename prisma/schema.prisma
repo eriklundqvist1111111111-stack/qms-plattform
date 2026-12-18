@@ -859,7 +859,11 @@ model ReportPhoto {
   reportId  String
   report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
   type      String
-  data      Bytes
+  /// Bildens innehåll, för bilder från tiden innan de låg i fillagringen, och där ingen fillagring är uppsatt.
+  data      Bytes?
+  /// Bildens plats i fillagringen (docs/fillagring.md). Lämnas aldrig ut: bilden hämtas genom appen.
+  key       String?  @unique
+  size      Int?
   createdAt DateTime @default(now())
 
   @@index([reportId])
