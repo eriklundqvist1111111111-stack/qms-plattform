@@ -6,7 +6,7 @@ import { Chip } from "@/components/app/chip";
 import { Deco } from "@/components/app/deco";
 import { Logo } from "@/components/logo";
 import { jobState } from "@/core/alarm-rules";
-import { standingOf } from "@/core/company-status";
+import { endsSoon, matchesFilter, SOON_DAYS, standingOf } from "@/core/company-status";
 import { alarmMailOn, DAILY_JOB, jobRun, openErrors } from "@/core/alarms";
 import { erasedCompanies, listCompanies } from "@/core/company-store";
 import { DEMO_PEOPLE, DEMOS } from "@/core/demo";
@@ -22,14 +22,22 @@ import { ownerCodesLeft, ownerTwoStepSince, pendingOwnerSecret } from "@/core/ow
 import { BACKUP_CODES, grouped, otpauthUrl } from "@/core/totp";
 import { twoStepAvailable } from "@/core/two-step";
 import { packOf, PACKS } from "@/packs/registry";
-import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, CompanyStatusForm, EraseCompanyForm, OwnerPasswordForm, ProviderForm } from "./forms";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, ProviderForm } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
 }
 
 /** Ägarsidan (docs/demo.md): anmälningarna till demon, och företagen. Öppnas med nyckeln i OWNER_KEY. */
-export default async function OwnerPage() {
+const TABS = ["overview", "customers", "demo", "ops", "settings"] as const;
+type Tab = (typeof TABS)[number];
+const SHOWS = ["all", "soon", "trial", "active", "paused", "closed"] as const;
+
+export default async function OwnerPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; show?: string }> }) {
+  const sp = await searchParams;
+  const tab: Tab = TABS.includes(sp.tab as Tab) ? (sp.tab as Tab) : "overview";
+  const q = (sp.q ?? "").trim().slice(0, 100);
+  const show = SHOWS.includes(sp.show as (typeof SHOWS)[number]) ? (sp.show as string) : "all";
   const { m, lang } = await getT();
   const o = m.owner;
   const stage = await ownerStage();
@@ -49,10 +57,21 @@ export default async function OwnerPage() {
   const provider = await getProvider();
   const run = open ? await jobRun(DAILY_JOB) : null;
   const job = jobState(run, now);
+  const words = o as Record<string, string>;
+  // Lägesraden och siffrorna på flikarna: det som behöver ägaren just nu.
+  const fresh = requests.filter((r) => requestStatus(r, now) === "new");
+  const soon = companies.filter((c) => endsSoon(c, now)).sort((x, y) => x.activeUntil!.getTime() - y.activeUntil!.getTime());
+  const pausedNow = companies.filter((c) => standingOf(c, now) === "paused");
+  const count = (standing: string) => companies.filter((c) => standingOf(c, now) === standing).length;
+  const badge: Partial<Record<Tab, number>> = { customers: soon.length + pausedNow.length, demo: fresh.length, ops: alarms.length };
+  // Kundlistan: sökning på namnet, och ett val av läge.
+  const needle = q.toLowerCase();
+  const listed = companies.filter((c) => (!q || c.name.toLowerCase().includes(needle) || c.accounts.some((acc) => acc.email.includes(needle))) && matchesFilter(c, show, now));
+  const showHref = (next: string) => `/owner?tab=customers${next === "all" ? "" : `&show=${next}`}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   return (
     <div className="relative min-h-screen overflow-x-clip">
       <Deco />
-      <main className={`relative mx-auto flex min-h-screen flex-col gap-6 px-5 py-8 ${open ? "max-w-3xl" : "max-w-sm justify-center"}`}>
+      <main className={`relative mx-auto flex min-h-screen flex-col gap-6 px-5 py-8 ${open ? "max-w-6xl" : "max-w-sm justify-center"}`}>
         <div className="flex items-center justify-between gap-4">
           <Link href="/"><Logo name={m.app.short} /></Link>
           {open && <LockButton o={o} />}
@@ -69,6 +88,80 @@ export default async function OwnerPage() {
               <h1 className="h1">{o.title}</h1>
               <p className="text-muted">{o.lead}</p>
             </div>
+            {/* Flikarna: det dagliga för sig, och det som sällan rörs under Inställningar. */}
+            <nav aria-label={o.tabsLabel} className="flex flex-wrap gap-2">
+              {TABS.map((key) => (
+                <Link key={key} href={key === "overview" ? "/owner" : `/owner?tab=${key}`} aria-current={tab === key ? "page" : undefined} className={`flex min-h-12 items-center gap-2 rounded-full border px-5 text-[15px] font-semibold ${tab === key ? "bg-fade shadow-brand on-fade border-transparent text-on-brand" : "border-control bg-card text-ink hover:bg-surface-2"}`}>
+                  {words[`tab_${key}`]}
+                  {badge[key] ? <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${tab === key ? "bg-card/25" : "bg-brand-deep text-on-brand"}`}>{badge[key]}<span className="sr-only"> {o.tabBadge}</span></span> : null}
+                </Link>
+              ))}
+            </nav>
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+            {tab === "overview" && (
+              <>
+                <section aria-labelledby="owner-now" className="flex flex-col gap-4 lg:col-span-2">
+                  <h2 id="owner-now" className="h2">{o.nowTitle}</h2>
+                  <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {[
+                      { key: "demo", title: o.nowRequests, n: fresh.length, text: fresh.length ? o.nowRequestsText : o.nowRequestsNone, alert: fresh.length > 0, tone: "brand" as const },
+                      { key: "ops", title: a.title, n: alarms.length, text: alarms.length ? fmt(a.open, { n: alarms.length }) : a.none, alert: alarms.length > 0, tone: "danger" as const },
+                      { key: "customers&show=soon", title: o.nowSoon, n: soon.length, text: soon.length ? fmt(o.nowSoonText, { days: SOON_DAYS }) : fmt(o.nowSoonNone, { days: SOON_DAYS }), alert: soon.length > 0, tone: "warn" as const },
+                      { key: "ops", title: a.jobTitle, n: null, text: job === "never" ? a.job_never : job === "failed" ? o.nowJobFailed : job === "late" ? o.nowJobLate : o.nowJobOk, alert: job === "failed" || job === "late", tone: "danger" as const },
+                    ].map((card) => (
+                      <li key={card.title}>
+                        <Link href={`/owner?tab=${card.key}`} className="card flex h-full flex-col gap-2 p-5 hover:bg-surface-2">
+                          <span className="flex items-center justify-between gap-3">
+                            <b className="font-semibold">{card.title}</b>
+                            <Chip tone={card.alert ? card.tone : "ok"}>{card.alert ? o.nowLook : o.nowCalm}</Chip>
+                          </span>
+                          {card.n !== null && <span className="text-[40px] leading-[44px] font-bold text-brand-deep">{card.n}</span>}
+                          <span className="text-sm text-muted">{card.text}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                <section aria-labelledby="owner-customers-now" className="card flex flex-col gap-3 p-6">
+                  <div className="flex flex-wrap items-baseline justify-between gap-3">
+                    <h2 id="owner-customers-now" className="h2">{o.nowCustomers}</h2>
+                    <Link href="/owner?tab=customers" className="text-sm font-semibold text-brand-text underline">{o.nowShowAll}</Link>
+                  </div>
+                  <p className="text-muted">{fmt(o.nowCounts, { active: count("active"), trial: count("trial"), paused: count("paused"), closed: count("closed") })}</p>
+                  {soon.length + pausedNow.length === 0 ? (
+                    <p className="text-sm text-muted">{o.nowCustomersCalm}</p>
+                  ) : (
+                    <ul className="flex flex-col divide-y divide-line">
+                      {[...pausedNow, ...soon].map((c) => (
+                        <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+                          <span className="font-semibold">{c.name}</span>
+                          <Chip tone={standingOf(c, now) === "paused" ? "warn" : "brand"}>{standingOf(c, now) === "paused" ? o.status_PAUSED : fmt(o.nowEnds, { day: toIso(c.activeUntil!) })}</Chip>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+                <section aria-labelledby="owner-requests-now" className="card flex flex-col gap-3 p-6">
+                  <div className="flex flex-wrap items-baseline justify-between gap-3">
+                    <h2 id="owner-requests-now" className="h2">{o.nowRequests}</h2>
+                    <Link href="/owner?tab=demo" className="text-sm font-semibold text-brand-text underline">{o.nowShowAll}</Link>
+                  </div>
+                  {fresh.length === 0 ? (
+                    <p className="text-sm text-muted">{o.nowRequestsNone}</p>
+                  ) : (
+                    <ul className="flex flex-col divide-y divide-line">
+                      {fresh.slice(0, 5).map((r) => (
+                        <li key={r.id} className="flex flex-col py-2.5">
+                          <span className="font-semibold">{r.name}, {r.company}</span>
+                          <span className="text-[13px] text-muted">{fmt(o.requested, { date: formatDay(r.createdAt, now, lang) })}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </>
+            )}
+            {tab === "demo" && (
             <section aria-labelledby="requests" className="card flex flex-col gap-3 p-6">
               <h2 id="requests" className="h2">{o.requests}</h2>
               {requests.length === 0 ? (
@@ -102,6 +195,8 @@ export default async function OwnerPage() {
                 <AddForm o={o} s={m.start} add={m.common.add} />
               </details>
             </section>
+            )}
+            {tab === "demo" && (
             <section aria-labelledby="demos" className="card flex flex-col gap-3 p-6">
               <h2 id="demos" className="h2">{o.demosTitle}</h2>
               <p className="max-w-[65ch] text-muted">{o.demosLead}</p>
@@ -122,39 +217,55 @@ export default async function OwnerPage() {
                 ))}
               </ul>
             </section>
-            <section aria-labelledby="companies" className="card flex flex-col gap-3 p-6">
-              <h2 id="companies" className="h2">{o.companiesTitle}</h2>
+            )}
+            {tab === "customers" && (
+            <section aria-labelledby="companies" className="card lg:col-span-2 flex flex-col gap-3 p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <h2 id="companies" className="h2">{o.companiesTitle}</h2>
+                <span className="text-sm text-muted">{fmt(o.listCount, { n: listed.length, total: companies.length })}</span>
+              </div>
+              <p className="max-w-[75ch] text-sm text-muted">{o.listLead}</p>
+              <form action="/owner" role="search" className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="tab" value="customers" />
+                {show !== "all" && <input type="hidden" name="show" value={show} />}
+                <div className="min-w-0 flex-[1_1_240px]">
+                  <label htmlFor="owner-q" className="label">{o.searchLabel}</label>
+                  <input id="owner-q" name="q" type="search" defaultValue={q} maxLength={100} className="field" />
+                </div>
+                <button type="submit" className="btn-secondary">{o.searchButton}</button>
+              </form>
+              <nav aria-label={o.showLabel} className="flex flex-wrap gap-2">
+                {SHOWS.map((key) => (
+                  <Link key={key} href={showHref(key)} aria-current={show === key ? "page" : undefined} className={`flex min-h-12 items-center rounded-full border px-4 text-sm font-semibold ${show === key ? "border-transparent bg-brand-soft text-brand-deep" : "border-control bg-card text-ink hover:bg-surface-2"}`}>
+                    {words[`show_${key}`]} ({key === "all" ? companies.length : key === "soon" ? soon.length : count(key)})
+                  </Link>
+                ))}
+              </nav>
               {companies.length === 0 ? (
                 <p className="text-muted">{o.companiesEmpty}</p>
+              ) : listed.length === 0 ? (
+                <p className="text-muted">{o.listEmpty}</p>
               ) : (
                 <ul className="flex flex-col divide-y divide-line">
-                  {companies.map((c) => {
+                  {listed.map((c) => {
                     const standing = standingOf(c, now);
-                    const words = o as Record<string, string>;
                     // Ett datum som har gått gör företaget pausat fast läget säger prov eller aktiv.
                     const label = standing === "paused" ? o.status_PAUSED : words[`status_${c.status}`]!;
                     const until = c.activeUntil ? toIso(c.activeUntil) : "";
                     return (
-                      <li key={c.id} className="flex flex-col gap-1 py-3">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <span className="font-semibold">{c.name}</span>
-                          <Chip tone={standing === "active" ? "ok" : standing === "trial" ? "brand" : standing === "paused" ? "warn" : "danger"}>
-                            {label}{until && standing === "trial" ? `, ${fmt(o.statusUntilChip, { day: until })}` : until && standing === "active" ? `, ${fmt(o.statusWarnChip, { day: until })}` : until && standing === "paused" && c.status !== "PAUSED" ? `, ${fmt(o.statusPausedSince, { day: until })}` : ""}
-                          </Chip>
+                      <li key={c.id} className="grid items-center gap-x-4 gap-y-1 py-3 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)_auto]">
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Link href={`/owner/c/${c.id}`} className="font-semibold underline decoration-line underline-offset-4 hover:decoration-ink">{c.name}</Link>
+                            <Chip tone={standing === "active" ? "ok" : standing === "trial" ? "brand" : standing === "paused" ? "warn" : "danger"}>
+                              {label}{until && standing === "trial" ? `, ${fmt(o.statusUntilChip, { day: until })}` : until && standing === "active" ? `, ${fmt(o.statusWarnChip, { day: until })}` : until && standing === "paused" && c.status !== "PAUSED" ? `, ${fmt(o.statusPausedSince, { day: until })}` : ""}
+                            </Chip>
+                          </span>
+                          {c.ownerNote && <span className="text-sm break-words">{c.ownerNote.note}</span>}
                         </div>
-                        <span className="text-[13px] text-muted">{fmt(o.companyMeta, { pack: packOf(c.pack).name[lang], date: formatDay(c.createdAt, now, lang), n: c._count.accounts })}</span>
-                        {c.ownerNote && <span className="text-sm">{c.ownerNote.note}</span>}
-                        <div><a href={`/owner/export?company=${c.id}`} className="btn-text text-sm">{m.exportAll.ownerLink}</a></div>
-                        <details className="rounded-2xl bg-surface-2 px-4">
-                          <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-brand-text">+ {o.statusChange}</summary>
-                          <CompanyStatusForm o={o} id={c.id} status={c.status} until={until} note={c.ownerNote?.note ?? ""} />
-                        </details>
-                        {c.status === "CLOSED" && (
-                          <details className="rounded-2xl bg-surface-2 px-4">
-                            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-danger">+ {o.eraseTitle}</summary>
-                            <EraseCompanyForm o={o} id={c.id} />
-                          </details>
-                        )}
+                        <span className="text-sm text-muted">{packOf(c.pack).name[lang]} · {fmt(o.listPeople, { n: c._count.accounts })}</span>
+                        <span className="text-sm text-muted">{fmt(o.listCreated, { date: formatDay(c.createdAt, now, lang) })}</span>
+                        <Link href={`/owner/c/${c.id}`} className="btn-secondary justify-self-start md:justify-self-end" aria-label={fmt(o.listOpenFor, { name: c.name })}>{o.listOpen}</Link>
                       </li>
                     );
                   })}
@@ -173,7 +284,9 @@ export default async function OwnerPage() {
                 <CompanyForm o={o} app={m.app.short} packs={PACKS.map((p) => ({ key: p.key, name: p.name[lang], short: p.short[lang] }))} languages={{ sv: m.settings.langSv, en: m.settings.langEn }} days={INVITE_DAYS} />
               </details>
             </section>
-            <section aria-labelledby="alarms" className="card flex flex-col gap-3 p-6">
+            )}
+            {tab === "ops" && (
+            <section aria-labelledby="alarms" className="card lg:col-span-2 flex flex-col gap-3 p-6">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 id="alarms" className="h2">{a.title}</h2>
                 <Chip tone={alarms.length === 0 ? "ok" : "danger"}>{alarms.length === 0 ? a.none : fmt(a.open, { n: alarms.length })}</Chip>
@@ -217,6 +330,8 @@ export default async function OwnerPage() {
                 </div>
               </details>
             </section>
+            )}
+            {tab === "settings" && (
             <section aria-labelledby="owner-provider" className="card flex flex-col gap-3 p-6">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 id="owner-provider" className="h2">{o.providerTitle}</h2>
@@ -226,6 +341,8 @@ export default async function OwnerPage() {
               <ProviderForm o={o} provider={provider} />
               <p className="text-sm text-muted">{o.providerLinks} <Link href="/privacy" className="font-semibold text-brand-text underline">{m.legal.privacy}</Link> · <Link href="/terms" className="font-semibold text-brand-text underline">{m.legal.terms}</Link></p>
             </section>
+            )}
+            {tab === "settings" && (
             <section aria-labelledby="owner-self-step" className="card flex flex-col gap-3 p-6">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 id="owner-self-step" className="h2">{t.ownerSelfTitle}</h2>
@@ -235,16 +352,8 @@ export default async function OwnerPage() {
               {stepSince && <p className="text-sm text-muted">{fmt(t.onSince, { day: toIso(stepSince) })}</p>}
               {twoStepAvailable() ? <OwnerTwoStepPanel t={t} on={!!stepSince} left={stepLeft} total={BACKUP_CODES} pending={stepPending} /> : <p role="status" className="font-semibold">{t.notAvailable}</p>}
             </section>
-            <section aria-labelledby="owner-password" className="card flex flex-col gap-3 p-6">
-              <h2 id="owner-password" className="h2">{m.twoStep.ownerPasswordTitle}</h2>
-              <p className="max-w-[65ch] text-muted">{m.twoStep.ownerPasswordLead}</p>
-              <OwnerPasswordForm t={m.twoStep} />
-            </section>
-            <section aria-labelledby="owner-two-step" className="card flex flex-col gap-3 p-6">
-              <h2 id="owner-two-step" className="h2">{m.twoStep.ownerTitle}</h2>
-              <p className="max-w-[65ch] text-muted">{m.twoStep.ownerLead}</p>
-              <ResetTwoStepForm t={m.twoStep} />
-            </section>
+            )}
+            </div>
           </>
         )}
       </main>

@@ -5,7 +5,7 @@ import { nav, newCompany, OWNER_KEY, unique } from "./helpers";
 // hjälpsidan i appen, och Glömt lösenord? på inloggningssidan.
 
 async function openOwner(page: Page) {
-  await page.goto("/owner");
+  await page.goto("/owner?tab=settings");
   // Sidan kan redan vara öppen, om ett tidigare steg avbröts.
   const region = page.getByRole("region", { name: "Uppgifter om leverantören" });
   await expect(page.getByLabel("Nyckel").or(region)).toBeVisible();

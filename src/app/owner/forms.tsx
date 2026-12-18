@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
@@ -59,11 +59,12 @@ export function CompanyStatusForm({ o, id, status, until, note }: { o: O; id: st
 }
 
 /** Tar bort ett avslutat företag med alla uppgifter (docs/kunder.md). Namnet ska skrivas av. */
-export function EraseCompanyForm({ o, id }: { o: O; id: string }) {
+export function EraseCompanyForm({ o, id, back = false }: { o: O; id: string; back?: boolean }) {
   const [state, action, pending] = useActionState(eraseCompanyByOwner, {});
   return (
     <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3 pb-4">
       <input type="hidden" name="companyId" value={id} />
+      {back && <input type="hidden" name="back" value="1" />}
       <p className="max-w-[65ch] text-sm">{o.eraseLead}</p>
       <div className="max-w-sm">
         <label htmlFor={`erase-${id}`} className="label">{o.eraseConfirm}</label>
@@ -388,5 +389,46 @@ export function ProviderForm({ o, provider }: { o: O; provider: { name: string; 
       {state.ok && <p role="status" className="font-semibold text-ok">{o.providerSaved}</p>}
       <div><button type="submit" disabled={pending} className="btn-secondary">{o.providerSave}</button></div>
     </form>
+  );
+}
+
+/**
+ * Knapparna vid en användare på kundens sida (docs/kunder.md): en länk för nytt lösenord, och att stänga av
+ * tvåstegsinloggningen för den som har tappat mobilen. Samma åtgärder som förut, men vid rätt person.
+ */
+export function UserHelp({ t, email, name, twoStep, canLogIn }: { t: Messages["twoStep"]; email: string; name: string; twoStep: boolean; canLogIn: boolean }) {
+  const [link, makeLink, linking] = useActionState(passwordLinkByOwner, {});
+  const [reset, doReset, resetting] = useActionState(resetTwoStepByOwner, {});
+  const confirmReset = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!window.confirm(fmt(t.ownerConfirmFor, { name }))) return;
+    const data = new FormData(e.currentTarget);
+    startTransition(() => doReset(data));
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        {canLogIn && (
+          <form onSubmit={keepOnError(makeLink)} aria-busy={linking}>
+            <input type="hidden" name="email" value={email} />
+            <button type="submit" disabled={linking} className="btn-secondary" aria-label={fmt(t.ownerPasswordFor, { name })}>{t.ownerPasswordSubmit}</button>
+          </form>
+        )}
+        {twoStep && !reset.done && (
+          <form onSubmit={confirmReset} aria-busy={resetting}>
+            <input type="hidden" name="email" value={email} />
+            <button type="submit" disabled={resetting} className="btn-secondary" aria-label={fmt(t.ownerSubmitFor, { name })}>{t.ownerSubmit}</button>
+          </form>
+        )}
+      </div>
+      {(link.error || reset.error) && <p role="alert" className="font-semibold text-danger">{link.error ?? reset.error}</p>}
+      {reset.done && <p role="status" className="font-semibold text-ok">{reset.done}</p>}
+      {link.link && (
+        <div className="flex w-full flex-col gap-2 rounded-xl bg-info-bg p-3">
+          <p className="text-sm font-semibold text-info">{fmt(t.ownerPasswordText, { name: link.name ?? "", email: link.email ?? "" })}</p>
+          <input readOnly value={link.link} aria-label={t.ownerPasswordTitle} className="field id" onFocus={(e) => e.currentTarget.select()} />
+        </div>
+      )}
+    </div>
   );
 }

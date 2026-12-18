@@ -37,3 +37,23 @@ export function noticeOf(c: StatusFields, now: Date): { kind: "trial" | "warning
   if (standing === "active" && c.activeUntil && !c.isDemo) return { kind: "warning", until: c.activeUntil };
   return null;
 }
+
+/** Så många dagar i förväg räknas ett prov eller ett avtal som på väg att gå ut, på ägarsidan. */
+export const SOON_DAYS = 30;
+
+/**
+ * Går företagets prov eller avtal ut inom kort? Bara för företag som fungerar som vanligt i dag: ett som redan
+ * är pausat eller avslutat visas för sig.
+ */
+export function endsSoon(c: StatusFields, now: Date, days = SOON_DAYS): boolean {
+  const standing = standingOf(c, now);
+  if ((standing !== "trial" && standing !== "active") || !c.activeUntil) return false;
+  return c.activeUntil.getTime() - now.getTime() <= days * 86_400_000;
+}
+
+/** Stämmer företaget med valet i listan? `soon`: går ut inom kort. Annars ett läge, eller alla. */
+export function matchesFilter(c: StatusFields, show: string, now: Date): boolean {
+  if (show === "soon") return endsSoon(c, now);
+  if (show === "trial" || show === "active" || show === "paused" || show === "closed") return standingOf(c, now) === show;
+  return true;
+}

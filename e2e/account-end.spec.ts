@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { newCompany, OWNER_KEY, unique } from "./helpers";
+import { newCompany, OWNER_KEY, unique, openCustomer } from "./helpers";
 
 // Byta sitt eget lösenord, och ägaren som tar bort ett avslutat företag med alla uppgifter (docs/kunder.md).
 
@@ -60,25 +60,24 @@ test("byt eget lösenord, och ägaren tar bort företaget med alla uppgifter", a
   // Ägaren: ett företag som inte är avslutat går inte att ta bort.
   const ownerContext = await browser.newContext();
   const owner = await ownerContext.newPage();
-  await owner.goto("/owner");
-  await owner.getByLabel("Nyckel").fill(OWNER_KEY);
-  await owner.getByRole("button", { name: "Öppna", exact: true }).click();
+  await openCustomer(owner, company);
   const companies = owner.getByRole("region", { name: "Företag" });
-  const row = companies.getByRole("listitem").filter({ hasText: company }).filter({ hasText: "Ändra läge" });
-  await expect(row.getByText("+ Ta bort företaget och alla uppgifter")).toHaveCount(0);
-  await row.getByText("+ Ändra läge").click();
-  await row.getByLabel("Läge").selectOption({ label: "Avslutad" });
-  await row.getByRole("button", { name: "Spara läget" }).click();
-  await expect(row.getByRole("status")).toHaveText("Sparat.");
+  const row = owner.getByRole("region", { name: "Ta bort företaget och alla uppgifter" });
+  await expect(row).toHaveCount(0);
+  const status = owner.getByRole("region", { name: "Ändra läge" });
+  await status.getByLabel("Läge").selectOption({ label: "Avslutad" });
+  await status.getByRole("button", { name: "Spara läget" }).click();
+  await expect(status.getByRole("status")).toHaveText("Sparat.");
 
   // Avslutat: namnet ska skrivas av. Sedan är företaget borta, och står bland de borttagna.
-  await row.getByText("+ Ta bort företaget och alla uppgifter").click();
   await row.getByLabel("Skriv företagets namn för att bekräfta").fill("Fel namn");
   await row.getByRole("button", { name: "Ta bort allt" }).click();
   await expect(row.locator("p[role=alert]")).toHaveText("Namnet stämmer inte med företagets namn.");
   await row.getByLabel("Skriv företagets namn för att bekräfta").fill(company);
   await row.getByRole("button", { name: "Ta bort allt" }).click();
-  await expect(row).toHaveCount(0);
+  // Sidan för kunden finns inte längre: tillbaka till listan.
+  await expect(owner).toHaveURL(/\/owner\?tab=customers$/);
+  await expect(companies.getByRole("link", { name: `Öppna ${company}` })).toHaveCount(0);
   await expect(companies.getByRole("list", { name: "Borttagna företag" })).toContainText(`${company}: upplagt`);
   await ownerContext.close();
 

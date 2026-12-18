@@ -2,6 +2,19 @@
 
 Nyaste överst.
 
+## December 2026 – en lättarbetad ägarsida
+
+- **Flikar i stället för en lång sida** (användarens val): Översikt, Kunder, Demo, Drift och Inställningar.
+  Det dagliga för sig, och det som sällan rörs under Inställningar.
+- **En lägesrad överst** säger om något behöver ägaren: nya anmälningar, larm, kunder som går ut inom 30 dagar
+  och morgonkörningen.
+- **Kundlistan är kompakt, med sök och val av läge.** Sökningen går också på användarnas e-post, så att en
+  kund hittas när någon hör av sig.
+- **Allt om en kund ligger på kundens egen sida.** Nytt lösenord och att stänga av tvåstegsinloggningen görs
+  vid rätt person, i stället för att skriva in en e-postadress för hand. Åtgärderna på servern är desamma.
+- **Flikarna är en del av adressen** (`?tab=`), inte något som bara finns i webbläsaren: då går det att länka
+  till en flik, och sidan laddar bara det som visas.
+
 ## December 2026 – en informativ startsida
 
 - **Startsidan är en bred hemsida,** med Logga in uppe till höger (användarens önskemål), exempel på vad appen

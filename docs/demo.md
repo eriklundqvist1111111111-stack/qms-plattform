@@ -51,9 +51,36 @@ Sidan för den som driver tjänsten. Den hör inte till något företag i appen.
   slutar gälla.
 - *Lägg till någon själv* är för någon man har pratat med och vill släppa in utan att de anmäler sig.
 
+### Flikarna
+
+Ägarsidan är bred och delad i fem flikar (`/owner?tab=…`), så att det dagliga inte blandas med det som sällan
+rörs. En siffra på fliken säger hur mycket som väntar där.
+
+| Flik | Vad som finns där |
+| --- | --- |
+| **Översikt** | *Att göra nu*: fyra rutor om nya anmälningar, larm, kunder vars prov eller avtal går ut inom 30 dagar, och morgonkörningen. Under dem kunderna som är pausade eller går ut snart, och de nya anmälningarna. |
+| **Kunder** | Kundlistan, borttagna företag, och *Lägg upp ett nytt företag*. |
+| **Demo** | Anmälningarna till demon, och demoföretagen. |
+| **Drift** | Larmen och morgonkörningen (docs/sakerhet.md). |
+| **Inställningar** | Uppgifterna om leverantören (docs/kunder.md) och ägarsidans eget andra steg. |
+
 ### Företag
 
-Under anmälningarna står företagen (inte demon), med paket, datum och antal personer.
+**Kundlistan** (fliken Kunder) visar företagen (inte demon) som kompakta rader: namn, läge, paket, antal
+personer och när företaget lades upp. Den går att **söka** i, på företagets namn eller en användares e-post,
+och att **välja läge** i: alla, går ut snart, prov, aktiva, pausade och avslutade.
+
+**Kundens egen sida** (`/owner/c/<id>`) öppnas från listan och samlar allt om en kund:
+
+- **Läget** och ägarens anteckning (docs/kunder.md).
+- **Uppgifterna:** paket, språk, när företaget lades upp, hur länge det gäller, antal aktiva användare, om
+  tvåstegsinloggning krävs, om uppladdning är på, och vilka delar som är påslagna. *Hämta ut allt* ligger här.
+- **Användarna,** med rollen och om tvåstegsinloggning är på. Vid varje person finns *Skapa länk* (nytt
+  lösenord) och, för den som har tvåstegsinloggning, *Stäng av*. Tidigare skrevs e-postadressen in för hand
+  i två lösa formulär.
+- **Ta bort företaget,** när det är avslutat. Efteråt leder sidan tillbaka till listan.
+
+Sidan finns bara för den som har öppnat ägarsidan: annars leder den till nyckeln.
 
 *Lägg upp ett nytt företag* tar företagets namn, den ansvarigas namn och e-post, **paket** och språk.
 Företaget får paketets moduler påslagna och dess innehåll (docs/moduler.md). Sedan visas en länk där den

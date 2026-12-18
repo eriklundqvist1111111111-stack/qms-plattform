@@ -5,7 +5,7 @@ import { OWNER_KEY, unique } from "./helpers";
 // webbläsaren skickas dit, utan kundens id i adressen.
 
 test("larmen: ett provfel ger felsidan, syns på ägarsidan, räknas upp och kan markeras som åtgärdat", async ({ page }) => {
-  await page.goto("/owner");
+  await page.goto("/owner?tab=ops");
   await page.getByLabel("Nyckel").fill(OWNER_KEY);
   await page.getByRole("button", { name: "Öppna", exact: true }).click();
   const alarms = page.getByRole("region", { name: "Larm" });
@@ -20,7 +20,7 @@ test("larmen: ett provfel ger felsidan, syns på ägarsidan, räknas upp och kan
   await page.getByRole("button", { name: "Försök igen" }).click();
 
   // Felet står på ägarsidan, med var det hände och vad det var.
-  await page.goto("/owner");
+  await page.goto("/owner?tab=ops");
   const row = alarms.getByRole("listitem").filter({ hasText: "Provlarm från ägarsidan" });
   await expect(row).toContainText("/owner");
   await expect(row).toContainText("När något sparades");
@@ -30,7 +30,7 @@ test("larmen: ett provfel ger felsidan, syns på ägarsidan, räknas upp och kan
   await alarms.getByText("+ Prova larmet").click();
   await alarms.getByRole("button", { name: "Gör ett provfel" }).click();
   await expect(page.getByRole("heading", { name: "Något gick fel", level: 1 })).toBeVisible();
-  await page.goto("/owner");
+  await page.goto("/owner?tab=ops");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(/\d+ gånger/);
 

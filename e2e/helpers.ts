@@ -33,7 +33,7 @@ export const OWNER_KEY = "e2e-agarnyckel-0123456789";
  */
 export async function newCompany(page: Page, opts: { company: string; admin: string; pack?: string }): Promise<string> {
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 10_000)}@test.invalid`;
-  await page.goto("/owner");
+  await page.goto("/owner?tab=customers");
   await page.getByLabel("Nyckel").fill(OWNER_KEY);
   await page.getByRole("button", { name: "Öppna", exact: true }).click();
   await page.getByText("+ Lägg upp ett nytt företag").click();
@@ -50,4 +50,21 @@ export async function newCompany(page: Page, opts: { company: string; admin: str
   await page.getByRole("button", { name: "Spara och logga in" }).click();
   await expect(page).toHaveURL(/\/overview$/);
   return email;
+}
+
+/**
+ * Öppnar en kunds sida på ägarsidan (med nyckeln, om sidan är låst). Svarar med sidans huvuddel, där läget,
+ * uppgifterna och användarna finns.
+ */
+export async function openCustomer(owner: Page, company: string) {
+  await owner.goto("/owner?tab=customers");
+  const list = owner.getByRole("region", { name: "Företag" });
+  await expect(owner.getByLabel("Nyckel").or(list)).toBeVisible();
+  if (!(await list.isVisible())) {
+    await owner.getByLabel("Nyckel").fill(OWNER_KEY);
+    await owner.getByRole("button", { name: "Öppna", exact: true }).click();
+  }
+  await list.getByRole("link", { name: `Öppna ${company}` }).click();
+  await expect(owner.getByRole("heading", { name: company, level: 1 })).toBeVisible();
+  return owner.getByRole("main");
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { codeAt } from "../src/core/totp";
-import { newCompany, OWNER_KEY, unique } from "./helpers";
+import { newCompany, OWNER_KEY, unique, openCustomer } from "./helpers";
 
 // Tvåstegsinloggning (docs/sakerhet.md): slå på med en kod från appen, logga in med kod och med reservkod,
 // kravet för ansvariga och återställning. Testet räknar koderna själv, som appen i mobilen gör.
@@ -41,7 +41,8 @@ async function turnOn(page: Page) {
 
 test("tvåstegsinloggning: slå på, logga in med kod och reservkod, kräv av ansvariga och återställ", async ({ page, browser }) => {
   test.setTimeout(90_000);
-  const email = await newCompany(page, { company: unique(page, "Tvåstegsföretaget"), admin: "Rut Rektor" });
+  const company = unique(page, "Tvåstegsföretaget");
+  const email = await newCompany(page, { company, admin: "Rut Rektor" });
 
   // Från början är det avstängt, och kravet går inte att slå på förrän man har det själv.
   await page.goto("/settings");
@@ -136,15 +137,13 @@ test("tvåstegsinloggning: slå på, logga in med kod och reservkod, kräv av an
   await expect(page.getByText(`Tvåstegsinloggningen stängdes av för kim-${email}`, { exact: true }).first()).toBeVisible();
 
   // Ägaren av tjänsten kan stänga av för den som inte har någon annan att be.
-  await page.goto("/owner");
-  await page.getByLabel("Nyckel").fill(OWNER_KEY);
-  await page.getByRole("button", { name: "Öppna", exact: true }).click();
-  const reset = page.getByRole("region", { name: "Stäng av tvåstegsinloggning" });
-  await reset.getByLabel("Personens e-post").fill("finns-inte@test.invalid");
-  await reset.getByRole("button", { name: "Stäng av" }).click();
-  await expect(reset.getByRole("alert")).toContainText("Ingen med den e-posten har tvåstegsinloggning påslagen.");
-  await reset.getByLabel("Personens e-post").fill(email);
-  await reset.getByRole("button", { name: "Stäng av" }).click();
+  await openCustomer(page, company);
+  const people = page.getByRole("region", { name: "Användare" }).getByRole("listitem");
+  // Knappen finns bara vid den som har tvåstegsinloggning påslagen.
+  await expect(people.filter({ hasText: `kim-${email}` }).getByRole("button", { name: /Stäng av tvåstegsinloggningen/ })).toHaveCount(0);
+  const reset = people.filter({ hasText: email }).filter({ hasText: "Tvåsteg på" });
+  page.once("dialog", (d) => d.accept());
+  await reset.getByRole("button", { name: /Stäng av tvåstegsinloggningen för/ }).click();
   await expect(reset.getByRole("status")).toContainText(`Tvåstegsinloggningen är avstängd för ${email}.`);
   await page.getByRole("button", { name: "Lås sidan" }).click();
   // Kravet gäller fortfarande: den ansvariga skickas till sidan för att slå på det igen.
