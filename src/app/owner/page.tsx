@@ -1,3 +1,4 @@
+import { getProvider } from "@/core/provider";
 import type { Metadata } from "next";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -21,7 +22,7 @@ import { ownerCodesLeft, ownerTwoStepSince, pendingOwnerSecret } from "@/core/ow
 import { BACKUP_CODES, grouped, otpauthUrl } from "@/core/totp";
 import { twoStepAvailable } from "@/core/two-step";
 import { packOf, PACKS } from "@/packs/registry";
-import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, CompanyStatusForm, EraseCompanyForm, OwnerPasswordForm } from "./forms";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResetTwoStepForm, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, CompanyStatusForm, EraseCompanyForm, OwnerPasswordForm, ProviderForm } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
@@ -45,6 +46,7 @@ export default async function OwnerPage() {
   const erased = open ? await erasedCompanies() : [];
   const a = m.alarms;
   const alarms = open ? await openErrors() : [];
+  const provider = await getProvider();
   const run = open ? await jobRun(DAILY_JOB) : null;
   const job = jobState(run, now);
   return (
@@ -214,6 +216,15 @@ export default async function OwnerPage() {
                   <TestAlarmButton a={a} />
                 </div>
               </details>
+            </section>
+            <section aria-labelledby="owner-provider" className="card flex flex-col gap-3 p-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 id="owner-provider" className="h2">{o.providerTitle}</h2>
+                <Chip tone={provider.legalOn ? "ok" : "warn"}>{provider.legalOn ? t.statusOn : m.legal.draft.split(".")[0]}</Chip>
+              </div>
+              <p className="max-w-[65ch] text-muted">{o.providerLead}</p>
+              <ProviderForm o={o} provider={provider} />
+              <p className="text-sm text-muted">{o.providerLinks} <Link href="/privacy" className="font-semibold text-brand-text underline">{m.legal.privacy}</Link> · <Link href="/terms" className="font-semibold text-brand-text underline">{m.legal.terms}</Link></p>
             </section>
             <section aria-labelledby="owner-self-step" className="card flex flex-col gap-3 p-6">
               <div className="flex flex-wrap items-center gap-3">

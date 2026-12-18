@@ -46,6 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     // Kom igång-guiden finns när företagets paket har frågor.
     ...(guideAreas(user).length > 0 ? [{ href: "/guide", label: m.nav.guide, icon: "compass" as const }] : []),
     ...menuFirst(moduleMenu(MODULES, user, lang).filter((it) => canSee(user.role, it.href.slice(1), user.access))).map((it) => ({ ...it, badge: badges[it.href] })),
+    { href: "/help", label: m.nav.help, icon: "help" },
     { href: "/settings", label: m.nav.settings, icon: "settings" },
   ];
   // Den som har fler än en enhet ser enhetens namn som en länk till Byt enhet. Inte med en läslänk.

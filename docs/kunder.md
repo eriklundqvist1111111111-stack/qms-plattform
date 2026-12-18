@@ -141,12 +141,51 @@ Länken gäller en gång, i sju dagar. Det är samma sorts länk som inbjudan.
 I koden: `createPasswordLink` i `src/core/invitations.ts` (fältet `Invitation.reset`), `passwordLink` i
 inställningarna och `passwordLinkByOwner` på ägarsidan. Test: `e2e/password-link.spec.ts`.
 
+### Glömt lösenord? på inloggningssidan
+
+Den som har glömt sitt lösenord kan också be om länken själv: *Glömt lösenord?* på inloggningssidan, sin
+e-post, och länken kommer med mejl.
+
+- **Svaret är alltid detsamma,** och kommer direkt: *Om adressen finns hos oss har vi skickat en länk dit.*
+  Arbetet görs efter att svaret har gått iväg, så det syns varken på svaret eller på tiden om adressen finns.
+- **Länken gäller en timme,** inte sju dagar, och fungerar en gång. Den som inte har valt något lösenord än
+  får en vanlig inbjudan.
+- **Högst ett mejl per konto och kvart.** Fler försök ger ingen ny länk, så den första gäller kvar.
+- **Länken byggs bara från `APP_URL`,** aldrig från adressen i förfrågan: annars kunde någon få mejlets länk
+  att peka på en annan sajt. Utan `APP_URL` och e-post (docs/drift.md) skickas inget, och sidan säger då att
+  personen ska be sin ansvariga om en länk.
+- **Inget skickas** till demon, ett avslutat företag, en avstängd användare eller den som är inne med en läslänk.
+- Mejlet har bara länken, företagets namn och hur länge länken gäller. Det står i enhetens logg över
+  skickade mejl, utan länken, och länken står inte i ändringsloggen.
+- Tvåstegsinloggningen gäller som vanligt efteråt.
+
+I koden: `src/core/password-reset.ts` och `src/app/login/forgot`. Tester:
+`src/core/__tests__/password-reset.db.test.ts` och `e2e/public-pages.spec.ts`.
+
+## Leverantörens uppgifter, villkor och integritet
+
+- **Leverantörens uppgifter** fylls i på ägarsidan, under *Uppgifter om leverantören*: namn,
+  organisationsnummer, e-post till supporten, telefon och adress. En enda rad, gemensam för alla företag
+  (`ProviderInfo`, `src/core/provider.ts`). De går att ändra när som helst, till exempel när företaget har
+  fått sitt namn och sin domän.
+- **Sidorna Integritet (`/privacy`) och Villkor (`/terms`)** är öppna för alla, utan inloggning. Länkar finns
+  på startsidan, inloggningssidan och hjälpsidan. Texterna står i `src/core/legal-text.ts`, på båda språken,
+  och är skrivna utifrån vad appen faktiskt gör: vad som sparas, att det ligger i Frankfurt, vilka
+  underleverantörer som används (Vercel, Neon, Resend), vilka kakor som finns, och hur man får ut eller
+  bort sina uppgifter. **Ändras något av det ändras texten.**
+- **Utkast tills ägaren fastställer.** Sidorna är märkta *Utkast* tills rutan *Villkoren och integritetssidan
+  är fastställda* är ibockad på ägarsidan. Den går inte att bocka i utan namn och e-post. **En jurist ska ha
+  läst texterna först:** de är skrivna av Claude och är inte juridiskt granskade. Pris, ansvar och
+  uppsägningstid står inte i villkoren, utan i avtalet med varje kund.
+- **Hjälpsidan (`/help`)** finns i menyn för alla som är inloggade: korta svar på det vanligaste
+  (`src/core/help-text.ts`), bara om de moduler företaget har på, och den ansvarigas frågor bara för den
+  ansvariga. Kontakten är leverantörens e-post och telefon. Inget kontaktformulär.
+
 ## Inte med än
 
 - **Betalning i appen** (kort, automatisk paus). Lägena är desamma då, så inget behöver göras om.
 - **Att läsa in en export** i appen igen. Exporten är till för en egen kopia och för andra system.
-- **"Glömt lösenord?" på inloggningssidan,** där personen får länken på mejl själv. Det kräver en egen domän
-  för e-posten (docs/drift.md).
+- **Ett kontaktformulär** på hjälpsidan, och ett personuppgiftsbiträdesavtal att ladda ner.
 
 ## I koden
 

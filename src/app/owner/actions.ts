@@ -1,5 +1,7 @@
 "use server";
 
+import { formObject } from "@/core/form";
+import { providerSchema, saveProvider } from "@/core/provider";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { resolveAllErrors, resolveError } from "@/core/alarms";
@@ -51,6 +53,17 @@ const StatusInput = z.object({
   until: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   note: z.string().max(500),
 });
+
+/** Uppgifterna om leverantören, till sidorna Villkor, Integritet och Hjälp (docs/kunder.md). */
+export async function saveProviderByOwner(_prev: AddState, form: FormData): Promise<AddState> {
+  await requireOwner();
+  const { m } = await getT();
+  const parsed = providerSchema.safeParse(formObject(form));
+  if (!parsed.success) return { error: m.owner.providerBad };
+  if ((await saveProvider(parsed.data)) === "incomplete") return { error: m.owner.providerIncomplete };
+  revalidatePath("/", "layout");
+  return { ok: Date.now() };
+}
 
 /** Ägaren byter en kunds läge: prov, aktiv, pausad eller avslutad (docs/kunder.md). */
 export async function saveCompanyStatus(_prev: AddState, form: FormData): Promise<AddState> {

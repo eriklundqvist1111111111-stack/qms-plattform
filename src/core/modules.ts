@@ -60,7 +60,7 @@ export type ModuleDef = {
 type CompanyModules = { isDemo: boolean; modules: string[] };
 
 /** Adresser som grunden använder. En modul får inte ha en sådan nyckel. */
-export const RESERVED_KEYS = new Set(["overview", "plan", "settings", "log", "login", "logout", "demo", "invite", "lang", "api", "manual", "owner", "logo", "p", "r", "fix", "k", "guide", "core", "units"]);
+export const RESERVED_KEYS = new Set(["overview", "plan", "settings", "log", "login", "logout", "demo", "invite", "lang", "api", "manual", "owner", "logo", "p", "r", "fix", "k", "guide", "core", "units", "help", "terms", "privacy"]);
 
 /** Modulerna företaget kan slå på. */
 export function availableModules(all: ModuleDef[], company: { isDemo: boolean }): ModuleDef[] {

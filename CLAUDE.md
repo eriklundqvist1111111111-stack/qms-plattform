@@ -8,7 +8,8 @@ Planen: docs/plan.md. Byggklossar, moduler och branschpaket: docs/moduler.md. Be
 Grunden (enheter, roller, läslänkar, spärren, språk, demon): docs/grunden.md.
 Ändringsloggen: docs/andringslogg.md.
 Utseendet och kundens färger: docs/utseende.md. Köra och testa: docs/drift.md.
-Säkerheten: docs/sakerhet.md. Kunderna (prov, pausad, avslutad): docs/kunder.md.
+Säkerheten: docs/sakerhet.md. Kunderna (prov, pausad, avslutad, glömt lösenord, villkor, integritet och
+hjälp): docs/kunder.md.
 Nivåerna Enkel och Utökad: docs/moduler.md (*Nivåer*), och ordningen de byggs i: docs/plan.md.
 Dokument och rutiner: docs/dokument.md. Året: docs/aret.md. Demon, anmälan och ägarsidan: docs/demo.md.
 Excel in och ut: docs/excel.md. Platser och QR-koder: docs/platser.md. Avvikelser: docs/avvikelser.md.

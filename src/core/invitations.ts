@@ -11,9 +11,10 @@ import { hashToken, newToken } from "./tokens";
 export const INVITE_DAYS = 7;
 
 /** Ny länk för användaren (en tidigare slutar gälla). Körs i en ändring (`audited`) för användarens enhet. */
-export async function createInvitation(db: Db, userId: string, now = new Date(), reset = false): Promise<string> {
+/** `minutes`: hur länge länken gäller, när den ska gälla kortare än sju dagar (glömt lösenord via e-post). */
+export async function createInvitation(db: Db, userId: string, now = new Date(), reset = false, minutes = INVITE_DAYS * 24 * 60): Promise<string> {
   const token = newToken();
-  const data = { tokenHash: hashToken(token), expiresAt: new Date(now.getTime() + INVITE_DAYS * 86_400_000) };
+  const data = { tokenHash: hashToken(token), expiresAt: new Date(now.getTime() + minutes * 60_000) };
   await db.invitation.deleteMany({ where: { userId } });
   await db.invitation.create({ data: { userId, reset, ...data } });
   return token;
