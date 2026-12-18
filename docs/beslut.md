@@ -12,8 +12,9 @@ Nyaste överst.
 - **Dependabot föreslår bara små uppdateringar.** Stora versionsbyten görs för sig.
 - **Inloggningen rördes inte** i den här genomgången. Det som hittades om lösenordslänkar mellan enheter i
   samma företag står i docs/sakerhet.md och bestäms för sig.
-- **Mjuk radering är inte byggd än:** den ändrar hur ärenden, dokument och åtgärder tas bort och har flera
-  rimliga vägar, så användaren väljer först.
+- **Papperskorg i 30 dagar** (användarens val): ärenden, dokument och åtgärder som tas bort ligger kvar i 30
+  dagar och kan återställas av en ansvarig. Villkoret ligger i spärren, så att ingen sida kan glömma det
+  (docs/papperskorg.md).
 
 ## December 2026 – en lättarbetad ägarsida
 

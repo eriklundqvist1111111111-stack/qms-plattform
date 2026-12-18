@@ -14,6 +14,7 @@ import { MODULES } from "../registry";
 import { sortByKey } from "./content-for";
 import { messages } from "./messages";
 import { createReport } from "./report-write";
+import { purgeReports, restoreReport, trashedReports } from "./trash";
 import { AV_NEEDS, causeCategoryLabel, eventTypeLabel, excerpt, kindLabel, severityLabel, statusLabel, statusTone, STATUSES, type Status } from "./rules";
 import { demo } from "./setup";
 import { reportCounts, reportRows } from "./store";
@@ -35,7 +36,9 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
   const moved = op === "UPDATE" && o.status !== n.status;
   const title =
     op === "INSERT" ? fmt(m.auditReported, { n: no })
-    : op === "DELETE" ? fmt(m.auditRemoved, { n: no })
+    : op === "DELETE" ? fmt(o.deletedAt ? m.auditPurged : m.auditRemoved, { n: no })
+    : !o.deletedAt && n.deletedAt ? fmt(m.auditRemoved, { n: no })
+    : o.deletedAt && !n.deletedAt ? fmt(m.auditRestored, { n: no })
     : !moved && o.fixLink === false && n.fixLink === true ? fmt(m.auditLinkCreated, { n: no })
     : !moved && o.fixLink === true && n.fixLink === false ? fmt(m.auditLinkRemoved, { n: no })
     : !moved && !o.eventType && n.eventType ? fmt(m.auditClassified, { n: no })
@@ -222,6 +225,13 @@ export const hooks: ModuleHooks = {
         causeCategoryLabel(r.causeCategory, m) || null, r.whys.length ? r.whys.map((w, i) => `${i + 1}. ${w}`).join("\n") : null, r.followUpAt, r.followUpTries || null, r.refName || null,
       ]),
     }];
+  },
+
+  /** Papperskorgen: ärendena som är borttagna, med sina åtgärder. */
+  trash: {
+    list: (lang) => trashedReports((n) => fmt(messages[lang].caseNo, { n })),
+    restore: restoreReport,
+    purge: purgeReports,
   },
 
   demo,

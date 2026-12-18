@@ -259,6 +259,12 @@ bättre att hämta uppgifterna ur en gren och lägga tillbaka dem för hand.
 
 **Senaste provet:** inte gjort än. (Skriv datum, plan, historikens längd och hur det gick.)
 
+### Papperskorgen
+
+Utöver säkerhetskopiorna finns papperskorgen (docs/papperskorg.md): ett ärende, ett dokument eller en åtgärd
+som tas bort av misstag ligger kvar i 30 dagar och återställs av kunden själv, utan att databasen behöver
+läsas tillbaka.
+
 ## Förhandsversionerna
 
 Varje PR får en förhandsversion hos Vercel. **I dag delar förhandsversionerna databas med den riktiga

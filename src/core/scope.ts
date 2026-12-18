@@ -13,6 +13,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { PrismaClient } from "@prisma/client";
 import { SCOPED_MODELS } from "./scoped-models";
+import { hasTrash, hideTrash, seesTrash } from "./trash";
 
 export type Scope = { unitId: string } | { unscoped: true };
 
@@ -48,17 +49,19 @@ function isRecord(v: unknown): v is Args {
 }
 
 /** Argumenten med enheten inlagd. Ren funktion, så att den går att testa utan databas. */
-export function scopeArgs(model: string, operation: string, args: Args | undefined, scope: Scope): Args | undefined {
+export function scopeArgs(model: string, operation: string, args: Args | undefined, scope: Scope, trash = false): Args | undefined {
   if (!SCOPED_MODELS.has(model)) return args;
+  // Papperskorgen (trash.ts): det som är borttaget syns inte, varken med eller utan enhet.
+  const visible = (where: Args) => (trash ? where : hideTrash(model, where));
   if ("unscoped" in scope) {
-    if (READS.has(operation)) return args;
+    if (READS.has(operation)) return trash || !hasTrash(model) ? args : { ...(args ?? {}), where: visible(isRecord(args?.where) ? args.where : {}) };
     throw new ScopeError(`${model}.${operation}: utan enhet går det bara att läsa.`);
   }
   const unitId = scope.unitId;
   const out: Args = { ...(args ?? {}) };
   if (READS.has(operation) || FILTERED_WRITES.has(operation)) {
     const where = isRecord(out.where) ? out.where : {};
-    out.where = { ...where, unitId };
+    out.where = visible({ ...where, unitId });
   }
   if (CREATES.has(operation)) {
     out.data = Array.isArray(out.data) ? out.data.map((d) => createData(model, d, unitId)) : createData(model, out.data, unitId);
@@ -110,7 +113,7 @@ export function createScopedClient(fallback?: () => Promise<Scope>) {
           if (CREATES.has(operation) || operation === "upsert" || operation.startsWith("update")) {
             checkNestedCreates(model, args as Args);
           }
-          return query(scopeArgs(model, operation, args as Args, scope) as typeof args);
+          return query(scopeArgs(model, operation, args as Args, scope, seesTrash()) as typeof args);
         },
       },
     },

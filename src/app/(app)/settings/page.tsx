@@ -1,3 +1,5 @@
+import { TRASH_DAYS } from "@/core/trash";
+import { trashFor } from "@/modules/hook-registry";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip } from "@/components/app/chip";
@@ -47,6 +49,7 @@ export default async function SettingsPage() {
   const emails = admin ? await withUnit(user.unitId, () => recentEmails()) : [];
   const viaLink = user.readLinkUntil !== null;
   const now = new Date();
+  const trashCount = admin ? (await withUnit(user.unitId, () => trashFor(user, lang))).reduce((n, l) => n + l.items.length, 0) : 0;
   const linkCount = admin ? await withUnit(user.unitId, () => prisma.readLink.count({ where: { revokedAt: null, expiresAt: { gt: now } } })) : 0;
   const mailTone = { SENT: "ok", SKIPPED: "neutral", FAILED: "danger" } as const;
   const mailLabel = { SENT: s.mailSent, SKIPPED: s.mailSkipped, FAILED: s.mailFailed } as const;
@@ -181,6 +184,13 @@ export default async function SettingsPage() {
             <h2 id="read-links" className="h2">{m.readLinks.title}</h2>
             <p className="text-muted">{linkCount ? fmt(m.readLinks.settingsText, { n: linkCount }) : m.readLinks.settingsNone}</p>
             <Link href="/settings/links" className="btn-secondary mt-auto">{m.readLinks.open}</Link>
+          </section>
+        )}
+        {admin && (
+          <section aria-labelledby="trash" className="card flex flex-col items-start gap-3 p-6">
+            <h2 id="trash" className="h2">{m.trash.title}</h2>
+            <p className="text-muted">{trashCount ? fmt(m.trash.cardText, { n: trashCount, days: TRASH_DAYS }) : fmt(m.trash.cardNone, { days: TRASH_DAYS })}</p>
+            <Link href="/settings/trash" className="btn-secondary mt-auto">{m.trash.open}</Link>
           </section>
         )}
         {admin && !user.isDemo && (

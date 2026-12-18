@@ -47,7 +47,7 @@ test("ett nytt dokument, en ny version, ändra och ta bort", async ({ page }) =>
   await page.getByLabel("ID-nummer").fill("rut-012");
   await page.getByLabel("Titel").fill("Provdokument");
   await page.getByRole("button", { name: "Lägg in dokumentet" }).click();
-  await expect(page.locator("p[role=alert]")).toHaveText("ID-numret RUT-012 används redan. Varje ID måste vara unikt.");
+  await expect(page.locator("p[role=alert]")).toHaveText("ID-numret RUT-012 används redan, kanske av ett dokument i papperskorgen. Varje ID måste vara unikt.");
 
   await page.getByLabel("ID-nummer").fill(code);
   await page.getByLabel("Typ").selectOption({ label: "Rutin" });

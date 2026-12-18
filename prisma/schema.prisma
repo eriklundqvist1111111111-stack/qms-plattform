@@ -475,6 +475,9 @@ model Action {
   doneBy        User?     @relation("actionDoneBy", fields: [doneById], references: [id], onDelete: SetNull)
   createdAt     DateTime  @default(now())
 
+  // Papperskorgen (docs/papperskorg.md): raden ligger kvar i 30 dagar och kan återställas av en ansvarig.
+  deletedAt     DateTime?
+  deletedByName String?
   @@index([unitId, doneAt])
   @@index([unitId, source, sourceKey])
 }
@@ -564,6 +567,9 @@ model Document {
   /// Nivån Utökad: de som ska läsa och kvittera. Inga rader: alla som arbetar på enheten.
   readers  DocumentReader[]
 
+  // Papperskorgen (docs/papperskorg.md): raden ligger kvar i 30 dagar och kan återställas av en ansvarig.
+  deletedAt     DateTime?
+  deletedByName String?
   @@unique([unitId, code])
 }
 
@@ -834,6 +840,9 @@ model Report {
 
   photos ReportPhoto[]
 
+  // Papperskorgen (docs/papperskorg.md): raden ligger kvar i 30 dagar och kan återställas av en ansvarig.
+  deletedAt     DateTime?
+  deletedByName String?
   @@unique([unitId, number])
   @@unique([unitId, clientId])
   @@index([unitId, status])

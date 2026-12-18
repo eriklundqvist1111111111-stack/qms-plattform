@@ -16,6 +16,7 @@ import { referencesFor, subjectsFor } from "@/modules/hook-registry";
 import type { SubjectRef } from "@/modules/hooks";
 import { MODULES } from "@/modules/registry";
 import { reportSorts, sortByKey } from "@/modules/reports/content-for";
+import { trashReport } from "@/modules/reports/trash";
 import { messages } from "@/modules/reports/messages";
 import { createReport, readPhotos, setTodo, withRetry } from "@/modules/reports/report-write";
 import { baseUrl } from "@/core/base-url";
@@ -327,20 +328,15 @@ export async function addReportAction(id: string, _prev: FormState, form: FormDa
 }
 
 /**
- * Tar bort ett ärende med sina bilder, t.ex. något som skickats in av misstag. Bara den ansvariga.
- * Åtgärderna som lades i handlingsplanen från ärendet följer med: de går inte att ta bort därifrån, och
- * ska inte bli kvar utan sitt ärende.
+ * Tar bort ett ärende, t.ex. något som skickats in av misstag. Bara den ansvariga. Ärendet läggs i
+ * papperskorgen med sina bilder, och åtgärderna som lades i handlingsplanen från ärendet följer med.
  */
 export async function deleteReport(id: string, _prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer({ admin: true });
   if (form.get("confirm") !== "1") return { error: m.errConfirm };
-  const n = await asUser(user, async (db) => {
-    await db.reportPhoto.deleteMany({ where: { reportId: id } });
-    const n = (await db.report.deleteMany({ where: { id } })).count;
-    if (n) await db.action.deleteMany({ where: { source: "reports", sourceKey: id } });
-    return n;
-  });
-  if (n === 0) return { error: m.errNotFound };
+  // Papperskorgen (docs/papperskorg.md): ärendet ligger kvar i 30 dagar och kan återställas.
+  const found = await asUser(user, (db) => trashReport(db, String(id).slice(0, 40), user.name));
+  if (!found) return { error: m.errNotFound };
   changed();
   redirect("/reports");
 }

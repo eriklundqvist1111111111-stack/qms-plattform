@@ -11,6 +11,8 @@ import { withUnit } from "@/core/scope";
 import { fileStore } from "@/core/files";
 import { acknowledge, acknowledgeFor, removeAck, setMustRead, setReaders } from "@/modules/documents/acks";
 import { approveVersion, createDraft, returnDraft, submitDraft, updateDraft, withdrawDraft } from "@/modules/documents/approval";
+import { withTrash } from "@/core/trash";
+import { trashDocument } from "@/modules/documents/trash";
 import { attachFile, detachFile, filesOfDocument, ownUploadPath, removeStray, versionForUpload } from "@/modules/documents/files";
 import { removeFile } from "@/core/files";
 import { messages } from "@/modules/documents/messages";
@@ -317,20 +319,14 @@ export async function purgeDocuments(): Promise<void> {
   revalidatePath("/", "layout");
 }
 
-/** Tar bort ett dokument med alla versioner, t.ex. ett som lades in av misstag. Bara den ansvariga. */
+/** Tar bort ett dokument, t.ex. ett som lades in av misstag: det läggs i papperskorgen. Bara den ansvariga. */
 export async function deleteDocument(id: string, _prev: FormState, form: FormData): Promise<FormState> {
   const { user, m } = await writer({ admin: true });
   const doc = await withUnit(user.unitId, () => prisma.document.findFirst({ where: { id }, select: { code: true } }));
   if (!doc) return { error: m.errNotFound };
   if (String(form.get("confirm") ?? "").trim().toUpperCase() !== doc.code) return { error: fmt(m.errConfirm, { code: doc.code }) };
-  const files = await asUser(user, async (db) => {
-    // Filerna till dokumentets versioner ska bort ur fillagringen också.
-    const paths = await filesOfDocument(db, id);
-    await db.documentVersion.deleteMany({ where: { documentId: id } });
-    await db.document.deleteMany({ where: { id } });
-    return paths;
-  });
-  await Promise.all(files.map((p) => removeFile(p)));
+  // Papperskorgen (docs/papperskorg.md): dokumentet ligger kvar i 30 dagar med versioner och filer.
+  await asUser(user, (db) => trashDocument(db, String(id).slice(0, 40), user.name));
   revalidatePath("/", "layout");
   redirect("/documents");
 }
@@ -371,7 +367,8 @@ export async function renameName(kind: Kind, id: string, _prev: FormState, form:
 export async function removeName(kind: Kind, id: string): Promise<string | null> {
   const { user, m } = await writer({ admin: true });
   const removed = await asUser(user, async (db) => {
-    const used = await db.document.count({ where: kind === "area" ? { areaId: id } : { typeId: id } });
+    // Också ett dokument i papperskorgen använder sitt område och sin typ: det ska gå att återställa.
+    const used = await withTrash(() => db.document.count({ where: kind === "area" ? { areaId: id } : { typeId: id } }));
     if (used) return false;
     await (kind === "area" ? db.documentArea.deleteMany({ where: { id } }) : db.documentType.deleteMany({ where: { id } }));
     return true;

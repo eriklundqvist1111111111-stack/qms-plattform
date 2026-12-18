@@ -111,10 +111,12 @@ test("Excel: läs in en lista med dokument, se den först, och ta ut registret i
     await removeDocument(page, one);
     await removeDocument(page, two);
     await page.goto("/documents/settings");
+    // Området och typen som kom med filen står kvar: dokumenten ligger i papperskorgen och kan återställas
+    // (docs/papperskorg.md), så det som de använder går inte att ta bort än.
     for (const region of ["Områden", "Typer"]) {
       const row = page.getByRole("region", { name: region }).getByRole("listitem").filter({ has: page.getByRole("textbox", { name: "Byt namn: Övrigt" }) });
-      await row.getByRole("button", { name: "Ta bort" }).click();
-      await expect(page.getByRole("region", { name: region }).getByRole("textbox", { name: "Byt namn: Övrigt" })).toHaveCount(0);
+      await expect(row).toHaveCount(1);
+      await expect(row.getByRole("button", { name: "Ta bort" })).toHaveCount(0);
     }
   }
   await page.goto("/documents");
