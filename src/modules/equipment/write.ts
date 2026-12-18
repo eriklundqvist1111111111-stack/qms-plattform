@@ -4,6 +4,7 @@
  * använda det.
  */
 import type { Db } from "@/core/audit";
+import { releaseFiles } from "@/core/stored-file-rows";
 import { fromIso } from "@/core/dates";
 import { fmt, type Lang } from "@/core/i18n";
 import { messages } from "./messages";
@@ -111,10 +112,13 @@ export async function addRecord(db: Db, by: By, checkId: string, input: RecordIn
  * Tar bort ett tillfälle som lagts in fel, och åtgärden som hör till det om den inte är klar. Det står kvar
  * i ändringsloggen.
  */
-export async function removeRecord(db: Db, id: string): Promise<string | null> {
-  // Filen till tillfället ska bort ur fillagringen också: den som anropar tar bort den när ändringen är sparad.
+export async function removeRecord(db: Db, id: string, byName = ""): Promise<string | null> {
+  // Filen till tillfället märks som raderad i registret (docs/fillagring.md). Den ligger kvar i lagret.
   const file = await db.equipmentFile.findFirst({ where: { recordId: id }, select: { id: true, pathname: true } });
-  if (file) await db.equipmentFile.delete({ where: { id: file.id } });
+  if (file) {
+    await db.equipmentFile.delete({ where: { id: file.id } });
+    await releaseFiles(db, [file.pathname], byName);
+  }
   const n = await db.equipmentRecord.deleteMany({ where: { id } });
   if (n.count) await db.action.deleteMany({ where: { source: SOURCE, sourceKey: recordSourceKey(id), doneAt: null } });
   return file?.pathname ?? null;

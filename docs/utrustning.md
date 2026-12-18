@@ -78,8 +78,9 @@ Från början står bara var protokollet finns hos företaget. Har företaget **
   tillfället, och att innehållet är det filen heter (docs/sakerhet.md). En fil som inte stämmer tas bort.
 - Filen hämtas alltid genom appen (`/equipment/file/<id>`), som en nedladdning, av den som är inloggad och
   ser Utrustning på samma enhet. Var filen ligger i lagringen visas aldrig.
-- Bara den ansvariga tar bort en fil. Tas tillfället bort försvinner filen också. Båda står kvar i
-  ändringsloggen.
+- Bara den ansvariga tar bort en fil. Tas tillfället bort försvinner filen också ur appen. Filen märks som
+  raderad i registret över filer och ligger kvar i lagret tills den rensas där (docs/fillagring.md). Båda står
+  kvar i ändringsloggen.
 - Koden: `src/modules/equipment/files.ts`, tabellen `EquipmentFile`, och adresserna
   `/api/equipment/upload` (drift) och `/api/equipment/upload-local` (lokalt och i testerna).
 

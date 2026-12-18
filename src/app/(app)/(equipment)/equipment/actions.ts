@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { asUser } from "@/core/audit";
-import { fileStore, removeFile } from "@/core/files";
+import { fileStore } from "@/core/files";
 import { withUnit } from "@/core/scope";
 import { attachFile, detachFile, ownUploadPath, removeStray } from "@/modules/equipment/files";
 import { todayIso } from "@/core/dates";
@@ -95,8 +95,7 @@ export async function createRecord(checkId: string, _prev: FormState, form: Form
 /** Tar bort ett tillfälle som lagts in fel. Bara den ansvariga. */
 export async function deleteRecord(id: string): Promise<void> {
   const user = await requireModule("equipment", { admin: true });
-  const file = await asUser(user, (db) => removeRecord(db, key(id)));
-  if (file) await removeFile(file);
+  await asUser(user, (db) => removeRecord(db, key(id), user.name));
   refresh();
 }
 
@@ -125,7 +124,7 @@ export async function attachRecordFile(recordId: string, pathname: string, name:
 /** Tar bort filen från ett tillfälle. Bara den ansvariga, som för tillfället självt. */
 export async function removeRecordFile(fileId: string): Promise<void> {
   const user = await requireModule("equipment", { admin: true });
-  await asUser(user, (db) => detachFile(db, key(fileId)));
+  await asUser(user, (db) => detachFile(db, key(fileId), user.name));
   refresh();
 }
 

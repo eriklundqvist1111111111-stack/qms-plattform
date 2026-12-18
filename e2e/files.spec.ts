@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { newCompany, openDemo, unique } from "./helpers";
+import { newCompany, OWNER_KEY, openDemo, unique } from "./helpers";
 
 // Uppladdning av filer till dokument (docs/dokument.md): ett val per företag, avstängt från början. I testerna
 // ligger filerna i en mapp på datorn, inte i den riktiga fillagringen. Testet lägger upp ett eget företag.
@@ -69,6 +69,27 @@ test("filer till dokument: slå på uppladdning, ladda upp, ladda ner och ta bor
   await expect(page.getByRole("region", { name: "Filen" })).toHaveCount(0);
   expect((await page.request.get(href)).status()).toBe(404);
   await expect(main).not.toContainText("Rutin-för-hämtning-2.pdf");
+
+  // Filen är inte borttagen ur lagret: den är märkt som raderad i registret (docs/fillagring.md).
+  await page.goto("/log");
+  await expect(page.getByText("Sparade filen Rutin-för-hämtning-2.pdf i fillagringen", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Märkte filen Rutin-för-hämtning-2.pdf som raderad", { exact: true }).first()).toBeVisible();
+
+  // Ägarsidan visar lagret och registret, och filkontrollen går att köra.
+  await page.goto("/owner?tab=ops");
+  const files = page.getByRole("region", { name: "Filerna" });
+  const key = page.getByLabel("Nyckel");
+  // Sidan kan vara låst eller öppen, beroende på vad som har körts före: vänta på det ena eller det andra.
+  await expect(key.or(files).first()).toBeVisible();
+  if (await key.isVisible()) {
+    await key.fill(OWNER_KEY);
+    await page.getByRole("button", { name: "Öppna", exact: true }).click();
+  }
+  await expect(files).toContainText("Lager: en mapp på datorn (lokalt och i testerna).");
+  await expect(files).toContainText("Kopior till ett andra lager är inte uppsatta än.");
+  await expect(files).toContainText("Raderade filer tas inte bort ur lagret härifrån.");
+  await files.getByRole("button", { name: "Kontrollera filerna" }).click();
+  await expect(files).toContainText("Kontrollerade:");
 });
 
 test("i demon går det inte att slå på uppladdning av filer", async ({ page }) => {

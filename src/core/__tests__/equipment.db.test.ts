@@ -294,19 +294,23 @@ describe("biotekniklabbet: fler uppgifter, korta intervall och protokoll som fil
     expect(text.title).toBe(`Laddade upp filen Rapport.pdf till Våg (BA 061): Kalibrering ${today}`);
     expect(text.hidden).toContain("pathname");
 
-    // Den andra enheten kan inte ta bort filen. Tas tillfället bort försvinner filen ur lagringen också.
+    // Den andra enheten kan inte ta bort filen. Tas tillfället bort märks filen som raderad i registret (docs/fillagring.md).
     expect(await other.run((db) => detachFile(db, file.id))).toBe(false);
-    const gone = await c.run((db) => removeRecord(db, record.id));
+    expect(await withUnit(c.unitId, () => prisma.storedFile.findFirstOrThrow({ select: { kind: true, deletedAt: true } }))).toEqual({ kind: "utrustning", deletedAt: null });
+    const gone = await c.run((db) => removeRecord(db, record.id, "Anna"));
     expect(gone).toBe(pathname);
     expect(await withUnit(c.unitId, () => prisma.equipmentFile.count())).toBe(0);
+    expect(await fileInfo(pathname)).not.toBeNull();
+    expect((await withUnit(c.unitId, () => prisma.storedFile.findFirstOrThrow({ where: { key: pathname } }))).deletedByName).toBe("Anna");
     // En ny fil på ett nytt tillfälle, som tas bort för sig.
     const second = (await c.record(check)) as { id: string };
     const p2 = newPathname(c.unitId, ownerOf(second.id), "Intyg.pdf");
     await saveLocalFile(p2, pdf);
     expect(await c.run((db) => attachFile(db, c.unitId, c.by, second.id, p2, "Intyg.pdf"))).toBe("ok");
     const f2 = await withUnit(c.unitId, () => prisma.equipmentFile.findFirstOrThrow());
-    expect(await c.run((db) => detachFile(db, f2.id))).toBe(true);
-    expect(await fileInfo(p2)).toBeNull();
+    expect(await c.run((db) => detachFile(db, f2.id, "Anna"))).toBe(true);
+    expect(await fileInfo(p2)).not.toBeNull();
+    expect(await withUnit(c.unitId, () => prisma.storedFile.count({ where: { deletedAt: null } }))).toBe(0);
   });
 });
 

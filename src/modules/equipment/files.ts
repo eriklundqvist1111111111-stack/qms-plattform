@@ -7,7 +7,8 @@ import type { Db } from "@/core/audit";
 import { toIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { contentMatches, FILE_MAX_BYTES, fileTypeOf } from "@/core/file-rules";
-import { fileHead, fileInfo, prefixFor, removeFile } from "@/core/files";
+import { fileChecksum, fileHead, prefixFor, removeFile } from "@/core/files";
+import { registerFile, releaseFiles } from "@/core/stored-file-rows";
 
 /** Det filen hör till i lagringen: tillfället. */
 export const ownerOf = (recordId: string) => `utrustning/${recordId}`;
@@ -32,7 +33,8 @@ export async function attachFile(db: Db, unitId: string, by: { id: string; name:
   const r = await db.equipmentRecord.findFirst({ where: { id: recordId }, select: { id: true, equipmentName: true, checkName: true, doneAt: true, file: { select: { id: true } } } });
   if (!r) return "gone";
   if (r.file) return "has-file";
-  const info = await fileInfo(pathname);
+  // Storleken och kontrollsumman räknas på det som ligger i lagret, inte på det webbläsaren säger.
+  const info = await fileChecksum(pathname);
   if (!info) return "missing";
   if (info.size > FILE_MAX_BYTES) return "bad";
   // Innehållet ska stämma med sorten: en fil som bara heter .pdf tas inte emot, och tas bort ur lagringen.
@@ -42,6 +44,7 @@ export async function attachFile(db: Db, unitId: string, by: { id: string; name:
     return "bad";
   }
   await db.equipmentFile.create({ data: { recordId, label: `${r.equipmentName}: ${r.checkName} ${toIso(r.doneAt)}`, name, type, size: info.size, pathname, uploadedById: by.id, uploadedByName: by.name } });
+  await registerFile(db, { key: pathname, kind: "utrustning", name, type, size: info.size, sha256: info.sha256, by });
   return "ok";
 }
 
@@ -51,11 +54,11 @@ export async function removeStray(pathname: string): Promise<void> {
   await removeFile(pathname);
 }
 
-/** Tar bort filen från ett tillfälle: raden först, sedan filen i lagringen. */
-export async function detachFile(db: Db, fileId: string): Promise<boolean> {
+/** Tar bort filen från ett tillfälle. Filen märks som raderad i registret och ligger kvar i lagret (docs/fillagring.md). */
+export async function detachFile(db: Db, fileId: string, byName = ""): Promise<boolean> {
   const file = await db.equipmentFile.findFirst({ where: { id: fileId }, select: { id: true, pathname: true } });
   if (!file) return false;
   await db.equipmentFile.delete({ where: { id: file.id } });
-  await removeFile(file.pathname);
+  await releaseFiles(db, [file.pathname], byName);
   return true;
 }

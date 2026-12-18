@@ -260,6 +260,12 @@ bättre att hämta uppgifterna ur en gren och lägga tillbaka dem för hand.
 
 **Senaste provet:** inte gjort än. (Skriv datum, plan, historikens längd och hur det gick.)
 
+### Filerna
+
+Filerna ligger inte i databasen och kommer därför inte med i dess säkerhetskopior. De har ett eget register
+med kontrollsummor, tas inte bort ur lagret när de raderas i appen, och kan kontrolleras från ägarsidan
+(docs/fillagring.md). Kopior av filerna till ett andra lager är förberedda men inte uppsatta än.
+
 ### Papperskorgen
 
 Utöver säkerhetskopiorna finns papperskorgen (docs/papperskorg.md): ett ärende, ett dokument eller en åtgärd

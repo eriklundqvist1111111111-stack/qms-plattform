@@ -6,7 +6,7 @@ import { audited, type Actor } from "./audit";
 import type { Status } from "./company-status";
 import { prisma } from "./db";
 import { removeFile } from "./files";
-import { withTrash } from "./trash";
+import { keysOfCompany } from "./stored-files";
 import { unscoped, withUnit } from "./scope";
 
 export async function listCompanies() {
@@ -71,13 +71,9 @@ export async function eraseCompany(companyId: string, typedName: string): Promis
   if (company.status !== "CLOSED") return "not-closed";
   if (typedName.trim() !== company.name) return "name";
   // Filerna ligger i fillagringen, inte i databasen: platserna hämtas innan raderna försvinner.
-  // Också filerna till dokument i papperskorgen (withTrash), och protokollen i utrustningsregistret.
-  const files = await withTrash(() =>
-    unscoped(async () => [
-      ...(await prisma.documentFile.findMany({ where: { unit: { companyId } }, select: { pathname: true } })),
-      ...(await prisma.equipmentFile.findMany({ where: { unit: { companyId } }, select: { pathname: true } })),
-    ]),
-  );
+  // Registret (docs/fillagring.md) har alla filer som ligger kvar i lagret, också de som är raderade i appen.
+  // Det här är det enda stället där appen tar bort sparade filer ur lagret: kunden har rätt att bli raderad.
+  const files = await keysOfCompany(companyId);
   await unscoped(() =>
     prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT set_config('qms.erase_company', ${company.id}, true) AS a`;
@@ -87,7 +83,7 @@ export async function eraseCompany(companyId: string, typedName: string): Promis
       await tx.erasedCompany.create({ data: { name: company.name, createdAt: company.createdAt, units: company._count.units, people: company._count.accounts } });
     }, { timeout: 60_000, maxWait: 10_000 }),
   );
-  for (const f of files) await removeFile(f.pathname);
+  for (const key of files) await removeFile(key);
   return "ok";
 }
 

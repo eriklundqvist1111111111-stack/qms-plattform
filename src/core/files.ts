@@ -5,18 +5,20 @@
  * Utan någon av dem går det inte att ladda upp.
  */
 import "server-only";
-import { randomBytes } from "node:crypto";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { del, get, head } from "@vercel/blob";
+import { createHash, randomBytes } from "node:crypto";
 import { FILE_MAX_BYTES, fileTypeOf } from "./file-rules";
+import { storage, storageKind } from "./storage";
 
 export type FileStore = "blob" | "local";
 
-/** Var filerna ligger, eller null när ingen lagring är uppsatt. */
+/**
+ * Hur webbläsaren laddar upp, eller null när ingen lagring är uppsatt: "blob" direkt till Vercel Blob, "local"
+ * genom appen till mappen. Lagret väljs i src/core/storage (docs/fillagring.md). Ett S3-kompatibelt lager får
+ * sin egen väg för uppladdning när det byggs (steg 2): till dess går det inte att ladda upp dit.
+ */
 export function fileStore(): FileStore | null {
-  if (process.env.BLOB_READ_WRITE_TOKEN) return "blob";
-  return process.env.FILE_STORE_DIR ? "local" : null;
+  const kind = storageKind();
+  return kind === "s3" ? null : kind;
 }
 
 /**
@@ -32,41 +34,41 @@ export function prefixFor(unitId: string, owner: string): string {
   return `${unitId}/${owner}/`;
 }
 
-function localPath(pathname: string): string {
-  const root = path.resolve(process.env.FILE_STORE_DIR ?? "");
-  const full = path.resolve(root, pathname);
-  if (!full.startsWith(`${root}${path.sep}`)) throw new Error("Filens plats ligger utanför lagringen.");
-  return full;
-}
-
 /** Finns filen, och hur stor är den? Null om den inte finns. */
 export async function fileInfo(pathname: string): Promise<{ size: number } | null> {
-  const store = fileStore();
   try {
-    if (store === "blob") return { size: (await head(pathname)).size };
-    if (store === "local") return { size: (await stat(localPath(pathname))).size };
+    return (await storage()?.head(pathname)) ?? null;
   } catch {
     return null;
   }
-  return null;
 }
 
 /** Filens innehåll som en ström, eller null om den inte finns. */
 export async function openFile(pathname: string): Promise<ReadableStream<Uint8Array> | null> {
-  const store = fileStore();
   try {
-    if (store === "blob") {
-      const found = await get(pathname, { access: "private", useCache: false });
-      return found && found.statusCode === 200 ? found.stream : null;
-    }
-    if (store === "local") {
-      const bytes = new Uint8Array(await readFile(localPath(pathname)));
-      return new Blob([bytes]).stream();
-    }
+    return (await storage()?.get(pathname)) ?? null;
   } catch {
     return null;
   }
-  return null;
+}
+
+/**
+ * Filens kontrollsumma (sha256, som hex) och storlek, räknade på det som verkligen ligger i lagret. Null om
+ * filen inte finns. Används när filen sparas, och när filerna kontrolleras mot sina kontrollsummor.
+ */
+export async function fileChecksum(pathname: string): Promise<{ sha256: string; size: number } | null> {
+  const stream = await openFile(pathname);
+  if (!stream) return null;
+  const hash = createHash("sha256");
+  let size = 0;
+  const reader = stream.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done || !value) break;
+    hash.update(value);
+    size += value.length;
+  }
+  return { sha256: hash.digest("hex"), size };
 }
 
 /** Filens första byte (högst `max`), för att se vad filen verkligen är. Null om den inte finns. */
@@ -98,12 +100,14 @@ export async function fileHead(pathname: string, max = 4096): Promise<Uint8Array
   return out;
 }
 
-/** Tar bort filen ur lagringen. Finns den inte händer inget. */
+/**
+ * Tar bort filen ur lagret för gott. Finns den inte händer inget. Används bara för en uppladdning som aldrig
+ * blev en fil i registret, och när ett avslutat företag raderas: en fil som är sparad tas annars aldrig bort
+ * härifrån, utan märks som raderad (src/core/stored-files.ts, docs/fillagring.md).
+ */
 export async function removeFile(pathname: string): Promise<void> {
-  const store = fileStore();
   try {
-    if (store === "blob") await del(pathname);
-    if (store === "local") await rm(localPath(pathname), { force: true });
+    await storage()?.delete(pathname);
   } catch (e) {
     console.error("removeFile", e);
   }
@@ -111,9 +115,10 @@ export async function removeFile(pathname: string): Promise<void> {
 
 /** Sparar en fil i mappen, lokalt och i testerna. I drift laddar webbläsaren upp direkt till lagringen. */
 export async function saveLocalFile(pathname: string, bytes: Uint8Array): Promise<boolean> {
-  if (fileStore() !== "local" || bytes.byteLength > FILE_MAX_BYTES || !fileTypeOf(pathname)) return false;
-  const full = localPath(pathname);
-  await mkdir(path.dirname(full), { recursive: true });
-  await writeFile(full, bytes);
+  const store = storage();
+  if (store?.name !== "local" || bytes.byteLength > FILE_MAX_BYTES || !fileTypeOf(pathname)) return false;
+  // En uppladdning till samma plats en gång till ersätter den förra, som förut.
+  await store.delete(pathname);
+  await store.put(pathname, bytes, fileTypeOf(pathname)!);
   return true;
 }

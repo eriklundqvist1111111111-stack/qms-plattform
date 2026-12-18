@@ -104,7 +104,9 @@ ligga i appen.
   (också en läsare med en läslänk). Bara den ansvariga slår på och av.
 - **Gäller hela företaget,** alla enheter (`Company.fileUpload`).
 - **Stängs uppladdningen av** ligger filerna kvar och går att ladda ner, men inga nya kan laddas upp.
-- **Tas ett dokument eller en fil bort** tas filen också bort ur lagringen. Den går inte att få tillbaka.
+- **Tas ett dokument eller en fil bort** visas filen inte längre i appen. Den märks som raderad i registret
+  över filer och ligger kvar i lagret tills den rensas där (docs/fillagring.md). I appen går den inte att få
+  tillbaka.
 - **Demon** kan inte ladda upp: den delas av alla besökare.
 - Revisionsmappen innehåller inte filerna, bara registret. De hämtas från dokumentens sidor.
 

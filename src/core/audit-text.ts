@@ -129,7 +129,7 @@ export function changes(entry: AuditEntry, w: AuditWords): Change[] {
     if (op !== "DELETE") after.responsible = ctx.responsible;
   }
   const rank = (k: string) => (ORDER.indexOf(k) + 1 || ORDER.length + 1);
-  const hidden = new Set([...HIDDEN, ...(mod?.hidden ?? []), ...(entry.tableName === "GuideAnswer" ? ["updatedAt"] : [])]);
+  const hidden = new Set([...HIDDEN, ...(mod?.hidden ?? []), ...(entry.tableName === "GuideAnswer" ? ["updatedAt"] : []), ...(entry.tableName === "StoredFile" ? ["key", "sha256", "kind", "name", "type", "size", "uploadedById", "uploadedByName", "purgedAt"] : [])]);
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => !hidden.has(k)).sort((a, b) => rank(a) - rank(b));
   const display = (k: string, v: unknown) => mod?.show?.(k, v) ?? show(k, v, w);
   const inTitle = op === "UPDATE" ? [] : (IN_TITLE[entry.tableName] ?? []);
@@ -200,6 +200,15 @@ export function title(entry: AuditEntry, w: AuditWords): string {
       if (!o.doneAt && n.doneAt) return fmt(m.actionDone, { title: t });
       if (o.doneAt && !n.doneAt) return fmt(m.actionReopened, { title: t });
       return fmt(m.actionChanged, { title: t });
+    }
+    case "StoredFile": {
+      // Registret över uppladdade filer (docs/fillagring.md). Var filen ligger visas aldrig.
+      const name = s(r.name);
+      if (op === "INSERT") return fmt(m.storedStored, { name });
+      if (op === "DELETE") return fmt(m.storedRemoved, { name });
+      if (!o.purgedAt && n.purgedAt) return fmt(m.storedPurged, { name });
+      if (!o.deletedAt && n.deletedAt) return fmt(m.storedDeleted, { name });
+      return fmt(m.storedChecksum, { name });
     }
     case "Place": {
       const name = s(r.name);

@@ -31,6 +31,7 @@ Revision och tillsyn (kravlistor, underlag från modulerna, egen bedömning, rev
 genomgång): docs/revision.md.
 Ändringshantering (förslag, bedömning med fasta frågor, godkännande av en annan ansvarig): docs/andringar.md.
 Papperskorgen (ärenden, dokument och åtgärder ligger kvar i 30 dagar): docs/papperskorg.md.
+Fillagringen (lagret bakom en söm, registret med kontrollsummor, mjuk radering): docs/fillagring.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -103,6 +104,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
 - **Filer ligger kvar hos kunden, om inte kunden har slagit på uppladdning** (docs/dokument.md): ett val per
   kund, avstängt från början. Uppladdade filer ligger i fillagringen (`src/core/files.ts`), aldrig i
   databasen, hämtas alltid genom appen, och platsen i lagringen lämnas aldrig ut eller loggas.
+- **En sparad fil tas aldrig bort ur lagret av en modul** (docs/fillagring.md): den skrivs in i registret när
+  den sparas (`registerFile`) och märks som raderad när den tas bort (`releaseFiles`). Lagret nås bara genom
+  `src/core/files.ts`, aldrig direkt genom en leverantörs bibliotek.
 - **Sidor för inloggade börjar med `requireUser`** (eller `requireModule`), inte `getSessionUser`: det är där
   kravet på tvåstegsinloggning gäller (docs/sakerhet.md). Bara `/two-step` är undantagen. `TWO_STEP_KEY` byts aldrig.
 - **Hemliga fält heter något som slutar på `hash`, eller `secret`** (avtryck av lösenord, nycklar, koder): de

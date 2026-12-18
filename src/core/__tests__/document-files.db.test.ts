@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -106,10 +107,17 @@ describe("filen till en version av ett dokument", () => {
     expect(texts.map((t) => t.title)).toEqual(["Laddade upp filen Rutin.pdf till RUT-1 v2"]);
     expect(JSON.stringify(texts)).not.toContain(file.pathname.split("/")[3]);
 
-    // Den andra enheten kan inte ta bort filen. Tas den bort försvinner den också ur lagringen.
-    expect(await other.run((db) => detachFile(db, file.id))).toBe(false);
-    expect(await c.run((db) => detachFile(db, file.id))).toBe(true);
-    expect(await fileInfo(file.pathname)).toBeNull();
+    // Registret har filen, med kontrollsumman räknad på det som ligger i lagret.
+    const sha = createHash("sha256").update(bytes).digest("hex");
+    expect(await withUnit(c.unitId, () => prisma.storedFile.findMany({ select: { key: true, kind: true, name: true, size: true, sha256: true, deletedAt: true } }))).toEqual([{ key: file.pathname, kind: "dokument", name: "Rutin.pdf", size: bytes.byteLength, sha256: sha, deletedAt: null }]);
+    expect(await withUnit(other.unitId, () => prisma.storedFile.count())).toBe(0);
+
+    // Den andra enheten kan inte ta bort filen. Tas den bort märks den som raderad i registret, och ligger kvar i lagret.
+    expect(await other.run((db) => detachFile(db, file.id, "Någon annan"))).toBe(false);
+    expect(await c.run((db) => detachFile(db, file.id, "Rut"))).toBe(true);
+    expect(await fileInfo(file.pathname)).not.toBeNull();
+    expect(await withUnit(c.unitId, () => prisma.storedFile.findFirstOrThrow({ select: { deletedByName: true, purgedAt: true } }))).toEqual({ deletedByName: "Rut", purgedAt: null });
+    expect((await withUnit(c.unitId, () => prisma.storedFile.findFirstOrThrow())).deletedAt).not.toBeNull();
     expect(await withUnit(c.unitId, () => prisma.documentFile.count())).toBe(0);
     expect((await readdir(dir)).length).toBeGreaterThan(0);
   });

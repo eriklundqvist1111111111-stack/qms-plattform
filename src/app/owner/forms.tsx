@@ -4,7 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState, useTransi
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { saveProviderByOwner, addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, eraseCompanyByOwner, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
+import { saveProviderByOwner, addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, eraseCompanyByOwner, verifyStoredFiles, type VerifyState, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
 
 type O = Messages["owner"];
 
@@ -191,6 +191,18 @@ export function ResolveAlarmButton({ a, id }: { a: A; id: string }) {
 export function ResolveAllAlarmsButton({ a }: { a: A }) {
   const [pending, start] = useTransition();
   return <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => resolveAllAlarms())} className="btn-secondary">{a.resolveAll}</button>;
+}
+
+/** Filkontrollen: läser varje fil och jämför med kontrollsumman. Svaret står under knappen. */
+export function VerifyFilesButton({ label }: { label: string }) {
+  const [result, setResult] = useState<VerifyState>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(async () => setResult(await verifyStoredFiles()))} className="btn-secondary">{label}</button>
+      {result && <p role={result.bad ? "alert" : "status"} className={`font-semibold ${result.bad ? "text-danger" : "text-ok"}`}>{result.text}</p>}
+    </div>
+  );
 }
 
 export function TestAlarmButton({ a }: { a: A }) {

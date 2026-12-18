@@ -2,6 +2,21 @@
 
 Nyaste överst.
 
+## December 2026 – fillagringen, steg 1
+
+Efter byggspecen från användaren (docs/fillagring.md).
+
+- **Lagret ligger bakom en söm** (`StorageProvider`). Vercel Blob är kvar som lager i steg 1: ett byte till
+  Cloudflare R2 eller AWS S3 kräver ett konto och nycklar som användaren lägger in, och görs i steg 2.
+- **Ett register över filerna** (`StoredFile`) med kontrollsumma, vid sidan av raderna som säger vad filen hör
+  till. Det är en tabell att gå igenom vid kontroll, kopiering och återläsning.
+- **Filerna hämtas genom appen, inte med signerade adresser.** Avsteg från byggspecen: appens väg är säkrare
+  och fanns redan. Gränssnittet har `getSignedUrl` för det lager som behöver det.
+- **Appen tar inte bort sparade filer ur lagret,** med ett undantag: när ägaren raderar ett avslutat företag.
+  Avsteg från byggspecens "aldrig", eftersom kunden har rätt att bli raderad.
+- **Nycklarnas mönster byts inte nu.** De börjar redan med kundens enhet. Ett byte kräver att filerna flyttas.
+- **Bilderna på ärenden flyttas inte i det här steget.** De är små och ligger i databasen, som säkerhetskopieras.
+
 ## December 2026 – utrustningen efter önskemål från ett labb
 
 - **Byggs ut i modulen som finns,** inte som en ny modul: instrument i ett labb är samma sak som mätverktyg i
