@@ -16,7 +16,7 @@ test("ägaren lägger upp ett företag med paket, och guidens Nej blir åtgärde
   const email = `guide-${Date.now()}@test.invalid`;
 
   // Ägaren lägger upp företaget med paketet Allmänt företag.
-  await page.goto("/owner");
+  await page.goto("/owner?tab=customers");
   await page.getByLabel("Nyckel").fill(OWNER_KEY);
   await page.getByRole("button", { name: "Öppna", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Företag", exact: true })).toBeVisible();

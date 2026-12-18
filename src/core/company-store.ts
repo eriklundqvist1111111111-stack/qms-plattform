@@ -12,8 +12,22 @@ export async function listCompanies() {
   return unscoped(() =>
     prisma.company.findMany({
       where: { isDemo: false },
-      select: { id: true, name: true, pack: true, createdAt: true, status: true, activeUntil: true, isDemo: true, ownerNote: { select: { note: true } }, _count: { select: { accounts: true } } },
+      select: { id: true, name: true, pack: true, createdAt: true, status: true, activeUntil: true, isDemo: true, ownerNote: { select: { note: true } }, accounts: { select: { email: true } }, _count: { select: { accounts: true } } },
       orderBy: { createdAt: "desc" },
+    }),
+  );
+}
+
+/** En kund med sina enheter och användare, till kundens sida på ägarsidan. Inte demoföretag. */
+export async function companyForOwner(id: string) {
+  return unscoped(() =>
+    prisma.company.findFirst({
+      where: { id, isDemo: false },
+      select: {
+        id: true, name: true, pack: true, language: true, createdAt: true, status: true, activeUntil: true, isDemo: true, modules: true, requireTwoStep: true, fileUpload: true,
+        ownerNote: { select: { note: true } },
+        units: { orderBy: { createdAt: "asc" }, select: { id: true, name: true, users: { where: { readLink: null }, orderBy: [{ active: "desc" }, { name: "asc" }], select: { id: true, name: true, role: true, active: true, account: { select: { email: true, passwordHash: true, twoStepAt: true } } } } } },
+      },
     }),
   );
 }

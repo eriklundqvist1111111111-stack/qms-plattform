@@ -1,6 +1,6 @@
 import { unzipSync } from "fflate";
 import { expect, test } from "@playwright/test";
-import { newCompany, OWNER_KEY, unique } from "./helpers";
+import { newCompany, OWNER_KEY, unique, openCustomer } from "./helpers";
 
 // Hämta ut allt (docs/kunder.md): den ansvariga får en zip-fil med allt företaget har i appen, och ägaren kan
 // hämta samma fil från ägarsidan. Ingen annan kommer åt den.
@@ -68,10 +68,7 @@ test("hämta ut allt: den ansvariga och ägaren får zip-filen, ingen annan", as
   // Ägaren hämtar samma fil från ägarsidan. Utan ägarsidans nyckel finns adressen inte.
   const ownerContext = await browser.newContext();
   const owner = await ownerContext.newPage();
-  await owner.goto("/owner");
-  await owner.getByLabel("Nyckel").fill(OWNER_KEY);
-  await owner.getByRole("button", { name: "Öppna", exact: true }).click();
-  const row = owner.getByRole("region", { name: "Företag" }).getByRole("listitem").filter({ hasText: company });
+  const row = await openCustomer(owner, company);
   const ownerHref = (await row.getByRole("link", { name: "Hämta ut allt" }).getAttribute("href"))!;
   const ownerZip = await owner.request.get(ownerHref);
   expect(ownerZip.headers()["content-type"]).toBe("application/zip");

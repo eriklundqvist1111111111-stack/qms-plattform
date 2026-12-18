@@ -28,7 +28,7 @@ test("demon är inte öppen: man anmäler sig, och ägaren släpper in med en pe
   await expect(page).toHaveURL(/\/login/);
 
   // Ägarsidan öppnas bara med nyckeln.
-  await page.goto("/owner");
+  await page.goto("/owner?tab=demo");
   await expect(page.getByRole("heading", { name: "Ägarsidan", level: 1 })).toBeVisible();
   await expect(page.getByText(email)).toHaveCount(0);
   await page.getByLabel("Nyckel").fill("fel-nyckel-som-inte-finns");

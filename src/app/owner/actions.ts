@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { formObject } from "@/core/form";
 import { providerSchema, saveProvider } from "@/core/provider";
 import { revalidatePath } from "next/cache";
@@ -104,6 +105,8 @@ export async function eraseCompanyByOwner(_prev: AddState, form: FormData): Prom
   if (result === "name") return { error: o.eraseErrName };
   if (result !== "ok") return { error: o.eraseErr };
   revalidatePath("/owner");
+  // Från kundens egen sida: den finns inte längre, så tillbaka till listan.
+  if (form.get("back")) redirect("/owner?tab=customers");
   return { ok: Date.now() };
 }
 

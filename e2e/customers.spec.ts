@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { newCompany, OWNER_KEY, unique } from "./helpers";
+import { newCompany, OWNER_KEY, unique, openCustomer } from "./helpers";
 
 // Kundens läge (docs/kunder.md): ägaren pausar, varnar och avslutar en kund från ägarsidan. En pausad kund
 // kan läsa och hämta ut sina uppgifter, och QR-sidorna fungerar. I ett avslutat företag kommer ingen in.
@@ -9,18 +9,17 @@ const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleD
 
 /** Ägaren byter läge på företaget, i en egen webbläsare. */
 async function setStatus(owner: Page, company: string, status: string, opts: { until?: string; note?: string } = {}) {
-  await owner.goto("/owner");
-  if (await owner.getByLabel("Nyckel").isVisible()) {
-    await owner.getByLabel("Nyckel").fill(OWNER_KEY);
-    await owner.getByRole("button", { name: "Öppna", exact: true }).click();
-  }
+  // Läget ändras på kundens egen sida. Listan visar sedan läget och anteckningen.
+  await openCustomer(owner, company);
+  const form = owner.getByRole("region", { name: "Ändra läge" });
+  await form.getByLabel("Läge").selectOption({ label: status });
+  if (opts.until !== undefined) await form.getByLabel("Till och med (frivilligt)").fill(opts.until);
+  await form.getByLabel("Din egen anteckning (visas aldrig för kunden)").fill(opts.note ?? "");
+  await form.getByRole("button", { name: "Spara läget" }).click();
+  await expect(form.getByRole("status")).toHaveText("Sparat.");
+  await owner.getByRole("link", { name: "Till kunderna" }).click();
   const row = owner.getByRole("region", { name: "Företag" }).getByRole("listitem").filter({ hasText: company });
-  await row.getByText("+ Ändra läge").click();
-  await row.getByLabel("Läge").selectOption({ label: status });
-  if (opts.until !== undefined) await row.getByLabel("Till och med (frivilligt)").fill(opts.until);
-  await row.getByLabel("Din egen anteckning (visas aldrig för kunden)").fill(opts.note ?? "");
-  await row.getByRole("button", { name: "Spara läget" }).click();
-  await expect(row.getByRole("status")).toHaveText("Sparat.");
+  await expect(row).toBeVisible();
   return row;
 }
 

@@ -87,7 +87,7 @@ test("ägaren öppnar demoföretagen direkt från ägarsidan, och ingen annan ka
   await expect(p2).toHaveURL(/\/login$/);
   await stranger.close();
 
-  await page.goto("/owner");
+  await page.goto("/owner?tab=demo");
   await page.getByLabel("Nyckel").fill(OWNER_KEY);
   await page.getByRole("button", { name: "Öppna", exact: true }).click();
   const demos = page.getByRole("region", { name: "Demoföretagen" });
@@ -97,11 +97,11 @@ test("ägaren öppnar demoföretagen direkt från ägarsidan, och ingen annan ka
   await expect(page.getByText("Bistro Hamnen").first()).toBeVisible();
   await expect(page.getByText("Det här är en demo med påhittade uppgifter.")).toBeVisible();
   // Ägarsidan är kvar, och en annan roll går också att öppna.
-  await page.goto("/owner");
+  await page.goto("/owner?tab=demo");
   await demos.getByRole("listitem").filter({ hasText: "Förskolan Solrosen" }).getByRole("link", { name: "Läsare" }).click();
   await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByText("Förskolan Solrosen").first()).toBeVisible();
   await expect(page.getByText("Du har läsbehörighet")).toBeVisible();
-  await page.goto("/owner");
+  await page.goto("/owner?tab=demo");
   await page.getByRole("button", { name: "Lås sidan" }).click();
 });

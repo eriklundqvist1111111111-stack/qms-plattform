@@ -78,15 +78,20 @@ test("nytt lösenord via länk: från den ansvariga och från ägaren, och aldri
   // Ägaren skapar en länk åt den ansvariga.
   const ownerContext = await browser.newContext();
   const owner = await ownerContext.newPage();
-  await owner.goto("/owner");
+  // Kunden hittas också på användarens e-post, och knappen sitter vid rätt person på kundens sida.
+  await owner.goto("/owner?tab=customers");
   await owner.getByLabel("Nyckel").fill(OWNER_KEY);
   await owner.getByRole("button", { name: "Öppna", exact: true }).click();
-  const form = owner.getByRole("region", { name: "Nytt lösenord åt en kund" });
-  await form.getByLabel("Personens e-post").fill("finns-inte@test.invalid");
-  await form.getByRole("button", { name: "Skapa länk" }).click();
-  await expect(form.locator("p[role=alert]")).toHaveText("Ingen med den e-posten kan logga in.");
-  await form.getByLabel("Personens e-post").fill(email);
-  await form.getByRole("button", { name: "Skapa länk" }).click();
+  await owner.getByLabel("Sök företag").fill("finns-inte@test.invalid");
+  await owner.getByRole("button", { name: "Sök", exact: true }).click();
+  await expect(owner.getByText("Inget företag stämmer med sökningen.")).toBeVisible();
+  await owner.getByLabel("Sök företag").fill(email);
+  await owner.getByRole("button", { name: "Sök", exact: true }).click();
+  await expect(owner.getByText("Visar 1 av")).toBeVisible();
+  await owner.getByRole("region", { name: "Företag" }).getByRole("link", { name: /^Öppna / }).click();
+  const form = owner.getByRole("region", { name: "Användare" }).getByRole("listitem").filter({ has: owner.getByRole("link", { name: email, exact: true }) });
+  await expect(form).toContainText("Tvåsteg på");
+  await form.getByRole("button", { name: "Skapa en lösenordslänk till Rut Rektor" }).click();
   await expect(form).toContainText(`Skicka länken till Rut Rektor (${email}).`);
   const ownerLink = await form.getByRole("textbox", { name: "Nytt lösenord åt en kund" }).inputValue();
   await ownerContext.close();

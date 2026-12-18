@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticeOf, standingOf, type StatusFields } from "../company-status";
+import { endsSoon, matchesFilter, noticeOf, standingOf, type StatusFields } from "../company-status";
 
 const now = new Date("2026-12-16T12:00:00Z");
 const day = (n: number) => new Date(Date.UTC(2026, 11, 16 + n));
@@ -41,5 +41,24 @@ describe("kundens läge", () => {
     expect(noticeOf(c({ activeUntil: day(5) }), now)).toEqual({ kind: "warning", until: day(5) });
     expect(noticeOf(c({ status: "PAUSED" }), now)).toEqual({ kind: "paused", until: null });
     expect(noticeOf(c({ activeUntil: day(-2) }), now)).toEqual({ kind: "paused", until: null });
+  });
+
+  it("går ut snart: prov eller avtal som slutar inom trettio dagar, hos den som fungerar som vanligt i dag", () => {
+    expect(endsSoon(c({ status: "TRIAL", activeUntil: day(10) }), now)).toBe(true);
+    expect(endsSoon(c({ activeUntil: day(29) }), now)).toBe(true);
+    expect(endsSoon(c({ activeUntil: day(60) }), now)).toBe(false);
+    // Utan datum går inget ut, och den som redan är pausad eller avslutad visas för sig.
+    expect(endsSoon(c({}), now)).toBe(false);
+    expect(endsSoon(c({ activeUntil: day(-3) }), now)).toBe(false);
+    expect(endsSoon(c({ status: "PAUSED", activeUntil: day(5) }), now)).toBe(false);
+    expect(endsSoon(c({ status: "CLOSED", activeUntil: day(5) }), now)).toBe(false);
+  });
+
+  it("valet i kundlistan: ett läge, det som går ut snart, eller alla", () => {
+    const trial = c({ status: "TRIAL", activeUntil: day(10) });
+    expect(["all", "soon", "trial", "active", "paused", "closed", "annat"].map((show) => matchesFilter(trial, show, now))).toEqual([true, true, true, false, false, false, true]);
+    // Ett prov vars dag har gått räknas som pausat, också i listan.
+    const expired = c({ status: "TRIAL", activeUntil: day(-3) });
+    expect([matchesFilter(expired, "paused", now), matchesFilter(expired, "trial", now), matchesFilter(expired, "soon", now)]).toEqual([true, false, false]);
   });
 });

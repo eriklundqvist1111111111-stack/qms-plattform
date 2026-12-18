@@ -14,7 +14,7 @@ test.afterEach(async () => {
 });
 
 test("ägarsidans andra steg: slå på, öppna med nyckel och kod, reservkod och stäng av", async ({ page, browser }) => {
-  await page.goto("/owner");
+  await page.goto("/owner?tab=settings");
   await page.getByLabel("Nyckel").fill(OWNER_KEY);
   await page.getByRole("button", { name: "Öppna", exact: true }).click();
   const step = page.getByRole("region", { name: "Andra steg på ägarsidan" });
@@ -36,16 +36,16 @@ test("ägarsidans andra steg: slå på, öppna med nyckel och kod, reservkod och
   // Den här webbläsaren är fortfarande öppen: den har visat både nyckeln och koden.
   await expect(step).toContainText("Påslagen");
   await expect(step).toContainText("Reservkoder kvar: 10 av 10.");
-  await expect(page.getByRole("region", { name: "Larm" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Ägarsidans delar" })).toBeVisible();
 
   // En annan webbläsare: nyckeln räcker inte längre.
   const other = await browser.newContext();
   const p2 = await other.newPage();
-  await p2.goto("/owner");
+  await p2.goto("/owner?tab=settings");
   await p2.getByLabel("Nyckel").fill(OWNER_KEY);
   await p2.getByRole("button", { name: "Öppna", exact: true }).click();
   await expect(p2.getByText("Nyckeln stämmer. Skriv nu den sexsiffriga koden från appen i din mobil.")).toBeVisible();
-  await expect(p2.getByRole("region", { name: "Larm" })).toHaveCount(0);
+  await expect(p2.getByRole("navigation", { name: "Ägarsidans delar" })).toHaveCount(0);
   await expect(p2.getByRole("region", { name: "Företag" })).toHaveCount(0);
   await p2.getByLabel("Kod", { exact: true }).fill("123456");
   await p2.getByRole("button", { name: "Öppna", exact: true }).click();
@@ -53,7 +53,7 @@ test("ägarsidans andra steg: slå på, öppna med nyckel och kod, reservkod och
   // Nästa kod i appen (koden som slog på är förbrukad).
   await p2.getByLabel("Kod", { exact: true }).fill(codeAt(secret, Date.now() + 30_000));
   await p2.getByRole("button", { name: "Öppna", exact: true }).click();
-  await expect(p2.getByRole("region", { name: "Larm" })).toBeVisible();
+  await expect(p2.getByRole("navigation", { name: "Ägarsidans delar" })).toBeVisible();
   // Lås och öppna igen med en reservkod.
   await p2.getByRole("button", { name: "Lås sidan" }).click();
   await p2.getByLabel("Nyckel").fill(OWNER_KEY);
@@ -71,9 +71,9 @@ test("ägarsidans andra steg: slå på, öppna med nyckel och kod, reservkod och
   await other.close();
   const third = await browser.newContext();
   const p3 = await third.newPage();
-  await p3.goto("/owner");
+  await p3.goto("/owner?tab=settings");
   await p3.getByLabel("Nyckel").fill(OWNER_KEY);
   await p3.getByRole("button", { name: "Öppna", exact: true }).click();
-  await expect(p3.getByRole("region", { name: "Larm" })).toBeVisible();
+  await expect(p3.getByRole("navigation", { name: "Ägarsidans delar" })).toBeVisible();
   await third.close();
 });
