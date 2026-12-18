@@ -51,3 +51,29 @@ export function fileProblem(name: string, size: number): "type" | "size" | "empt
   if (size <= 0) return "empty";
   return size > FILE_MAX_BYTES ? "size" : null;
 }
+
+const starts = (b: Uint8Array, sig: number[]) => sig.every((v, i) => b[i] === v);
+
+/**
+ * Stämmer filens innehåll med sorten som ändelsen säger? Filnamnet går att sätta till vad som helst, så
+ * servern läser filens början efter uppladdningen (docs/sakerhet.md). `head` är filens första byte.
+ * - PDF börjar med `%PDF-`.
+ * - Word, Excel, PowerPoint och OpenDocument är zip-filer (`PK`).
+ * - PNG och JPEG känns igen på sina första byte.
+ * - En textfil får inte vara något av det ovan, inget program (`MZ`, `ELF`), och inte innehålla nollbyte.
+ */
+export function contentMatches(type: string, head: Uint8Array): boolean {
+  const pdf = starts(head, [0x25, 0x50, 0x44, 0x46, 0x2d]);
+  const zip = starts(head, [0x50, 0x4b, 0x03, 0x04]);
+  const png = starts(head, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const jpeg = starts(head, [0xff, 0xd8, 0xff]);
+  if (type === "application/pdf") return pdf;
+  if (type === "image/png") return png;
+  if (type === "image/jpeg") return jpeg;
+  if (type === "text/plain") {
+    const program = starts(head, [0x4d, 0x5a]) || starts(head, [0x7f, 0x45, 0x4c, 0x46]);
+    return !pdf && !zip && !png && !jpeg && !program && !head.includes(0);
+  }
+  // Övriga sorter som tas emot är kontorsdokument, som alla är zip-filer.
+  return zip;
+}

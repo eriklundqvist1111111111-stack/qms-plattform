@@ -1,5 +1,6 @@
 "use server";
 
+import { trashAction } from "@/core/trash-store";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { asUser, type Db } from "@/core/audit";
@@ -103,6 +104,7 @@ export async function updateAction(_prev: FormState, form: FormData): Promise<Fo
 export async function deleteAction(id: string): Promise<void> {
   const user = await requireUser({ admin: true });
   if (!Id.safeParse(id).success) return;
-  await asUser(user, (db) => db.action.deleteMany({ where: { id, source: "manual" } }));
+  // Papperskorgen (docs/papperskorg.md): åtgärden ligger kvar i 30 dagar och kan återställas.
+  await asUser(user, (db) => trashAction(db, id, user.name));
   done();
 }

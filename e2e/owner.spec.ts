@@ -83,10 +83,12 @@ test("ägarsidan: lägesraden, flikarna, sök i kundlistan och kundens egen sida
   await status.getByLabel("Din egen anteckning (visas aldrig för kunden)").fill("");
   await status.getByRole("button", { name: "Spara läget" }).click();
   await expect(status.getByRole("status")).toHaveText("Sparat.");
+  const customerUrl = page.url();
   await page.getByRole("button", { name: "Lås sidan" }).click();
+  // Vänta tills sidan är låst innan adressen prövas: annars hinner testet före låsningen.
+  await expect(page.getByLabel("Nyckel")).toBeVisible();
   // Låst: kundens sida leder till nyckeln, och visar inget.
-  await page.goBack();
-  await page.reload();
+  await page.goto(customerUrl);
   await expect(page.getByLabel("Nyckel")).toBeVisible();
   await expect(page.getByText(company)).toHaveCount(0);
 });

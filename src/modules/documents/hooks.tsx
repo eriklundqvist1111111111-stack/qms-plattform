@@ -12,6 +12,7 @@ import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../
 import { fieldTitle, TEMPLATE_FIELDS, type ImportRow } from "./import";
 import { acksBetween, toAcknowledge } from "./acks";
 import { saveImport } from "./import-store";
+import { purgeDocuments, restoreDocument, trashedDocuments } from "./trash";
 import { messages } from "./messages";
 import { CURRENT, keepLabel, monthsLabel, stageLabel } from "./rules";
 import { isExtended } from "@/core/levels";
@@ -54,6 +55,11 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
       // Nivån Utökad: dokumentet dras in, eller tas tillbaka.
       if (op === "UPDATE" && !o.withdrawnAt && n.withdrawnAt) return { title: fmt(m.auditWithdrawnDoc, { code: s(n.code) }), labels, hidden: ["updatedAt", "withdrawnByName"], show: (field, value) => (field === "withdrawnAt" && typeof value === "string" ? value.slice(0, 10) : undefined) };
       if (op === "UPDATE" && o.withdrawnAt && !n.withdrawnAt) return { title: fmt(m.auditRestoredDoc, { code: s(n.code) }), labels, hidden: ["updatedAt", "withdrawnAt", "withdrawReason", "withdrawnByName"] };
+      // Papperskorgen: borttaget, återställt eller rensat för gott.
+      const bin = ["updatedAt", "deletedAt", "deletedByName"];
+      if (op === "UPDATE" && !o.deletedAt && n.deletedAt) return { title: fmt(m.auditDocRemoved, { code: s(n.code), title: s(n.title) }), labels, hidden: bin };
+      if (op === "UPDATE" && o.deletedAt && !n.deletedAt) return { title: fmt(m.auditDocRestored, { code: s(n.code) }), labels, hidden: bin };
+      if (op === "DELETE" && o.deletedAt) return { title: fmt(m.auditDocPurged, { code: s(o.code) }), labels, hidden: Object.keys(o) };
       const title = op === "INSERT" ? fmt(m.auditDocAdded, { code: s(r.code), title: s(r.title) }) : op === "DELETE" ? fmt(m.auditDocRemoved, { code: s(r.code), title: s(r.title) }) : fmt(m.auditDocChanged, { code: s(n.code) });
       // Område, typ och ägare visas med namn i stället för id.
       return {
@@ -263,6 +269,9 @@ export const hooks: ModuleHooks = {
       return { added: res.imported, skipped: res.skipped };
     },
   },
+
+  /** Papperskorgen: dokumenten som är borttagna, med versioner och filer. */
+  trash: { list: () => trashedDocuments(), restore: restoreDocument, purge: purgeDocuments },
 
   demo,
 };

@@ -2,6 +2,7 @@
  * Sparar ett nytt ärende med sina bilder. Används av QR-sidan, av appen och av demon, och ligger därför
  * för sig utan något som bara går att köra i appen.
  */
+import { withTrash } from "@/core/trash";
 import type { Db } from "@/core/audit";
 import { imageType, type ImageType } from "@/core/images";
 import { MAX_PHOTOS, PHOTO_MAX_BYTES } from "./rules";
@@ -44,7 +45,8 @@ export async function readPhotos(files: FormDataEntryValue[]): Promise<NewReport
  */
 export async function createReport(db: Db, r: NewReport): Promise<{ id: string; number: number }> {
   if (r.clientId) {
-    const same = await db.report.findFirst({ where: { clientId: r.clientId }, select: { id: true, number: true } });
+    // Också ett ärende i papperskorgen räknas: det blir inget nytt om mobilen skickar samma rapport igen.
+    const same = await withTrash(() => db.report.findFirst({ where: { clientId: r.clientId }, select: { id: true, number: true } }));
     if (same) return same;
   }
   const report = await db.report.create({

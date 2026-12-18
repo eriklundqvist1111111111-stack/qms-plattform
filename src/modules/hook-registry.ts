@@ -3,6 +3,10 @@
  * efter krokarna för de moduler som är påslagna för företaget.
  */
 import "server-only";
+import { audited, SYSTEM, type Db } from "@/core/audit";
+import { removeFile } from "@/core/files";
+import { purgeBefore, withTrash } from "@/core/trash";
+import { purgeActions, restoreAction, trashedActions } from "@/core/trash-store";
 import { canSee, roleIn } from "@/core/access";
 import type { SessionUser } from "@/core/auth";
 import type { AuditEntry, ModuleAudit } from "@/core/audit-text";
@@ -21,7 +25,7 @@ import { hooks as documents } from "./documents/hooks";
 import { hooks as equipment } from "./equipment/hooks";
 import { hooks as fire } from "./fire/hooks";
 import { hooks as logs } from "./logs/hooks";
-import type { Evidence, EvidenceContext, ExportContext, ExportFile, Linked, ModuleHooks, References, Subjects } from "./hooks";
+import type { Evidence, EvidenceContext, ExportContext, ExportFile, Linked, ModuleHooks, References, Subjects, TrashItem } from "./hooks";
 import { MODULES } from "./registry";
 import { hooks as reports } from "./reports/hooks";
 import { hooks as risks } from "./risks/hooks";
@@ -119,4 +123,43 @@ export function describeModule(entry: AuditEntry, lang: Lang): ModuleAudit | nul
     if (text) return text;
   }
   return null;
+}
+
+/** Handlingsplanens egna åtgärder i papperskorgen har ingen modul: de går under den här nyckeln. */
+export const TRASH_PLAN = "plan";
+
+/**
+ * Papperskorgen (docs/papperskorg.md): det som är borttaget i handlingsplanen och i modulerna som är på, en
+ * lista per del. Körs inom enheten.
+ */
+export async function trashFor(company: { isDemo: boolean; modules: string[] }, lang: Lang): Promise<{ key: string; items: TrashItem[] }[]> {
+  return withTrash(async () => {
+    const mods = enabledModules(MODULES, company).filter((m) => HOOKS[m.key]?.trash);
+    const lists = await Promise.all(mods.map(async (m) => ({ key: m.key, items: await HOOKS[m.key]!.trash!.list(lang) })));
+    return [{ key: TRASH_PLAN, items: await trashedActions() }, ...lists].filter((l) => l.items.length > 0);
+  });
+}
+
+/** Lägger tillbaka en rad ur papperskorgen. Körs i en ändring på enheten, inom `withTrash`. */
+export async function restoreFromTrash(db: Db, company: { isDemo: boolean; modules: string[] }, key: string, id: string): Promise<boolean> {
+  if (key === TRASH_PLAN) return restoreAction(db, id);
+  const mod = enabledModules(MODULES, company).find((m) => m.key === key);
+  return (mod && (await HOOKS[mod.key]?.trash?.restore(db, id))) ?? false;
+}
+
+/**
+ * Rensar det som har legat i papperskorgen i 30 dagar, i alla moduler (också de som är avstängda), och tar
+ * bort filerna ur fillagringen. Körs inom enheten, av morgonens körning.
+ */
+export async function purgeTrash(now = new Date()): Promise<void> {
+  const before = purgeBefore(now);
+  const files = await withTrash(() =>
+    audited(SYSTEM, async (db) => {
+      const paths: string[] = [];
+      for (const h of Object.values(HOOKS)) if (h.trash) paths.push(...(await h.trash.purge(db, before)));
+      await purgeActions(db, before);
+      return paths;
+    }),
+  );
+  await Promise.all(files.map((p) => removeFile(p)));
 }

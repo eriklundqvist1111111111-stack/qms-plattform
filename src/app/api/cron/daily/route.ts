@@ -1,11 +1,11 @@
 import { DAILY_JOB, jobFailed, jobOk } from "@/core/alarms";
 import { runDaily } from "@/core/reminder-job";
-import { dueItems } from "@/modules/hook-registry";
+import { dueItems, purgeTrash } from "@/modules/hook-registry";
 import { syncUnitGuide } from "@/packs/guide-for";
 
 /**
- * Morgonens körning: påminnelserna (docs/paminnelser.md), och guiden som bockar av det appen ser är gjort
- * (docs/guiden.md). Vercel anropar sidan varje morgon (vercel.json) och skickar
+ * Morgonens körning: påminnelserna (docs/paminnelser.md), guiden som bockar av det appen ser är gjort
+ * (docs/guiden.md), och papperskorgen som rensas efter 30 dagar (docs/papperskorg.md). Vercel anropar sidan varje morgon (vercel.json) och skickar
  * med CRON_SECRET. Utan CRON_SECRET går sidan inte att anropa alls.
  */
 export const dynamic = "force-dynamic";
@@ -18,7 +18,12 @@ export async function GET(request: Request) {
   }
   // Larmen (docs/sakerhet.md): ägarsidan visar när körningen senast gick bra, och ett fel sparas.
   try {
-    const result = await runDaily(dueItems, new Date(), (unit, lang) => syncUnitGuide(unit.company, lang));
+    const now = new Date();
+    // Före påminnelserna: guiden bockar av det som är gjort, och papperskorgen rensas (docs/papperskorg.md).
+    const result = await runDaily(dueItems, now, async (unit, lang) => {
+      await syncUnitGuide(unit.company, lang);
+      await purgeTrash(now);
+    });
     await jobOk(DAILY_JOB);
     return Response.json(result);
   } catch (e) {

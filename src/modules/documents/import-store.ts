@@ -2,6 +2,7 @@
  * Inläsningen mot databasen (docs/excel.md): vad som redan finns, vilka områden och typer som behöver
  * läggas till, och vem som är ägare. Allt går genom spärren, så bara den aktuella enhetens register syns.
  */
+import { withTrash } from "@/core/trash";
 import "server-only";
 import type { Db } from "@/core/audit";
 import { addMonths, fromIso } from "@/core/dates";
@@ -33,7 +34,8 @@ type Client = Pick<Db, "document" | "documentArea" | "documentType" | "user">;
 
 async function context(db: Client) {
   const [codes, areas, types, people] = await Promise.all([
-    db.document.findMany({ select: { code: true } }),
+    // Också dokumenten i papperskorgen har sitt ID-nummer kvar (docs/papperskorg.md).
+    withTrash(() => db.document.findMany({ select: { code: true } })),
     db.documentArea.findMany({ select: { id: true, name: true } }),
     db.documentType.findMany({ select: { id: true, name: true } }),
     db.user.findMany({ where: { active: true }, select: { id: true, name: true, account: { select: { email: true } } } }),

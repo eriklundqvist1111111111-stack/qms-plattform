@@ -5,11 +5,24 @@
 import "server-only";
 import type { Db } from "@/core/audit";
 import { prisma } from "@/core/db";
-import { FILE_MAX_BYTES, fileTypeOf } from "@/core/file-rules";
-import { fileInfo, prefixFor, removeFile } from "@/core/files";
+import { contentMatches, FILE_MAX_BYTES, fileTypeOf } from "@/core/file-rules";
+import { fileHead, fileInfo, prefixFor, removeFile } from "@/core/files";
 
 /** Det filen hör till, i platsen i lagringen. */
 export const ownerOf = (versionId: string) => `dokument/${versionId}`;
+
+/** Ligger platsen under enhetens egen mapp för versionen? Platsen kommer från webbläsaren. */
+export const ownUploadPath = (unitId: string, versionId: string, pathname: string) =>
+  pathname.startsWith(prefixFor(unitId, ownerOf(versionId))) && !pathname.includes("..");
+
+/**
+ * Tar bort en uppladdad fil som inte blev kopplad. En plats som redan hör till en sparad fil rörs inte: annars
+ * kunde den som känner platsen ta bort en godkänd fil genom att skicka den en gång till.
+ */
+export async function removeStray(pathname: string): Promise<void> {
+  if (await prisma.documentFile.count({ where: { pathname } })) return;
+  await removeFile(pathname);
+}
 
 /** Versionen en fil ska höra till, om den finns på enheten och inte redan har en fil. */
 export async function versionForUpload(versionId: string, draftOnly = false): Promise<{ id: string; label: string } | "gone" | "has-file" | "locked"> {
@@ -30,13 +43,19 @@ export type AttachResult = "ok" | "gone" | "has-file" | "missing" | "bad";
  */
 export async function attachFile(db: Db, unitId: string, by: { id: string; name: string }, versionId: string, pathname: string, name: string): Promise<AttachResult> {
   const type = fileTypeOf(name);
-  if (!type || !pathname.startsWith(prefixFor(unitId, ownerOf(versionId))) || pathname.includes("..")) return "bad";
+  if (!type || !ownUploadPath(unitId, versionId, pathname)) return "bad";
   const v = await db.documentVersion.findFirst({ where: { id: versionId }, select: { id: true, version: true, document: { select: { code: true } }, file: { select: { id: true } } } });
   if (!v) return "gone";
   if (v.file) return "has-file";
   const info = await fileInfo(pathname);
   if (!info) return "missing";
   if (info.size > FILE_MAX_BYTES) return "bad";
+  // Innehållet ska stämma med sorten: en fil som bara heter .pdf tas inte emot, och tas bort ur lagringen.
+  const head = await fileHead(pathname);
+  if (!head || !contentMatches(type, head)) {
+    await removeFile(pathname);
+    return "bad";
+  }
   await db.documentFile.create({ data: { versionId, label: `${v.document.code} v${v.version}`, name, type, size: info.size, pathname, uploadedById: by.id, uploadedByName: by.name } });
   return "ok";
 }

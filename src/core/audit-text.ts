@@ -47,7 +47,7 @@ export type ModuleAudit = {
 };
 
 /** Fält som inte visas: id:n och tekniska tidsstämplar. Ansvarig visas med namn (från context). */
-const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey", "questionKey", "answeredById"]);
+const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey", "questionKey", "answeredById", "deletedAt", "deletedByName"]);
 
 /** Ordningen fälten visas i. Övriga kommer sist. */
 const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "access", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "logoAt", "notifyReminders", "notifyWeekly", "notifyReports", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
@@ -194,7 +194,9 @@ export function title(entry: AuditEntry, w: AuditWords): string {
     case "Action": {
       const t = `"${s(r.title)}"`;
       if (op === "INSERT") return fmt(m.actionAdded, { title: t });
-      if (op === "DELETE") return fmt(m.actionRemoved, { title: t });
+      if (op === "DELETE") return fmt(o.deletedAt ? m.actionPurged : m.actionRemoved, { title: t });
+      if (!o.deletedAt && n.deletedAt) return fmt(m.actionRemoved, { title: t });
+      if (o.deletedAt && !n.deletedAt) return fmt(m.actionRestored, { title: t });
       if (!o.doneAt && n.doneAt) return fmt(m.actionDone, { title: t });
       if (o.doneAt && !n.doneAt) return fmt(m.actionReopened, { title: t });
       return fmt(m.actionChanged, { title: t });

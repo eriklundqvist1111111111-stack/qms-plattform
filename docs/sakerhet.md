@@ -34,9 +34,51 @@ oberoende granskning.
   bilder per ärende. När en bild visas läses sorten en gång till, och svaret får inte köra något.
 - **Excel-filer** kontrolleras innan de packas upp (docs/excel.md).
 - **Dokumentens filer** ligger i fillagringen, och sorten och storleken kontrolleras på servern (docs/dokument.md).
+  Sedan december 2026 läses också filens början: en fil som heter `.pdf` men innehåller något annat tas inte
+  emot och tas bort ur lagringen (`contentMatches` i `src/core/file-rules.ts`). Filerna hämtas alltid genom
+  appen, som en nedladdning, efter att appen har sett att filen hör till den inloggades enhet. De körs aldrig.
+- **Platsen i lagringen kommer från webbläsaren när en fil kopplas.** Inget tas emot eller tas bort som inte
+  ligger under enhetens egen mapp för just den versionen (`ownUploadPath`), och en fil som redan är sparad
+  tas aldrig bort som om den hade blivit över (`removeStray`).
 - **Ett företag kommer inte åt ett annats sidor** ens med rätt adress: `e2e/polish.spec.ts` lägger upp två
   företag och prövar adresserna till det ena företagets dokument, ärende, utrustning och ändring från det
   andra. Databastesterna prövar samma sak för varje tabell (`units.db.test.ts` och modulernas egna).
+- **Varje tabell prövas av sig själv** (`isolation.db.test.ts`): testet lägger upp ett främmande företag och
+  försöker läsa, räkna, ändra och ta bort demoföretagets rader med deras id, i varje tabell som hör till en
+  enhet. Inget får komma tillbaka, och raderna ska ligga kvar. En ny tabell kommer med utan att testet ändras.
+
+### Genomgången av kund-isoleringen (18 december 2026)
+
+Alla 38 filer med åtgärder och alla 27 adresser som svarar med data är lästa, och varje id som kommer från
+adressen eller ett formulär är följt fram till där det används.
+
+- **Ingen väg hittades där ett företag kan läsa eller ändra ett annat företags uppgifter.** Ett id används
+  antingen bara för att leta genom spärren (då hittas inget hos en annan enhet), eller så slås raden upp genom
+  spärren innan dess id sparas på något annat (ansvarig, plats, leverantör, område, typ, läsare).
+- Inget som går utan inloggning tar emot vilken enhet eller vilket företag det gäller: det kommer från platsens
+  kod eller från länkens nyckel.
+- De ställen som läser förbi spärren (`unscoped`) kan bara läsa, och går antingen på en nyckel som bara finns
+  som hash, på den inloggades eget konto eller företag, eller ligger bakom ägarsidan.
+- **Rättat:** platsen till en uppladdad fil kontrollerades inte innan en fil som inte gick att koppla togs bort
+  (se ovan).
+- **Kvar att bestämma** (gäller inom ett och samma företag, inte mellan företag): en ansvarig på en enhet kan
+  lägga till en person som redan finns på en annan enhet i företaget, skapa en lösenordslänk åt hen och
+  återställa hens tvåstegsinloggning. Kontot är gemensamt för enheterna, så den ansvariga kan då logga in som
+  personen och komma åt den andra enheten. Det spelar bara roll för kunder med flera enheter och olika
+  ansvariga. Det hör ihop med inloggningen och tas där.
+
+### Gränser för det som skickar e-post eller rör konton
+
+| Vad | Gräns |
+|---|---|
+| Inloggning och koden i tvåstegsinloggningen | 5 försök per 15 minuter och e-postadress |
+| Ägarsidans nyckel och underskrift med lösenord | Egna gränser för antal försök |
+| Glömt lösenord | Ett mejl per konto och 15 minuter, och högst 30 i timmen för hela appen. Nås taket går ett larm. |
+| Anmälan till demon | Tak per timme och en dold ruta som stoppar robotar |
+| Rapporter och annat via QR-kod | 20 per 10 minuter och enhet |
+| Felrapporter från webbläsaren | Tak per dag, och bara från appens egen adress |
+
+Det går inte att registrera sig själv: ett företag läggs upp av ägaren, och personer bjuds in av en ansvarig.
 
 ## Tvåstegsinloggning
 
@@ -115,6 +157,12 @@ Appen använder få paket. `npm audit` ska visa **0 kända sårbarheter**.
   - `zod` inuti Vercels fillagring (appens egen version var redan lagad),
   - `effect` och `deepmerge-ts` inuti Prismas verktyg (används när appen byggs, inte när den körs),
   - `semver` inuti bildverktyget `sharp`.
+- **18 december 2026:** en ny varning (måttlig) i `vite`, som bara används när testerna körs. Rättad med
+  `npm audit fix`. Kontrollen visar 0 igen.
+- **Dependabot** (`.github/dependabot.yml`) föreslår uppdateringar varje måndag: små uppdateringar i en
+  samlad PR, aldrig stora versionsbyten (de görs för sig, efter att användaren har tillfrågats). Varningarna
+  (*Dependabot alerts* och *security updates*) slås på av användaren i GitHub under *Settings → Advanced
+  Security*: det går inte att göra härifrån.
 - **Varje måndag** kör GitHub samma kontroll (`.github/workflows/audit.yml`). Blir den röd kommer ett
   e-postmeddelande från GitHub, och då rättas det först.
 - När Prisma och Vercels fillagring själva har bytt till lagade versioner tas raderna i `overrides` bort.
@@ -210,6 +258,12 @@ företag, så det är ett beslut för den som driver tjänsten. Gäller det ett 
 bättre att hämta uppgifterna ur en gren och lägga tillbaka dem för hand.
 
 **Senaste provet:** inte gjort än. (Skriv datum, plan, historikens längd och hur det gick.)
+
+### Papperskorgen
+
+Utöver säkerhetskopiorna finns papperskorgen (docs/papperskorg.md): ett ärende, ett dokument eller en åtgärd
+som tas bort av misstag ligger kvar i 30 dagar och återställs av kunden själv, utan att databasen behöver
+läsas tillbaka.
 
 ## Förhandsversionerna
 

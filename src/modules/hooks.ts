@@ -86,6 +86,9 @@ export function exportDay(d: Date | null | undefined): Date | null {
   return d ? fromIso(dayKey(d)) : null;
 }
 
+/** En rad i papperskorgen (docs/papperskorg.md): det som togs bort, när och av vem. */
+export type TrashItem = { id: string; title: string; detail: string; deletedAt: Date; deletedByName: string | null };
+
 export type ModuleHooks = {
   /**
    * Körs i samma ändring när modulen slås på: lägger in det modulen behöver för att börja (t.ex. förslag
@@ -146,6 +149,16 @@ export type ModuleHooks = {
   share?: {
     read: (lang: Lang) => Promise<{ label: string; detail: string; data: unknown } | null>;
     write: (db: Db, data: unknown, by: { id: string; name: string }, lang: Lang) => Promise<{ added: number; skipped: number }>;
+  };
+  /**
+   * Modulens del av papperskorgen (docs/papperskorg.md). Allt körs inom enheten och ser det som är borttaget
+   * (`withTrash`). `list` är det som ligger där nu, `restore` lägger tillbaka en rad, och `purge` tar bort
+   * det som togs bort före `before` för gott och svarar med filerna som ska bort ur fillagringen.
+   */
+  trash?: {
+    list: (lang: Lang) => Promise<TrashItem[]>;
+    restore: (db: Db, id: string) => Promise<boolean>;
+    purge: (db: Db, before: Date) => Promise<string[]>;
   };
   /** Modulens exempel i demoföretaget. */
   demo?: (db: Db, ids: DemoIds) => Promise<void>;

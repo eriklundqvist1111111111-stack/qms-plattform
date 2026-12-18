@@ -30,6 +30,7 @@ Utrustning och kalibrering (det som görs regelbundet, spärren, QR-sidan): docs
 Revision och tillsyn (kravlistor, underlag från modulerna, egen bedömning, revisionsmappen, ledningens
 genomgång): docs/revision.md.
 Ändringshantering (förslag, bedömning med fasta frågor, godkännande av en annan ansvarig): docs/andringar.md.
+Papperskorgen (ärenden, dokument och åtgärder ligger kvar i 30 dagar): docs/papperskorg.md.
 Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 
 ## Kärnprinciper
@@ -89,6 +90,8 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   `asUser(user, async (db) => ...)` (eller `audited(actor, ...)` i skript) och `db`, aldrig med `prisma`
   direkt (databasen stoppar det). Loggen får aldrig kunna ändras eller tas bort. Ny tabell med
   företagets data får triggern `audit` och läggs i `AUDITED_MODELS`.
+- **Ärenden, dokument och åtgärder tas inte bort direkt** (docs/papperskorg.md): de läggs i papperskorgen
+  (`deletedAt`), och spärren döljer dem av sig själv. Läs aldrig förbi den med `withTrash` utanför papperskorgen.
 - **Rollen kontrolleras på servern** i varje åtgärd: `requireUser({ write: true })` för allt som ändrar
   något, `requireUser({ admin: true })` för användare, moduler och inställningar (docs/grunden.md).
 - **En modul ligger i sin egen mapp** (`src/modules/<modul>`) och beskriver sig själv i `module.ts`:
