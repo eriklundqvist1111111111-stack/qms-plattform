@@ -8,7 +8,7 @@ import { byName } from "@/core/sort";
 import { warnDaysFor } from "@/core/unit-store";
 import { ev, exportColumns, exportDay, exportRange, type ModuleHooks } from "../hooks";
 import { messages } from "./messages";
-import { label } from "./rules";
+import { everyOf, everyText, label } from "./rules";
 import { demo } from "./setup";
 import { statusWord } from "./status";
 import { loadEquipment, statuses } from "./store";
@@ -33,7 +33,7 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
         : o.active === true && n.active === false ? fmt(m.auditOff, { name })
         : o.active === false && n.active === true ? fmt(m.auditOn, { name })
         : fmt(m.auditChanged, { name });
-      return { title, labels: { name: m.fieldName, tag: m.fieldTag, note: m.fieldNote, active: m.fieldActive }, hidden: ["ownerId", "placeId", ...(op === "UPDATE" ? [] : ["name", "tag"])] };
+      return { title, labels: { name: m.fieldName, tag: m.fieldTag, note: m.fieldNote, active: m.fieldActive, maker: m.fieldMaker, model: m.fieldModel, serial: m.fieldSerial }, hidden: ["ownerId", "placeId", ...(op === "UPDATE" ? [] : ["name", "tag"])] };
     }
     case "EquipmentCheck": {
       const who = { check: s(r.name), name: s(r.equipmentName) };
@@ -43,7 +43,8 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
         : o.active === true && n.active === false ? fmt(m.auditCheckOff, who)
         : o.active === false && n.active === true ? fmt(m.auditCheckOn, who)
         : fmt(m.auditCheckChanged, who);
-      return { title, labels: { name: m.fieldCheckName, months: m.fieldMonths, blocks: m.fieldBlocks, active: m.fieldCheckActive }, hidden: ["equipmentId", "equipmentName", ...(op === "UPDATE" ? [] : ["name"])] };
+      const unit = (v: unknown) => ({ day: m.unitDay, week: m.unitWeek, month: m.unitMonth })[everyOf(s(v))];
+      return { title, labels: { name: m.fieldCheckName, months: m.fieldMonths, every: m.fieldEvery, blocks: m.fieldBlocks, active: m.fieldCheckActive }, hidden: ["equipmentId", "equipmentName", ...(op === "UPDATE" ? [] : ["name"])], show: (field, value) => (field === "every" ? unit(value) : undefined) };
     }
     case "EquipmentRecord": {
       const who = { check: s(r.checkName), name: s(r.equipmentName) };
@@ -54,6 +55,13 @@ function audit(entry: AuditEntry, lang: Lang): ModuleAudit | null {
         show: (field, value) => (field === "doneAt" || field === "nextAt" ? day(value) : undefined),
       };
     }
+    case "EquipmentFile":
+      // Var filen ligger i lagringen står aldrig i loggen som visas.
+      return {
+        title: fmt(op === "DELETE" ? m.auditFileRemoved : m.auditFileAdded, { file: s(r.name), label: s(r.label) }),
+        labels: { name: m.fieldFileName, size: m.fieldFileSize },
+        hidden: ["recordId", "label", "name", "type", "pathname", "uploadedById", "uploadedByName"],
+      };
     default:
       return null;
   }
@@ -144,10 +152,10 @@ export const hooks: ModuleHooks = {
     return [
       {
         name: m.exFile,
-        columns: exportColumns(m.exCols, [34, 18, 22, 16, 10, 14, 14, 14, 16]),
-        rows: active.flatMap((e) => e.checks.map((c) => [e.label, e.place?.name ?? null, c.name, c.months, c.blocks ? m.exYes : m.exNo, c.latest?.doneAt ?? null, c.latest ? result(c.latest.result) : null, c.latest?.nextAt ?? null, statusWord(c.state.kind, m)])),
+        columns: exportColumns(m.exCols, [34, 18, 22, 16, 10, 14, 14, 14, 16, 20, 20, 20]),
+        rows: active.flatMap((e) => e.checks.map((c) => [e.label, e.place?.name ?? null, c.name, everyText(c.months, c.every, m), c.blocks ? m.exYes : m.exNo, c.latest?.doneAt ?? null, c.latest ? result(c.latest.result) : null, c.latest?.nextAt ?? null, statusWord(c.state.kind, m), e.maker || null, e.model || null, e.serial || null])),
       },
-      { name: m.exFileRecords, columns: exportColumns(m.exColsRecords, [13, 34, 22, 14, 50, 40, 22]), rows: records.map((r) => [r.doneAt, r.equipmentName, r.checkName, result(r.result), r.note || null, r.location || null, r.doneByName || null]) },
+      { name: m.exFileRecords, columns: exportColumns(m.exColsRecords, [13, 34, 22, 14, 50, 40, 22, 34]), rows: records.map((r) => [r.doneAt, r.equipmentName, r.checkName, result(r.result), r.note || null, r.location || null, r.doneByName || null, r.file?.name ?? null]) },
     ];
   },
 

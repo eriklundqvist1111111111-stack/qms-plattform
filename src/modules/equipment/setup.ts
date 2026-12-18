@@ -24,7 +24,7 @@ export async function demo(db: Db, { people, now }: DemoIds): Promise<void> {
   const lagret = (await db.place.findFirst({ where: { name: "Lagret" }, select: { id: true } })) ?? (await db.place.create({ data: { name: "Lagret", code: newPlaceCode() }, select: { id: true } }));
   await db.equipment.createMany({
     data: [
-      { name: "Skjutmått digitalt", tag: "M-001", ownerId: people.staff, note: "0–150 mm. Ligger i mätskåpet." },
+      { name: "Skjutmått digitalt", tag: "M-001", ownerId: people.staff, note: "0–150 mm. Ligger i mätskåpet.", maker: "Mätverktyg Nord", model: "MN-150 D", serial: "S-20417" },
       { name: "Mikrometer", tag: "M-002", ownerId: people.staff },
       { name: "Momentnyckel", tag: "M-007", ownerId: people.staff },
       { name: "Motviktstruck", tag: "T-01", ownerId: people.admin, placeId: lagret.id },

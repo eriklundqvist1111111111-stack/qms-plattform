@@ -6,6 +6,7 @@ import { audited, type Actor } from "./audit";
 import type { Status } from "./company-status";
 import { prisma } from "./db";
 import { removeFile } from "./files";
+import { withTrash } from "./trash";
 import { unscoped, withUnit } from "./scope";
 
 export async function listCompanies() {
@@ -70,7 +71,13 @@ export async function eraseCompany(companyId: string, typedName: string): Promis
   if (company.status !== "CLOSED") return "not-closed";
   if (typedName.trim() !== company.name) return "name";
   // Filerna ligger i fillagringen, inte i databasen: platserna hämtas innan raderna försvinner.
-  const files = await unscoped(() => prisma.documentFile.findMany({ where: { unit: { companyId } }, select: { pathname: true } }));
+  // Också filerna till dokument i papperskorgen (withTrash), och protokollen i utrustningsregistret.
+  const files = await withTrash(() =>
+    unscoped(async () => [
+      ...(await prisma.documentFile.findMany({ where: { unit: { companyId } }, select: { pathname: true } })),
+      ...(await prisma.equipmentFile.findMany({ where: { unit: { companyId } }, select: { pathname: true } })),
+    ]),
+  );
   await unscoped(() =>
     prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT set_config('qms.erase_company', ${company.id}, true) AS a`;

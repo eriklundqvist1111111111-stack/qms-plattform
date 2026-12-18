@@ -5,7 +5,7 @@ import { contentProblems, type EquipmentContent } from "../content";
 import { DEFAULT_CONTENT } from "../defaults";
 import { hooks } from "../hooks";
 import { messages } from "../messages";
-import { checkEditSchema, checkSchema, checkState, countLinked, equipmentSchema, firstError, isBlocking, isLate, label, nextFor, recordSchema } from "../rules";
+import { addInterval, checkEditSchema, checkSchema, checkState, countLinked, dueCounts, equipmentSchema, everyText, firstError, firstField, isBlocking, isLate, label, nextFor, recordSchema, warnFor } from "../rules";
 import { statusLine, statusWord } from "../status";
 
 const m = messages.sv;
@@ -32,7 +32,8 @@ describe("modulens innehåll", () => {
 
 describe("det som skickas in", () => {
   it("en utrustning behöver bara ett namn, och visas med sin märkning", () => {
-    expect(equipmentSchema.parse({ name: "  Skjutmått ", tag: " M-001 " })).toEqual({ name: "Skjutmått", tag: "M-001", placeId: "", note: "", ownerId: "" });
+    expect(equipmentSchema.parse({ name: "  Skjutmått ", tag: " M-001 " })).toEqual({ name: "Skjutmått", tag: "M-001", placeId: "", note: "", maker: "", model: "", serial: "", ownerId: "" });
+    expect(equipmentSchema.parse({ name: "Våg", maker: " SAUTER ", model: "RE1614", serial: "BA 061" })).toMatchObject({ maker: "SAUTER", model: "RE1614", serial: "BA 061" });
     const bad = equipmentSchema.safeParse({ name: "S" });
     expect(bad.success ? "" : firstError(bad.error, m)).toBe(m.errName);
     expect(label({ name: "Skjutmått", tag: "M-001" })).toBe("Skjutmått (M-001)");
@@ -41,17 +42,59 @@ describe("det som skickas in", () => {
 
   it("det som görs regelbundet har ett namn och ett intervall i månader", () => {
     const schema = checkSchema(today);
-    expect(schema.parse({ name: "Kalibrering", months: "12", blocks: "1", lastAt: "2026-06-01" })).toEqual({ name: "Kalibrering", months: 12, blocks: true, lastAt: "2026-06-01" });
-    expect(schema.parse({ name: "Service", months: "6" })).toEqual({ name: "Service", months: 6, blocks: false, lastAt: "" });
+    expect(schema.parse({ name: "Kalibrering", months: "12", blocks: "1", lastAt: "2026-06-01" })).toEqual({ name: "Kalibrering", months: 12, every: "month", blocks: true, lastAt: "2026-06-01" });
+    expect(schema.parse({ name: "Service", months: "6" })).toEqual({ name: "Service", months: 6, every: "month", blocks: false, lastAt: "" });
     const error = (fields: Record<string, unknown>) => {
       const r = schema.safeParse({ name: "Service", months: "12", ...fields });
       return r.success ? "" : firstError(r.error, m);
     };
     expect(error({ name: "" })).toBe(m.errCheckName);
-    for (const bad of ["", "0", "121", "1.5", "ofta"]) expect(error({ months: bad }), bad).toBe(m.errMonths);
+    for (const bad of ["", "0", "121", "1.5", "ofta", "1000"]) expect(error({ months: bad }), bad).toBe(m.errMonths);
     expect(error({ lastAt: "2026-12-16" })).toBe(m.errLastAt);
     expect(error({ lastAt: "igår" })).toBe(m.errLastAt);
-    expect(checkEditSchema.parse({ name: "Service", months: "24" })).toEqual({ name: "Service", months: 24, blocks: false });
+    expect(checkEditSchema.parse({ name: "Service", months: "24" })).toEqual({ name: "Service", months: 24, every: "month", blocks: false });
+  });
+
+  it("intervallet kan räknas i dagar, veckor eller månader, med ett tak för varje", () => {
+    const schema = checkSchema(today);
+    expect(schema.parse({ name: "Mellanliggande kontroll", months: "10", every: "day" })).toMatchObject({ months: 10, every: "day" });
+    expect(schema.parse({ name: "Rengöring", months: "2", every: "week" })).toMatchObject({ months: 2, every: "week" });
+    const bad = (months: string, every: string) => {
+      const r = schema.safeParse({ name: "Kontroll", months, every });
+      return r.success ? "" : `${firstError(r.error, m)}|${firstField(r.error)}`;
+    };
+    expect(bad("365", "day")).toBe("");
+    expect(bad("366", "day")).toBe(`${m.errMonths}|months`);
+    expect(bad("105", "week")).toBe(`${m.errMonths}|months`);
+    expect(bad("121", "month")).toBe(`${m.errMonths}|months`);
+    expect(schema.safeParse({ name: "Kontroll", months: "3", every: "år" }).success).toBe(false);
+    // Nästa gång räknas i samma sort.
+    expect(addInterval("2026-12-08", 10, "day")).toBe("2026-12-18");
+    expect(addInterval("2026-12-25", 2, "week")).toBe("2027-01-08");
+    expect(addInterval("2026-10-14", 3, "month")).toBe("2027-01-14");
+    expect(nextFor("2026-12-08", 10, "ok", "", "day")).toBe("2026-12-18");
+    expect(nextFor("2026-12-08", 10, "ok", "2026-12-20", "day")).toBe("2026-12-20");
+    expect(nextFor("2026-12-08", 10, "failed", "", "day")).toBeNull();
+    expect([everyText(10, "day", m), everyText(1, "day", m), everyText(2, "week", m), everyText(1, "week", m), everyText(12, "month", m), everyText(1, "month", m)]).toEqual(["Var 10:e dag", "Varje dag", "Var 2:e vecka", "Varje vecka", "Var 12:e månad", "Varje månad"]);
+    expect(everyText(3, "day", messages.en)).toBe("Every 3 days");
+  });
+
+  it("korta intervall varnar inte för tidigt: högst halva intervallet i förväg", () => {
+    expect(warnFor(30, 12, "month")).toBe(30);
+    expect(warnFor(30, 1, "month")).toBe(15);
+    expect(warnFor(30, 10, "day")).toBe(5);
+    expect(warnFor(30, 1, "day")).toBe(1);
+    expect(warnFor(7, 2, "week")).toBe(7);
+  });
+
+  it("översikten räknar varje sak en gång: försenat, i dag, i morgon, inom 7 dagar, inom 30 dagar och i ordning", () => {
+    const row = (kind: "valid" | "soon" | "expired" | "failed" | "missing", next: string | null, late = false) => ({ kind, next, late });
+    const counts = dueCounts([
+      row("expired", "2026-12-14", true), row("failed", null, true), row("missing", null, true),
+      row("soon", "2026-12-15"), row("soon", "2026-12-16"), row("soon", "2026-12-17"), row("soon", "2026-12-22"),
+      row("soon", "2026-12-23"), row("valid", "2027-01-14"), row("valid", "2027-01-15"), row("valid", null), row("missing", null),
+    ], today);
+    expect(counts).toEqual({ late: 3, today: 1, tomorrow: 1, week: 2, month: 2, ok: 2 });
   });
 
   it("ett tillfälle kan inte ligga i framtiden, och ett underkännande behöver en anteckning", () => {

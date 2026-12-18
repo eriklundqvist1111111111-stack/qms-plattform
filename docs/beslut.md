@@ -2,6 +2,18 @@
 
 Nyaste överst.
 
+## December 2026 – utrustningen efter önskemål från ett labb
+
+- **Byggs ut i modulen som finns,** inte som en ny modul: instrument i ett labb är samma sak som mätverktyg i
+  en verkstad (docs/utrustning.md).
+- **Intervall i dagar, veckor eller månader.** Fältet i databasen heter fortfarande `months` och är antalet;
+  sorten står i `every`. En pushad migrering ändras inte.
+- **Snart dags varnar högst halva intervallet i förväg,** så att korta intervall inte alltid står som snart.
+- **Protokollet som fil använder samma val som dokumentens filer** (uppladdning av filer, per företag), och
+  samma kontroller. En fil per tillfälle.
+- **Översikten ligger överst i registret,** inte på en egen sida: rutorna räknar varje sak en gång.
+- **Väntar:** inläsning av historik från Excel, och att välja vem som utförde.
+
 ## December 2026 – säkerhetschecklistan
 
 - **Filens innehåll avgör, inte namnet.** Dokumentens filer kontrolleras nu på sina första byte, som bilderna

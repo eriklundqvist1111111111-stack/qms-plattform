@@ -13,7 +13,8 @@ och kommer med i paketet för verkstad.
 Sidan `/equipment` visar utrustningen som används, med läget för var och en.
 
 - En utrustning har ett **namn** (krävs) och, om man vill: **märkningen** som står på den (till exempel
-  *M-014*), **platsen** den står på, **vem som ansvarar** och en anteckning.
+  *M-014*), **platsen** den står på, **vem som ansvarar**, **tillverkare, modell och serienummer** och en
+  anteckning.
 - Samma namn kan finnas flera gånger med olika märkning (två skjutmått), men inte med samma.
 - **Platsen** är en av företagets platser (docs/platser.md). Platsens QR-kod visar då om utrustningen
   får användas.
@@ -28,8 +29,10 @@ Bara den ansvariga för appen lägger in och ändrar utrustning.
 På utrustningens sida (`/equipment/<id>`). Varje utrustning kan ha flera saker som återkommer:
 
 - **Vad** (krävs), till exempel Kalibrering, Service eller Besiktning. De tre finns som förslag.
-- **Hur ofta, i månader** (krävs, 1–120). Appen föreslår inget intervall: det står i tillverkarens
-  anvisningar, i reglerna för utrustningen eller i företagets eget beslut.
+- **Hur ofta** (krävs): ett antal, räknat i **dagar, veckor eller månader** (högst 365 dagar, 104 veckor
+  eller 120 månader). En mellanliggande kontroll i ett labb görs till exempel var tionde dag. Appen föreslår
+  inget intervall: det står i tillverkarens anvisningar, i reglerna för utrustningen eller i företagets eget
+  beslut.
 - **Spärrar:** får utrustningen inte användas när det här har gått ut? Förslagen Kalibrering och
   Besiktning är märkta så från början, Service inte. Det går att ändra.
 - **När det gjordes senast**, om det har gjorts. Nästa gång räknas därifrån.
@@ -42,7 +45,7 @@ som **inte gäller längre** göms, och går att ta fram igen. Bara den ansvarig
 | Läge | När |
 | --- | --- |
 | **I ordning** | Nästa gång ligger längre fram än varningstiden. |
-| **Snart dags** | Nästa gång ligger inom enhetens varningstid (30 dagar från början). |
+| **Snart dags** | Nästa gång ligger inom enhetens varningstid (30 dagar från början), men högst halva intervallet i förväg: en kontroll var tionde dag står som Snart dags de sista fem dagarna, inte alltid. |
 | **Har gått ut** | Dagen har passerat. Sista dagen räknas som i tid. |
 | **Underkänd** | Senaste gången blev underkänd. Gäller tills det är gjort om och godkänt. |
 | **Inte gjord** | Det har aldrig registrerats. |
@@ -52,14 +55,43 @@ som **inte gäller längre** göms, och går att ta fram igen. Bara den ansvarig
 Ett tillfälle är **en rad som aldrig ändras**. Alla som kan skriva får registrera.
 
 - **När** (inte i framtiden) och **hur det gick**: Godkänd eller Underkänd.
-- En anteckning (vem som gjorde det, protokollets nummer) och **var protokollet finns**. Filerna ligger
-  kvar hos företaget.
+- En anteckning (vem som gjorde det, protokollets nummer) och **var protokollet finns**.
+- **Protokollet eller intyget som fil** (till exempel kalibreringsrapporten som PDF), om företaget har slagit
+  på uppladdning. Se *Filer* nedan.
 - **Nästa gång** räknas ut från intervallet. Står det ett annat datum på protokollet skrivs det in.
 - **Underkänd** behöver en anteckning om vad som var fel, och kan få **en åtgärd** i handlingsplanen (den
   som registrerar blir ansvarig, med 30 dagar på sig). Formuläret påminner om att tänka efter om det som
   har mätts eller gjorts med utrustningen sedan förra gången behöver kontrolleras.
 - Ett tillfälle som lagts in fel kan tas bort av den ansvariga, tillsammans med sin åtgärd om den inte
   är klar. Det står kvar i ändringsloggen.
+
+## Filer
+
+Från början står bara var protokollet finns hos företaget. Har företaget **slagit på uppladdning av filer**
+(samma val som för dokumenten, docs/dokument.md) kan protokollet eller intyget bifogas som fil.
+
+- Den ansvariga slår på det på utrustningens sida (eller under Dokument, Inställningar). Valet gäller hela
+  företaget, och stängs av under Dokument. I demon går det inte.
+- **En fil per tillfälle**, högst 25 MB: PDF, Office-dokument, textfil eller bild. Filen väljs när tillfället
+  registreras, eller bifogas i efterhand under *Gjort tidigare*. Alla som kan skriva får bifoga.
+- Filen kontrolleras på servern: sorten, storleken, att den ligger under enhetens egen mapp för just det
+  tillfället, och att innehållet är det filen heter (docs/sakerhet.md). En fil som inte stämmer tas bort.
+- Filen hämtas alltid genom appen (`/equipment/file/<id>`), som en nedladdning, av den som är inloggad och
+  ser Utrustning på samma enhet. Var filen ligger i lagringen visas aldrig.
+- Bara den ansvariga tar bort en fil. Tas tillfället bort försvinner filen också. Båda står kvar i
+  ändringsloggen.
+- Koden: `src/modules/equipment/files.ts`, tabellen `EquipmentFile`, och adresserna
+  `/api/equipment/upload` (drift) och `/api/equipment/upload-local` (lokalt och i testerna).
+
+## Översikten
+
+Överst i registret står **Läget just nu**: sex rutor med antalet saker som är *Försenat*, ska göras *I dag*,
+*I morgon*, *Inom 7 dagar* och *Inom 30 dagar*, och det som är *I ordning*. Varje sak som görs regelbundet
+räknas en gång, i den första ruta den passar i, så att rutorna går att lägga ihop. Försenat är det som har
+gått ut, blivit underkänt, eller spärrar och aldrig är gjort.
+
+Under rutorna står **Att göra de närmaste 30 dagarna**: det försenade först, sedan i datumordning, med en
+länk till utrustningen (`dueCounts` i `rules.ts`).
 
 ## Spärren
 
@@ -117,6 +149,15 @@ Något som inte spärrar och aldrig har gjorts visas som *Inte gjord*, men larma
 Förslagen på vad som görs regelbundet är **modulens eget innehåll** (`src/modules/equipment/defaults.ts`).
 Ett branschpaket kan byta ut det (`content.equipment`): ett kök har rengöring av kylaggregat och
 kontroll av termometrar. Nycklarna byts aldrig när de är i bruk.
+
+## Önskemålen från ett labb (december 2026)
+
+En kund inom cellanalys beskrev vad de behöver: ett register över instrument, flera återkommande aktiviteter
+per instrument med olika intervall, dokumentation av varje utfört tillfälle med vem, resultat och en bifogad
+rapport, hela historiken sparad, och en översikt över vad som ska göras. Det mesta fanns. Det här lades till:
+tillverkare, modell och serienummer; intervall i dagar och veckor; protokollet som fil; och översikten med
+siffror. **Inte gjort än:** att läsa in historiken från deras nuvarande system (Excel), och att välja en annan
+person än den som registrerar som den som utförde.
 
 ## Demon
 
