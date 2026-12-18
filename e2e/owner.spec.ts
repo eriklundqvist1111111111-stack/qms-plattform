@@ -42,13 +42,14 @@ test("ägarsidan: lägesraden, flikarna, sök i kundlistan och kundens egen sida
   await list.getByLabel("Sök företag").fill(email);
   await list.getByRole("button", { name: "Sök", exact: true }).click();
   await expect(list).toContainText("Visar 1 av");
-  await expect(list.getByRole("listitem")).toHaveCount(1);
+  // Listan över borttagna företag står i samma del: räkna bara de som går att öppna.
+  await expect(list.getByRole("link", { name: /^Öppna / })).toHaveCount(1);
   // Valet av läge behåller sökningen. Företaget är aktivt, inte på prov.
   await list.getByRole("link", { name: /^Prov \(/ }).click();
   await expect(list).toContainText("Inget företag stämmer med sökningen.");
   await expect(list.getByLabel("Sök företag")).toHaveValue(email);
   await list.getByRole("link", { name: /^Aktiva \(/ }).click();
-  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list.getByRole("link", { name: /^Öppna / })).toHaveCount(1);
 
   // Kundens sida: uppgifterna och användarna. Ett prov som går ut om en vecka syns sedan på översikten.
   const main = await openCustomer(page, company);
