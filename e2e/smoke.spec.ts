@@ -4,6 +4,20 @@ import { nav, openDemo } from "./helpers";
 test("startsidan och demon", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Ordning på kvalitet och arbetsmiljö, i den storlek ni behöver" })).toBeVisible();
+  // Logga in står uppe till höger, och sidan berättar vad appen gör: exempel, delarna, paketen och säkerheten.
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Logga in" })).toHaveAttribute("href", "/login");
+  await expect(page.getByRole("heading", { name: "Så här hjälper appen i vardagen" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Så här hjälper appen i vardagen" }).getByRole("listitem")).toHaveCount(6);
+  const parts = page.getByRole("region", { name: "Börja med det ni behöver" });
+  await expect(parts).toContainText("Dokument");
+  await expect(parts).toContainText("Ändringar");
+  await expect(parts).toContainText("Färdigt innehåll för er bransch");
+  await expect(parts).toContainText("Förskola");
+  await expect(page.getByRole("region", { name: "Era uppgifter är era" })).toContainText("Frankfurt");
+  // Knappen överst leder till anmälan längst ner, inte in i demon.
+  await page.getByRole("link", { name: "Anmäl dig till demon" }).click();
+  await expect(page).toHaveURL(/#demo$/);
   // Demon öppnas inte från hemsidan: där anmäler man sig (e2e/demo.spec.ts). Testerna har en personlig länk.
   await expect(page.getByRole("button", { name: "Anmäl mig till demon" })).toBeVisible();
   await openDemo(page);

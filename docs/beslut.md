@@ -2,6 +2,17 @@
 
 Nyaste överst.
 
+## December 2026 – en informativ startsida
+
+- **Startsidan är en bred hemsida,** med Logga in uppe till höger (användarens önskemål), exempel på vad appen
+  gör, delarna, branschpaketen och säkerheten.
+- **Bara det som är sant om appen.** Inga påhittade kunder, omdömen, siffror eller priser. De läggs till när
+  de finns på riktigt.
+- **Delarna och paketen läses ur registren,** så att sidan inte blir gammal när något läggs till.
+- **Bilden av översikten är byggd av appens egna delar,** inte en skärmbild: den följer utseendet och språket.
+- **Knappen överst heter Anmäl dig till demon,** inte Prova demon: demon är inte öppen, och knappen leder till
+  anmälan.
+
 ## December 2026 – villkor, integritet, hjälp och glömt lösenord
 
 - **Leverantörens uppgifter fylls i på ägarsidan** (användarens val), inte i Vercel: namnet och domänen är
