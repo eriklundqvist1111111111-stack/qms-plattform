@@ -18,6 +18,8 @@ import { unscoped, withUnit } from "@/core/scope";
 import { turnOff } from "@/core/two-step";
 import { addDemoRequest, createDemoLink, deleteDemoRequest } from "@/core/demo-request-store";
 import { demoRequestSchema } from "@/core/demo-requests";
+import { recordError } from "@/core/alarms";
+import { verifyFiles } from "@/core/stored-files";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
 import { WINDOW_MINUTES } from "@/core/login-limit";
@@ -46,6 +48,22 @@ export async function resolveAllAlarms(): Promise<void> {
 export async function testAlarm(): Promise<void> {
   await requireOwner();
   throw new Error("Provlarm från ägarsidan");
+}
+
+export type VerifyState = { text: string; bad: boolean } | null;
+
+/**
+ * Filkontrollen (docs/fillagring.md): läser varje uppladdad fil och jämför med kontrollsumman i registret. Det
+ * är provet att filerna går att läsa tillbaka. Saknas en fil, eller stämmer den inte, går ett larm.
+ */
+export async function verifyStoredFiles(): Promise<VerifyState> {
+  await requireOwner();
+  const { m } = await getT();
+  const r = await verifyFiles();
+  const bad = r.missing.length + r.changed.length > 0;
+  if (bad) await recordError({ kind: "action", place: "/owner", message: fmt(m.storage.alarm, { missing: r.missing.length, changed: r.changed.length }) });
+  revalidatePath("/owner");
+  return { bad, text: bad ? fmt(m.storage.resultBad, { n: r.checked, missing: r.missing.length, changed: r.changed.length }) : fmt(r.added ? m.storage.resultAdded : m.storage.resultOk, { n: r.checked, added: r.added }) };
 }
 
 const StatusInput = z.object({

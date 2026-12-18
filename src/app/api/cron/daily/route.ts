@@ -1,5 +1,6 @@
 import { DAILY_JOB, jobFailed, jobOk } from "@/core/alarms";
 import { runDaily } from "@/core/reminder-job";
+import { purgeReleased } from "@/core/stored-files";
 import { dueItems, purgeTrash } from "@/modules/hook-registry";
 import { syncUnitGuide } from "@/packs/guide-for";
 
@@ -23,6 +24,8 @@ export async function GET(request: Request) {
     const result = await runDaily(dueItems, now, async (unit, lang) => {
       await syncUnitGuide(unit.company, lang);
       await purgeTrash(now);
+      // Raderade filer tas bort ur lagret när de har legat kvar så länge som är bestämt (docs/fillagring.md).
+      await purgeReleased(now);
     });
     await jobOk(DAILY_JOB);
     return Response.json(result);

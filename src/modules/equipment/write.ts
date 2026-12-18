@@ -4,10 +4,11 @@
  * använda det.
  */
 import type { Db } from "@/core/audit";
+import { releaseFiles } from "@/core/stored-file-rows";
 import { fromIso } from "@/core/dates";
 import { fmt, type Lang } from "@/core/i18n";
 import { messages } from "./messages";
-import { ACTION_DAYS, label, nextFor, recordSourceKey, SOURCE, type CheckEdit, type CheckInput, type EquipmentInput, type RecordInput, type Result } from "./rules";
+import { ACTION_DAYS, everyOf, label, nextFor, recordSourceKey, SOURCE, type CheckEdit, type CheckInput, type EquipmentInput, type RecordInput, type Result } from "./rules";
 
 /** Den ansvariga och platsen måste finnas på enheten (spärren ser till att de är på enheten). */
 async function refs(db: Db, input: EquipmentInput): Promise<{ ownerId: string | null; placeId: string | null } | "user" | "place"> {
@@ -28,7 +29,7 @@ export async function createEquipment(db: Db, input: EquipmentInput): Promise<{ 
   if (typeof r === "string") return r;
   // Namnet kontrolleras först: ett fel mitt i en ändring avbryter hela ändringen.
   if (await taken(db, input)) return "used";
-  return db.equipment.create({ data: { name: input.name, tag: input.tag, note: input.note, ...r }, select: { id: true } });
+  return db.equipment.create({ data: { name: input.name, tag: input.tag, note: input.note, maker: input.maker, model: input.model, serial: input.serial, ...r }, select: { id: true } });
 }
 
 export async function updateEquipment(db: Db, id: string, input: EquipmentInput): Promise<"ok" | "used" | "user" | "place" | "gone"> {
@@ -37,7 +38,7 @@ export async function updateEquipment(db: Db, id: string, input: EquipmentInput)
   const row = await db.equipment.findFirst({ where: { id } });
   if (!row) return "gone";
   if (await taken(db, input, id)) return "used";
-  const next = { name: input.name, tag: input.tag, note: input.note, ...r };
+  const next = { name: input.name, tag: input.tag, note: input.note, maker: input.maker, model: input.model, serial: input.serial, ...r };
   // Det som inte har ändrats sparas inte om.
   if ((Object.keys(next) as (keyof typeof next)[]).every((k) => row[k] === next[k])) return "ok";
   await db.equipment.update({ where: { id }, data: next });
@@ -62,9 +63,9 @@ type By = { id: string; name: string; lang: Lang };
 export async function addCheck(db: Db, by: By, equipmentId: string, input: CheckInput): Promise<{ id: string } | "gone"> {
   const eq = await db.equipment.findFirst({ where: { id: equipmentId, active: true }, select: { id: true, name: true, tag: true } });
   if (!eq) return "gone";
-  const check = await db.equipmentCheck.create({ data: { equipmentId: eq.id, equipmentName: label(eq), name: input.name, months: input.months, blocks: input.blocks }, select: { id: true } });
+  const check = await db.equipmentCheck.create({ data: { equipmentId: eq.id, equipmentName: label(eq), name: input.name, months: input.months, every: input.every, blocks: input.blocks }, select: { id: true } });
   if (input.lastAt) {
-    const nextAt = nextFor(input.lastAt, input.months, "ok");
+    const nextAt = nextFor(input.lastAt, input.months, "ok", "", input.every);
     await db.equipmentRecord.create({ data: { checkId: check.id, equipmentName: label(eq), checkName: input.name, doneAt: fromIso(input.lastAt), result: "ok", nextAt: nextAt ? fromIso(nextAt) : null, doneById: by.id, doneByName: by.name } });
   }
   return check;
@@ -74,7 +75,7 @@ export async function addCheck(db: Db, by: By, equipmentId: string, input: Check
 export async function updateCheck(db: Db, id: string, input: CheckEdit): Promise<"ok" | "gone"> {
   const check = await db.equipmentCheck.findFirst({ where: { id } });
   if (!check) return "gone";
-  if (check.name === input.name && check.months === input.months && check.blocks === input.blocks) return "ok";
+  if (check.name === input.name && check.months === input.months && check.every === input.every && check.blocks === input.blocks) return "ok";
   await db.equipmentCheck.update({ where: { id }, data: input });
   if (check.name !== input.name) await db.equipmentRecord.updateMany({ where: { checkId: id }, data: { checkName: input.name } });
   return "ok";
@@ -91,9 +92,9 @@ export async function setCheckActive(db: Db, id: string, active: boolean): Promi
  */
 export async function addRecord(db: Db, by: By, checkId: string, input: RecordInput, now = new Date()): Promise<{ id: string } | "gone"> {
   const m = messages[by.lang];
-  const check = await db.equipmentCheck.findFirst({ where: { id: checkId, active: true, equipment: { active: true } }, select: { id: true, name: true, months: true, equipmentName: true } });
+  const check = await db.equipmentCheck.findFirst({ where: { id: checkId, active: true, equipment: { active: true } }, select: { id: true, name: true, months: true, every: true, equipmentName: true } });
   if (!check) return "gone";
-  const nextAt = nextFor(input.doneAt, check.months, input.result as Result, input.nextAt);
+  const nextAt = nextFor(input.doneAt, check.months, input.result as Result, input.nextAt, everyOf(check.every));
   const record = await db.equipmentRecord.create({
     data: { checkId: check.id, equipmentName: check.equipmentName, checkName: check.name, doneAt: fromIso(input.doneAt), result: input.result, note: input.note, location: input.location, nextAt: nextAt ? fromIso(nextAt) : null, doneById: by.id, doneByName: by.name },
     select: { id: true },
@@ -111,7 +112,14 @@ export async function addRecord(db: Db, by: By, checkId: string, input: RecordIn
  * Tar bort ett tillfälle som lagts in fel, och åtgärden som hör till det om den inte är klar. Det står kvar
  * i ändringsloggen.
  */
-export async function removeRecord(db: Db, id: string): Promise<void> {
+export async function removeRecord(db: Db, id: string, byName = ""): Promise<string | null> {
+  // Filen till tillfället märks som raderad i registret (docs/fillagring.md). Den ligger kvar i lagret.
+  const file = await db.equipmentFile.findFirst({ where: { recordId: id }, select: { id: true, pathname: true } });
+  if (file) {
+    await db.equipmentFile.delete({ where: { id: file.id } });
+    await releaseFiles(db, [file.pathname], byName);
+  }
   const n = await db.equipmentRecord.deleteMany({ where: { id } });
   if (n.count) await db.action.deleteMany({ where: { source: SOURCE, sourceKey: recordSourceKey(id), doneAt: null } });
+  return file?.pathname ?? null;
 }

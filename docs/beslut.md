@@ -2,6 +2,36 @@
 
 Nyaste överst.
 
+## December 2026 – fillagringen, steg 1
+
+Efter byggspecen från användaren (docs/fillagring.md).
+
+- **Lagret ligger bakom en söm** (`StorageProvider`). Vercel Blob är kvar som lager i steg 1: ett byte till
+  Cloudflare R2 eller AWS S3 kräver ett konto och nycklar som användaren lägger in, och görs i steg 2.
+- **Ett register över filerna** (`StoredFile`) med kontrollsumma, vid sidan av raderna som säger vad filen hör
+  till. Det är en tabell att gå igenom vid kontroll, kopiering och återläsning.
+- **Filerna hämtas genom appen, inte med signerade adresser.** Avsteg från byggspecen: appens väg är säkrare
+  och fanns redan. Gränssnittet har `getSignedUrl` för det lager som behöver det.
+- **Appen tar inte bort sparade filer ur lagret,** med ett undantag: när ägaren raderar ett avslutat företag.
+  Avsteg från byggspecens "aldrig", eftersom kunden har rätt att bli raderad.
+- **Nycklarnas mönster byts inte nu.** De börjar redan med kundens enhet. Ett byte kräver att filerna flyttas.
+- **Bilderna på ärenden flyttas inte i det här steget.** De är små och ligger i databasen, som säkerhetskopieras.
+
+## December 2026 – utrustningen efter önskemål från ett labb
+
+- **Byggs ut i modulen som finns,** inte som en ny modul: instrument i ett labb är samma sak som mätverktyg i
+  en verkstad (docs/utrustning.md).
+- **Intervall i dagar, veckor eller månader.** Fältet i databasen heter fortfarande `months` och är antalet;
+  sorten står i `every`. En pushad migrering ändras inte.
+- **Snart dags varnar högst halva intervallet i förväg,** så att korta intervall inte alltid står som snart.
+- **Protokollet som fil använder samma val som dokumentens filer** (uppladdning av filer, per företag), och
+  samma kontroller. En fil per tillfälle.
+- **Översikten ligger överst i registret,** inte på en egen sida: rutorna räknar varje sak en gång.
+- **Historiken läses in från Excel, en rad per tillfälle** (docs/utrustning.md). Det som läggs upp av
+  inläsningen spärrar inte, tillfällen som redan finns hoppas över, och datum med bara siffror i oklar ordning
+  läses inte in hellre än att gissas.
+- **Väntar:** att välja vem som utförde när ett tillfälle registreras i appen.
+
 ## December 2026 – säkerhetschecklistan
 
 - **Filens innehåll avgör, inte namnet.** Dokumentens filer kontrolleras nu på sina första byte, som bilderna

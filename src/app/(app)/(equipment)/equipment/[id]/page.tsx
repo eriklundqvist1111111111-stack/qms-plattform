@@ -5,6 +5,8 @@ import { Chip } from "@/components/app/chip";
 import { Fold } from "@/components/app/fold";
 import { Hero } from "@/components/app/hero";
 import { fromIso, toIso, todayIso } from "@/core/dates";
+import { fileSizeText } from "@/core/file-rules";
+import { fileStore } from "@/core/files";
 import { formatDay } from "@/core/format";
 import { fmt } from "@/core/i18n";
 import { getT } from "@/core/i18n/server";
@@ -12,11 +14,11 @@ import { canWrite, isAdmin } from "@/core/roles";
 import { withUnit } from "@/core/scope";
 import { equipmentContent } from "@/modules/equipment/content-for";
 import { messages } from "@/modules/equipment/messages";
-import { recordSourceKey } from "@/modules/equipment/rules";
+import { everyOf, everyText, recordSourceKey } from "@/modules/equipment/rules";
 import { loadChoices, loadEquipment, recordActions, warnDaysFor } from "@/modules/equipment/store";
 import { requireModule } from "@/modules/guard";
 import { linkedTo } from "@/modules/hook-registry";
-import { ActiveButton, CheckActiveButton, CheckForm, EquipmentForm, RecordForm, RemoveRecordButton } from "../parts";
+import { ActiveButton, CheckActiveButton, CheckForm, EquipmentForm, RecordFileUpload, RecordForm, RemoveRecordButton, RemoveRecordFile, UploadOnButton, type Files } from "../parts";
 import { StatusChip, statusLine } from "@/modules/equipment/status";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,7 +48,9 @@ export default async function EquipmentItemPage({ params }: { params: Promise<{ 
   const about = linked.map((l) => ({ ...l, rows: l.rows.filter((r) => r.subjectId === item.id) }));
   const taken = new Set(item.checks.map((c) => c.name.toLowerCase()));
   const suggestions = equipmentContent(user.pack).checks.map((c) => ({ name: c.name[lang], blocks: c.blocks ?? false })).filter((s) => !taken.has(s.name.toLowerCase()));
-  const every = (n: number) => (n === 1 ? m.everyOne : fmt(m.every, { n }));
+  // Uppladdning av filer (docs/utrustning.md): bara när företaget har slagit på det, och aldrig i demon.
+  const store = fileStore();
+  const files: Files | undefined = write && user.fileUpload && !user.isDemo && store ? { prefix: `${user.unitId}/utrustning/`, store } : undefined;
 
   return (
     <>
@@ -85,10 +89,10 @@ export default async function EquipmentItemPage({ params }: { params: Promise<{ 
                   <StatusChip kind={c.state.kind} m={m} />
                   {c.blocks && <Chip tone="info">{m.blocksChip}</Chip>}
                 </div>
-                <p className="text-sm">{statusLine(c.state, c.latest ? toIso(c.latest.doneAt) : null, m, now, lang)} <span className="text-muted">{every(c.months)}.</span></p>
+                <p className="text-sm">{statusLine(c.state, c.latest ? toIso(c.latest.doneAt) : null, m, now, lang)} <span className="text-muted">{everyText(c.months, c.every, m)}.</span></p>
                 {write && item.active && (
                   <Fold small summary={m.register}>
-                    <RecordForm m={m} checkId={c.id} today={today} />
+                    <RecordForm m={m} checkId={c.id} today={today} files={files} />
                   </Fold>
                 )}
                 {c.records.length > 0 && (
@@ -105,6 +109,18 @@ export default async function EquipmentItemPage({ params }: { params: Promise<{ 
                             </div>
                             {r.note && <p className="whitespace-pre-line">{r.note}</p>}
                             {r.location && <p className="break-words text-muted">{fmt(m.locationLine, { where: r.location })}</p>}
+                            {r.file && (
+                              <div className="flex flex-wrap items-center gap-x-4">
+                                <a href={`/equipment/file/${r.file.id}`} download className="flex min-h-12 items-center font-semibold text-brand-text underline">{fmt(m.fileDownload, { name: r.file.name })}</a>
+                                <span className="text-[13px] text-muted">{fileSizeText(r.file.size, lang)}</span>
+                                {admin && <RemoveRecordFile m={m} id={r.file.id} />}
+                              </div>
+                            )}
+                            {!r.file && files && item.active && (
+                              <Fold small summary={m.fileAttach}>
+                                <RecordFileUpload m={m} recordId={r.id} files={files} />
+                              </Fold>
+                            )}
                             {action && <Link href={`/plan#a-${action.id}`} className="self-start font-semibold text-brand-text underline">{fmt(m.becameAction, { title: action.title })}</Link>}
                             <p className="text-[13px] text-muted">{fmt(m.recordBy, { name: r.doneByName || m.someone })}</p>
                             {admin && <RemoveRecordButton m={m} id={r.id} />}
@@ -116,7 +132,7 @@ export default async function EquipmentItemPage({ params }: { params: Promise<{ 
                 )}
                 {admin && item.active && (
                   <Fold small summary={m.editCheck}>
-                    <CheckForm m={m} equipmentId={item.id} today={today} check={{ id: c.id, name: c.name, months: c.months, blocks: c.blocks }} />
+                    <CheckForm m={m} equipmentId={item.id} today={today} check={{ id: c.id, name: c.name, months: c.months, every: everyOf(c.every), blocks: c.blocks }} />
                     <CheckActiveButton id={c.id} active={false} label={m.checkOff} />
                   </Fold>
                 )}
@@ -128,6 +144,12 @@ export default async function EquipmentItemPage({ params }: { params: Promise<{ 
           <Fold small summary={`+ ${m.newCheck}`} startOpen={item.checks.length === 0}>
             <CheckForm m={m} equipmentId={item.id} today={today} suggestions={suggestions} />
           </Fold>
+        )}
+        {admin && item.active && !user.fileUpload && !user.isDemo && store && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-surface-2 p-4">
+            <p className="text-sm">{m.uploadOffLead}</p>
+            <UploadOnButton m={m} />
+          </div>
         )}
         {admin && item.retired.length > 0 && (
           <div className="flex flex-col gap-1 text-sm">
@@ -148,12 +170,15 @@ export default async function EquipmentItemPage({ params }: { params: Promise<{ 
         <h2 id="equipment-details-title" className="h2">{m.details}</h2>
         {item.place && <p>{fmt(m.placeLine, { place: item.place.name })}</p>}
         {item.owner && <p>{fmt(m.ownerLine, { name: item.owner.name })}</p>}
+        {item.maker && <p>{fmt(m.makerLine, { v: item.maker })}</p>}
+        {item.model && <p>{fmt(m.modelLine, { v: item.model })}</p>}
+        {item.serial && <p>{fmt(m.serialLine, { v: item.serial })}</p>}
         {item.note && <p className="text-sm whitespace-pre-line">{item.note}</p>}
-        {!item.place && !item.owner && !item.note && <p className="text-muted">{m.noDetails}</p>}
+        {!item.place && !item.owner && !item.note && !item.maker && !item.model && !item.serial && <p className="text-muted">{m.noDetails}</p>}
         {admin && item.active && (
           <>
             <Fold small summary={m.edit}>
-              <EquipmentForm m={m} users={choices.users} places={choices.places} equipment={{ id: item.id, name: item.name, tag: item.tag, placeId: item.placeId ?? "", ownerId: item.ownerId ?? "", note: item.note }} />
+              <EquipmentForm m={m} users={choices.users} places={choices.places} equipment={{ id: item.id, name: item.name, tag: item.tag, placeId: item.placeId ?? "", ownerId: item.ownerId ?? "", note: item.note, maker: item.maker, model: item.model, serial: item.serial }} />
             </Fold>
             <ActiveButton id={item.id} active={false} label={m.setInactive} />
             <p className="text-[13px] text-muted">{m.inactiveHelp}</p>

@@ -14,7 +14,7 @@ import { approveVersion, createDraft, returnDraft, submitDraft, updateDraft, wit
 import { withTrash } from "@/core/trash";
 import { trashDocument } from "@/modules/documents/trash";
 import { attachFile, detachFile, filesOfDocument, ownUploadPath, removeStray, versionForUpload } from "@/modules/documents/files";
-import { removeFile } from "@/core/files";
+import { releaseFiles } from "@/core/stored-file-rows";
 import { messages } from "@/modules/documents/messages";
 import { keepYears, purgeExpired, restoreDoc, setKeepYears, withdrawDoc } from "@/modules/documents/lifecycle";
 import { compareVersions, CURRENT, directVersion, documentSchema, draftSchema, KEEP_YEARS, returnSchema, withdrawSchema, firstError, formObject, nameSchema, versionSchema } from "@/modules/documents/rules";
@@ -271,8 +271,11 @@ export async function withdrawVersion(versionId: string): Promise<void> {
   if (!version || (version.createdById !== user.id && user.role !== "ADMIN")) return;
   // En version som redan är godkänd och väntar på sin dag tar bara en ansvarig bort.
   if (version.stage === "scheduled" && user.role !== "ADMIN") return;
-  const gone = await asUser(user, (db) => withdrawDraft(db, versionId, true));
-  if (gone?.pathname) await removeFile(gone.pathname);
+  // Utkastets fil märks som raderad i registret, och ligger kvar i lagret (docs/fillagring.md).
+  await asUser(user, async (db) => {
+    const gone = await withdrawDraft(db, versionId, true);
+    if (gone?.pathname) await releaseFiles(db, [gone.pathname], user.name);
+  });
   revalidatePath("/", "layout");
 }
 
@@ -314,8 +317,7 @@ export async function purgeDocuments(): Promise<void> {
   const w = await extendedWriter({ admin: true });
   if ("error" in w) return;
   const years = await withUnit(w.user.unitId, () => keepYears());
-  const gone = await asUser(w.user, (db) => purgeExpired(db, years));
-  await Promise.all(gone.files.map((p) => removeFile(p)));
+  await asUser(w.user, async (db) => releaseFiles(db, (await purgeExpired(db, years)).files, w.user.name));
   revalidatePath("/", "layout");
 }
 
@@ -413,7 +415,7 @@ export async function removeUploaded(fileId: string): Promise<void> {
     const file = await withUnit(user.unitId, () => prisma.documentFile.findFirst({ where: { id }, select: { version: { select: { stage: true, document: { select: { external: true } } } } } }));
     if (file && file.version.stage !== "draft" && !file.version.document.external) return;
   }
-  await asUser(user, (db) => detachFile(db, id));
+  await asUser(user, (db) => detachFile(db, id, user.name));
   revalidatePath("/", "layout");
 }
 

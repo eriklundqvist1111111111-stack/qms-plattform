@@ -1,10 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
 import { audited, type Actor } from "../audit";
-import { addMonths, todayIso } from "../dates";
+import { addMonths, fromIso, toIso, todayIso } from "../dates";
 import { prisma } from "../db";
+import { fileInfo, newPathname, saveLocalFile } from "../files";
 import { newPlaceCode } from "../places";
+import { attachFile, detachFile, ownerOf, ownUploadPath, recordForUpload, removeStray } from "../../modules/equipment/files";
 import { unscoped, withUnit } from "../scope";
 import { checkEditSchema, checkSchema, equipmentSchema, recordSchema, recordSourceKey, SOURCE } from "../../modules/equipment/rules";
+import { parseSheet } from "../../modules/equipment/import";
+import { planImport, saveImport } from "../../modules/equipment/import-store";
+import { messages as equipmentMessages } from "../../modules/equipment/messages";
 import { loadEquipment } from "../../modules/equipment/store";
 import { addCheck, addRecord, createEquipment, removeRecord, setCheckActive, setEquipmentActive, updateCheck, updateEquipment } from "../../modules/equipment/write";
 import { dueItems, HOOKS, linkedTo, placeLinksFor, subjectsFor } from "../../modules/hook-registry";
@@ -207,5 +215,154 @@ describe("spärren mellan enheter", () => {
     expect(await b.run((db) => createEquipment(db, equipmentSchema.parse({ name: "Våg", ownerId: a.admin.id })))).toBe("user");
     await b.run((db) => setCheckActive(db, check, false));
     expect((await a.load()).list[0]!.blocking).toHaveLength(1);
+  });
+});
+
+describe("biotekniklabbet: fler uppgifter, korta intervall och protokoll som fil", () => {
+  beforeAll(async () => {
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    process.env.FILE_STORE_DIR = await mkdtemp(path.join(tmpdir(), "qms-utrustning-"));
+  });
+  const addDays = (iso: string, n: number) => toIso(new Date(fromIso(iso).getTime() + n * 86_400_000));
+
+  it("tillverkare, modell och serienummer sparas, och en kontroll var tionde dag får nästa dag räknad i dagar", async () => {
+    const c = await company("Utr9");
+    const item = await c.item("Inkubator", { tag: "BA 003", maker: "Heracell", model: "150i", serial: "471-1348" });
+    expect(await c.load()).toMatchObject({ list: [{ maker: "Heracell", model: "150i", serial: "471-1348" }] });
+    // Ändras bara serienumret sparas det, och det syns i ändringsloggen med sitt namn.
+    expect(await c.run((db) => updateEquipment(db, item, equipmentSchema.parse({ name: "Inkubator", tag: "BA 003", maker: "Heracell", model: "150i", serial: "471-1349" })))).toBe("ok");
+    const check = await c.check(item, "Mellanliggande kontroll", { months: "10", every: "day", lastAt: addDays(today, -8) });
+    let row = (await c.load()).list[0]!.checks[0]!;
+    expect(row).toMatchObject({ months: 10, every: "day" });
+    // Gjord för åtta dagar sedan: nästa om två dagar. Varningstiden är högst halva intervallet (fem dagar).
+    expect(row.state).toEqual({ kind: "soon", next: addDays(today, 2) });
+    // Varje gång blir en egen rad: den förra skrivs aldrig över.
+    await c.record(check);
+    row = (await c.load()).list[0]!.checks[0]!;
+    expect(row.state).toEqual({ kind: "valid", next: addDays(today, 10) });
+    expect(row.records.map((r) => toIso(r.doneAt))).toEqual([today, addDays(today, -8)]);
+    // Byts intervallet till två veckor gäller det från nästa gång.
+    expect(await c.run((db) => updateCheck(db, check, checkEditSchema.parse({ name: "Mellanliggande kontroll", months: "2", every: "week" })))).toBe("ok");
+    await c.record(check);
+    expect((await c.load()).list[0]!.checks[0]!.state.next).toBe(addDays(today, 14));
+    const exported = await withUnit(c.unitId, () => c.hooks.exports!({ lang: "sv", from: addDays(today, -30), to: today, warnDays: 30, pack: "general" }));
+    expect(exported[0]!.rows[0]).toEqual(expect.arrayContaining(["Inkubator (BA 003)", "Var 2:e vecka", "Heracell", "150i", "471-1349"]));
+    expect(exported[1]!.rows).toHaveLength(3);
+  });
+
+  it("protokollet bifogas som fil: en per tillfälle, bara på den egna enheten, och bara en fil som är det den heter", async () => {
+    const c = await company("Utr10");
+    const other = await company("Utr11");
+    const item = await c.item("Våg", { tag: "BA 061" });
+    const check = await c.check(item, "Kalibrering");
+    const record = (await c.record(check)) as { id: string };
+    const pdf = new TextEncoder().encode("%PDF-1.4 påhittad kalibreringsrapport");
+    expect(await withUnit(c.unitId, () => recordForUpload(record.id))).toEqual({ id: record.id });
+    expect(await withUnit(other.unitId, () => recordForUpload(record.id))).toBe("gone");
+
+    const pathname = newPathname(c.unitId, ownerOf(record.id), "Rapport.pdf");
+    expect(ownUploadPath(c.unitId, record.id, pathname)).toBe(true);
+    expect(ownUploadPath(other.unitId, record.id, pathname)).toBe(false);
+    expect(ownUploadPath(c.unitId, "ett-annat-tillfalle", pathname)).toBe(false);
+    expect(ownUploadPath(c.unitId, record.id, `${pathname}/../x`)).toBe(false);
+    const attach = (p: string, name = "Rapport.pdf", who = c) => who.run((db) => attachFile(db, who.unitId, who.by, record.id, p, name));
+    expect(await attach(pathname)).toBe("missing");
+    expect(await saveLocalFile(pathname, pdf)).toBe(true);
+    expect(await attach(newPathname(other.unitId, ownerOf(record.id), "Rapport.pdf"))).toBe("bad");
+    expect(await attach(pathname, "Rapport.exe")).toBe("bad");
+    // Den andra enheten kan inte koppla en fil till den här enhetens tillfälle.
+    expect(await attach(newPathname(other.unitId, ownerOf(record.id), "Rapport.pdf"), "Rapport.pdf", other)).toBe("gone");
+    // En webbsida som heter .pdf tas inte emot, och tas bort ur lagringen.
+    const fake = newPathname(c.unitId, ownerOf(record.id), "Falsk.pdf");
+    expect(await saveLocalFile(fake, new TextEncoder().encode("<html><script>alert(1)</script></html>"))).toBe(true);
+    expect(await attach(fake, "Falsk.pdf")).toBe("bad");
+    expect(await fileInfo(fake)).toBeNull();
+
+    expect(await attach(pathname)).toBe("ok");
+    expect(await attach(pathname)).toBe("has-file");
+    expect(await withUnit(c.unitId, () => recordForUpload(record.id))).toBe("has-file");
+    // En sparad fil tas aldrig bort som om den hade blivit över.
+    await withUnit(c.unitId, () => removeStray(pathname));
+    expect(await fileInfo(pathname)).not.toBeNull();
+    const file = await withUnit(c.unitId, () => prisma.equipmentFile.findFirstOrThrow());
+    expect(file).toMatchObject({ recordId: record.id, label: `Våg (BA 061): Kalibrering ${today}`, name: "Rapport.pdf", type: "application/pdf", size: pdf.byteLength, uploadedByName: "Anna" });
+    expect((await c.load()).list[0]!.checks[0]!.records[0]!.file).toEqual({ id: file.id, name: "Rapport.pdf", size: pdf.byteLength });
+    expect(await withUnit(other.unitId, () => prisma.equipmentFile.count())).toBe(0);
+    // Ändringsloggen säger vad som laddades upp, men visar aldrig var filen ligger.
+    const entry = await unscoped(() => prisma.auditLog.findFirstOrThrow({ where: { companyId: c.companyId, tableName: "EquipmentFile" } }));
+    const text = c.hooks.audit!(entry, "sv")!;
+    expect(text.title).toBe(`Laddade upp filen Rapport.pdf till Våg (BA 061): Kalibrering ${today}`);
+    expect(text.hidden).toContain("pathname");
+
+    // Den andra enheten kan inte ta bort filen. Tas tillfället bort märks filen som raderad i registret (docs/fillagring.md).
+    expect(await other.run((db) => detachFile(db, file.id))).toBe(false);
+    expect(await withUnit(c.unitId, () => prisma.storedFile.findFirstOrThrow({ select: { kind: true, deletedAt: true } }))).toEqual({ kind: "utrustning", deletedAt: null });
+    const gone = await c.run((db) => removeRecord(db, record.id, "Anna"));
+    expect(gone).toBe(pathname);
+    expect(await withUnit(c.unitId, () => prisma.equipmentFile.count())).toBe(0);
+    expect(await fileInfo(pathname)).not.toBeNull();
+    expect((await withUnit(c.unitId, () => prisma.storedFile.findFirstOrThrow({ where: { key: pathname } }))).deletedByName).toBe("Anna");
+    // En ny fil på ett nytt tillfälle, som tas bort för sig.
+    const second = (await c.record(check)) as { id: string };
+    const p2 = newPathname(c.unitId, ownerOf(second.id), "Intyg.pdf");
+    await saveLocalFile(p2, pdf);
+    expect(await c.run((db) => attachFile(db, c.unitId, c.by, second.id, p2, "Intyg.pdf"))).toBe("ok");
+    const f2 = await withUnit(c.unitId, () => prisma.equipmentFile.findFirstOrThrow());
+    expect(await c.run((db) => detachFile(db, f2.id, "Anna"))).toBe(true);
+    expect(await fileInfo(p2)).not.toBeNull();
+    expect(await withUnit(c.unitId, () => prisma.storedFile.count({ where: { deletedAt: null } }))).toBe(0);
+  });
+});
+
+describe("inläsning av historik från Excel", () => {
+  const HEAD = ["Utrustning", "Märkning", "Tillverkare", "Vad", "Dag", "Resultat", "Nästa gång", "Utförd av", "Anteckning"];
+  const rowsOf = (cells: (string | null)[][]) => {
+    const res = parseSheet([HEAD, ...cells], equipmentMessages.sv, "2026-12-18");
+    if ("fileError" in res) throw new Error(res.fileError);
+    expect(res.errors).toEqual([]);
+    return res.rows;
+  };
+
+  it("lägger upp utrustningen och det som görs regelbundet, sparar varje tillfälle för sig, och hoppar över det som redan finns", async () => {
+    const c = await company("Utr12");
+    const other = await company("Utr13");
+    // Vågen finns redan, med en kalibrering inlagd.
+    const scale = await c.item("Våg", { tag: "BA 061" });
+    const calibration = await c.check(scale, "Kalibrering", { months: "3" });
+    await c.record(calibration, { doneAt: "2026-10-14" });
+    const rows = rowsOf([
+      ["Våg", "BA 061", "SAUTER", "Kalibrering", "2026-07-14", "Pass", "2026-10-14", "julia@labbet.test", "ID 061a"],
+      // Samma dag som redan finns: hoppas över.
+      ["våg", "ba 061", "", "kalibrering", "2026-10-14", "Pass", "2027-01-14", "", ""],
+      ["Inkubator", "BA 003", "Heracell", "Mellanliggande kontroll", "2026-11-28", "Fail", "", "", "Larmade"],
+      ["Inkubator", "BA 003", "Heracell", "Mellanliggande kontroll", "2026-12-08", "Pass", "2026-12-18", "", ""],
+      ["Inkubator", "BA 003", "Heracell", "Mellanliggande kontroll", "2026-11-18", "Pass", "2026-11-28", "", ""],
+    ]);
+    const plan = await withUnit(c.unitId, () => planImport(rows));
+    expect(plan).toMatchObject({ skipped: 1, newEquipment: ["Inkubator (BA 003)"], newChecks: ["Inkubator (BA 003): Mellanliggande kontroll"] });
+    expect(plan.rows).toHaveLength(4);
+    // Planen ändrar inget, och den andra enheten ser inget av det som finns här.
+    expect((await c.load()).list).toHaveLength(1);
+    expect(await withUnit(other.unitId, () => planImport(rows))).toMatchObject({ skipped: 0, newEquipment: ["Våg (BA 061)", "Inkubator (BA 003)"] });
+
+    expect(await c.run((db) => saveImport(db, rows, c.by))).toEqual({ imported: 4, skipped: 1, equipment: 1 });
+    const list = (await c.load()).list;
+    expect(list.map((e) => [e.label, e.maker])).toEqual([["Inkubator (BA 003)", "Heracell"], ["Våg (BA 061)", ""]]);
+    const incubator = list[0]!.checks[0]!;
+    // Intervallet kommer från det senaste tillfället i filen (tio dagar), och det som läggs upp spärrar inte.
+    expect(incubator).toMatchObject({ name: "Mellanliggande kontroll", months: 10, every: "day", blocks: false });
+    // Hela historiken finns, den senaste först, och inget skrevs över.
+    expect(incubator.records.map((r) => [toIso(r.doneAt), r.result, r.nextAt ? toIso(r.nextAt) : null, r.note])).toEqual([["2026-12-08", "ok", "2026-12-18", ""], ["2026-11-28", "failed", null, "Larmade"], ["2026-11-18", "ok", "2026-11-28", ""]]);
+    const scaleRecords = list[1]!.checks[0]!.records;
+    expect(scaleRecords.map((r) => [toIso(r.doneAt), r.doneByName, r.doneById === null])).toEqual([["2026-10-14", "Anna", false], ["2026-07-14", "julia@labbet.test", true]]);
+    // Vågens intervall ändras inte av filen: den fanns redan.
+    expect(list[1]!.checks[0]).toMatchObject({ months: 3, every: "month" });
+
+    // Samma fil en gång till: allt finns redan.
+    expect(await c.run((db) => saveImport(db, rows, c.by))).toEqual({ imported: 0, skipped: 5, equipment: 0 });
+    expect(await withUnit(c.unitId, () => prisma.equipmentRecord.count())).toBe(5);
+    expect(await withUnit(other.unitId, () => prisma.equipment.count())).toBe(0);
+    // Städar: datumen i filen går ut, och ska inte ge påminnelser i andra tester.
+    for (const e of list) await c.run((db) => setEquipmentActive(db, e.id, false));
   });
 });

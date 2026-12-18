@@ -37,6 +37,7 @@ oberoende granskning.
   Sedan december 2026 läses också filens början: en fil som heter `.pdf` men innehåller något annat tas inte
   emot och tas bort ur lagringen (`contentMatches` i `src/core/file-rules.ts`). Filerna hämtas alltid genom
   appen, som en nedladdning, efter att appen har sett att filen hör till den inloggades enhet. De körs aldrig.
+- **Protokoll i utrustningsregistret** (docs/utrustning.md) följer samma regler som dokumentens filer.
 - **Platsen i lagringen kommer från webbläsaren när en fil kopplas.** Inget tas emot eller tas bort som inte
   ligger under enhetens egen mapp för just den versionen (`ownUploadPath`), och en fil som redan är sparad
   tas aldrig bort som om den hade blivit över (`removeStray`).
@@ -258,6 +259,12 @@ företag, så det är ett beslut för den som driver tjänsten. Gäller det ett 
 bättre att hämta uppgifterna ur en gren och lägga tillbaka dem för hand.
 
 **Senaste provet:** inte gjort än. (Skriv datum, plan, historikens längd och hur det gick.)
+
+### Filerna
+
+Filerna ligger inte i databasen och kommer därför inte med i dess säkerhetskopior. De har ett eget register
+med kontrollsummor, tas inte bort ur lagret när de raderas i appen, och kan kontrolleras från ägarsidan
+(docs/fillagring.md). Kopior av filerna till ett andra lager är förberedda men inte uppsatta än.
 
 ### Papperskorgen
 

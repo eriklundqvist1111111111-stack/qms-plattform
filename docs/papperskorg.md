@@ -40,8 +40,8 @@ En moduls åtgärder går inte att ta bort från handlingsplanen: de följer det
   grunden (`src/core/trash-store.ts`). `trashFor`, `restoreFromTrash` och `purgeTrash` i
   `src/modules/hook-registry.ts` samlar ihop dem.
 - **Rensningen** görs av morgonens körning (`/api/cron/daily`), för alla moduler, också de som är avstängda.
-  Filerna till ett dokument ligger kvar i fillagringen så länge dokumentet går att återställa, och tas bort
-  först vid rensningen.
+  Filerna till ett dokument ligger kvar i fillagringen så länge dokumentet går att återställa. Vid rensningen
+  märks de som raderade i registret över filer (docs/fillagring.md): appen tar inte bort dem ur lagret.
 - En ny tabell som ska ha papperskorg får `deletedAt` och `deletedByName`, läggs i `TRASH_MODELS` (och det som
   hör till den i `TRASH_PARENTS`), och modulen får kroken `trash`.
 

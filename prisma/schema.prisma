@@ -117,6 +117,8 @@ model Unit {
   equipment        Equipment[]
   equipmentChecks  EquipmentCheck[]
   equipmentRecords EquipmentRecord[]
+  equipmentFiles   EquipmentFile[]
+  storedFiles      StoredFile[]
   requirementJudgements RequirementJudgement[]
   complianceSettings    ComplianceSettings?
   managementReviews     ManagementReview[]
@@ -1310,6 +1312,10 @@ model Equipment {
   placeId   String?
   place     Place?   @relation(fields: [placeId], references: [id], onDelete: SetNull)
   note      String   @default("")
+  /// Tillverkare, modell och serienummer, om man vill hålla reda på dem.
+  maker     String   @default("")
+  model     String   @default("")
+  serial    String   @default("")
   /// Den som ansvarar för utrustningen. Påminnelserna går dit.
   ownerId   String?
   owner     User?    @relation("equipmentOwner", fields: [ownerId], references: [id], onDelete: SetNull)
@@ -1333,8 +1339,10 @@ model EquipmentCheck {
   /// Utrustningens namn, så att ändringsloggen går att läsa.
   equipmentName String
   name          String
-  /// Hur ofta, i månader.
+  /// Hur ofta: antalet, räknat i `every`. (Fältet heter months sedan tiden då bara månader gick att välja.)
   months        Int
+  /// "day", "week" eller "month".
+  every         String    @default("month")
   /// Spärras utrustningen när det här inte är gjort, har gått ut eller blev underkänt?
   blocks        Boolean   @default(false)
   /// Gäller inte längre. Det som är gjort ligger kvar.
@@ -1369,7 +1377,30 @@ model EquipmentRecord {
   doneByName    String         @default("")
   createdAt     DateTime       @default(now())
 
+  file EquipmentFile?
+
   @@index([unitId, checkId])
+}
+
+/// Protokollet eller intyget till ett tillfälle, som uppladdad fil (docs/utrustning.md). Högst en per tillfälle.
+model EquipmentFile {
+  id             String          @id @default(cuid())
+  unitId         String          @default("")
+  unit           Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  recordId       String          @unique
+  record         EquipmentRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  /// Utrustningen, vad som gjordes och dagen, t.ex. "Våg (BA 061): Kalibrering 2026-10-14", så att ändringsloggen går att läsa.
+  label          String          @default("")
+  name           String
+  type           String
+  size           Int
+  /// Var filen ligger i fillagringen. Går inte att gissa, och lämnas aldrig ut: filen hämtas genom appen.
+  pathname       String          @unique
+  uploadedById   String?
+  uploadedByName String          @default("")
+  createdAt      DateTime        @default(now())
+
+  @@index([unitId])
 }
 
 /// Företagets egen bedömning av ett krav i en kravlista (docs/revision.md). En rad per krav: en ny
@@ -1917,4 +1948,33 @@ model ProviderInfo {
   /// Villkoren och integritetssidan är fastställda. Annars är de märkta som utkast.
   legalOn   Boolean  @default(false)
   updatedAt DateTime @updatedAt
+}
+
+/// Registret över uppladdade filer (docs/fillagring.md): en rad per fil i fillagringen. Innehållet ligger aldrig
+/// i databasen. Raden tas inte bort när filen raderas: den märks med `deletedAt`, och filen döljs.
+model StoredFile {
+  id             String    @id @default(cuid())
+  unitId         String    @default("")
+  unit           Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Filens plats i lagret. Börjar med enheten, går inte att gissa och lämnas aldrig ut.
+  key            String    @unique
+  /// Vad filen hör till: "dokument" eller "utrustning".
+  kind           String
+  name           String
+  type           String
+  size           Int
+  /// Kontrollsumman (sha256, hex) räknad på det som ligger i lagret. Tomt för filer från tiden före registret,
+  /// tills de har kontrollerats första gången.
+  sha256         String?
+  uploadedById   String?
+  uploadedByName String    @default("")
+  createdAt      DateTime  @default(now())
+  /// Raderad i appen: filen visas inte längre, men ligger kvar i lagret.
+  deletedAt      DateTime?
+  deletedByName  String?
+  /// Borttagen ur lagret för gott, av rensningen. Raden står kvar.
+  purgedAt       DateTime?
+
+  @@index([unitId])
+  @@index([deletedAt, purgedAt])
 }

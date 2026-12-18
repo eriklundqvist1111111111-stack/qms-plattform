@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { readFirstSheet, writeSheet, XLSX_MIME, type Cell } from "../src/core/excel";
 import { nav, newCompany, openDemo, unique } from "./helpers";
 
 // Utrustning och kalibrering (docs/utrustning.md): registret, det som görs regelbundet, spärren (även via
@@ -280,4 +281,175 @@ test("demon har utrustning, QR-koden visar att trucken får användas, och rolle
   await list.getByRole("link", { name: "Motviktstruck (T-01)" }).click();
   await expect(page.getByRole("region", { name: "Kalibrering, service och besiktning", exact: true })).toContainText("Besiktning");
   await expect(page.getByText("Registrera att det är gjort")).toHaveCount(0);
+});
+
+const REPORT = Buffer.from("%PDF-1.4\n% En påhittad kalibreringsrapport till testet\n", "utf8");
+
+test("ett labb: tillverkare och serienummer, kontroll var tionde dag, rapporten som fil och översikten med siffror", async ({ page, browser }) => {
+  await newCompany(page, { company: unique(page, "Labbföretaget"), admin: "Julia Labb" });
+  const main = page.getByRole("main");
+  await page.goto("/settings/modules");
+  await page.getByRole("switch", { name: "Slå på Utrustning och kalibrering" }).click();
+  await expect(page.getByRole("switch", { name: "Stäng av Utrustning och kalibrering" })).toBeVisible();
+
+  // Instrumentet läggs in med tillverkare, modell och serienummer.
+  await page.goto("/equipment");
+  await expect(main.getByRole("region", { name: "Läget just nu" })).toHaveCount(0);
+  await page.locator("#new-equipment-name").fill("Inkubator");
+  await page.locator("#new-equipment-tag").fill("BA 003");
+  await page.getByLabel("Tillverkare (frivilligt)").fill("Heracell");
+  await page.getByLabel("Modell (frivilligt)").fill("150i");
+  await page.getByLabel("Serienummer (frivilligt)").fill("471-1348");
+  await page.getByRole("button", { name: "Lägg till utrustningen" }).click();
+  await main.getByRole("link", { name: "Inkubator (BA 003)" }).click();
+  await expect(page.getByRole("heading", { name: "Inkubator (BA 003)", level: 1 })).toBeVisible();
+  const details = page.getByRole("region", { name: "Uppgifter" });
+  await expect(details).toContainText("Tillverkare: Heracell");
+  await expect(details).toContainText("Modell: 150i");
+  await expect(details).toContainText("Serienummer: 471-1348");
+
+  // En mellanliggande kontroll var tionde dag: mer än ett år i dagar går inte.
+  const checks = page.getByRole("region", { name: "Kalibrering, service och besiktning" });
+  await page.locator("#new-check-name").fill("Mellanliggande kontroll");
+  await page.locator("#new-check-every").selectOption({ label: "dagar" });
+  await page.locator("#new-check-months").fill("10");
+  await page.getByRole("button", { name: "Lägg till", exact: true }).click();
+  const row = checks.getByRole("listitem").filter({ hasText: "Var 10:e dag." }).first();
+  await expect(row).toContainText("Inte gjord");
+
+  // Från början går det inte att bifoga filer: den ansvariga slår på det.
+  await row.getByText("Registrera att det är gjort").click();
+  await expect(row.getByLabel("Bifoga protokollet eller intyget som fil (frivilligt)")).toHaveCount(0);
+  await expect(checks).toContainText("Protokoll och intyg kan bifogas som filer, om uppladdning slås på.");
+  await checks.getByRole("button", { name: "Slå på uppladdning av filer" }).click();
+  await expect(checks.getByRole("button", { name: "Slå på uppladdning av filer" })).toHaveCount(0);
+
+  // En sorts fil som inte tas emot stoppas innan något sparas. Med en PDF sparas tillfället och filen.
+  if (!(await row.getByLabel("När?").isVisible())) await row.getByText("Registrera att det är gjort").click();
+  const file = row.getByLabel("Bifoga protokollet eller intyget som fil (frivilligt)");
+  await file.setInputFiles({ name: "skript.html", mimeType: "text/html", buffer: Buffer.from("<p>hej</p>") });
+  await row.getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(row.getByRole("alert")).toContainText("Den sortens fil tas inte emot.");
+  await expect(row).toContainText("Inte gjord");
+  await file.setInputFiles({ name: "Kalibreringsrapport inkubator.pdf", mimeType: "application/pdf", buffer: REPORT });
+  await row.getByLabel("Anteckning").fill("Utförd enligt ID 061a.");
+  await row.getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(row).toContainText("I ordning");
+  await row.getByText("Gjort tidigare (1)").click();
+  const link = row.getByRole("link", { name: "Ladda ner Kalibreringsrapport-inkubator.pdf" });
+  await expect(link).toBeVisible();
+  await expect(row).toContainText("Registrerad av Julia Labb.");
+
+  // Filen laddas ner genom appen, som en bilaga, och bara av den som är inloggad.
+  const href = (await link.getAttribute("href"))!;
+  const got = await page.request.get(href);
+  expect(got.status()).toBe(200);
+  expect(got.headers()["content-type"]).toBe("application/pdf");
+  expect(got.headers()["content-disposition"]).toContain("attachment");
+  expect((await got.body()).equals(REPORT)).toBe(true);
+  const stranger = await browser.newContext();
+  expect((await stranger.request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+  await stranger.close();
+  expect((await page.request.get("/equipment/file/finns-inte")).status()).toBe(404);
+
+  // Nästa gång blir en ny rad: den förra står kvar, med sin fil.
+  if (!(await row.getByLabel("När?").isVisible())) await row.getByText("Registrera att det är gjort").click();
+  await row.getByRole("button", { name: "Spara", exact: true }).click();
+  await expect(row.getByText("Gjort tidigare (2)")).toBeVisible();
+  if (!(await row.getByRole("link", { name: "Ladda ner Kalibreringsrapport-inkubator.pdf" }).isVisible())) await row.getByText("Gjort tidigare (2)").click();
+  await expect(row.getByRole("link", { name: "Ladda ner Kalibreringsrapport-inkubator.pdf" })).toHaveCount(1);
+  // Tillfället utan fil kan få en i efterhand.
+  await row.getByText("Bifoga en fil").click();
+  await row.locator('input[type="file"]').last().setInputFiles({ name: "Intyg.pdf", mimeType: "application/pdf", buffer: REPORT });
+  await row.getByRole("button", { name: "Ladda upp filen" }).click();
+  await expect(row.getByRole("link", { name: "Ladda ner Intyg.pdf" })).toBeVisible();
+
+  // En kalibrering som aldrig är gjord och spärrar räknas som försenad. Översikten visar siffrorna.
+  await page.locator("#new-check-name").fill("Kalibrering");
+  await page.locator("#new-check-months").fill("12");
+  await page.locator("#new-check-blocks").check();
+  await page.getByRole("button", { name: "Lägg till", exact: true }).click();
+  await expect(checks.getByRole("listitem").filter({ hasText: "Var 12:e månad." }).first()).toBeVisible();
+  await page.goto("/equipment");
+  const dash = main.getByRole("region", { name: "Läget just nu" });
+  const tile = (name: string) => dash.locator("dl > div").filter({ hasText: name }).locator("dd");
+  await expect(tile("Försenat")).toHaveText("1");
+  await expect(tile("I dag")).toHaveText("0");
+  await expect(tile("Inom 30 dagar")).toHaveText("1");
+  await expect(tile("I ordning")).toHaveText("0");
+  const upcoming = dash.getByRole("list", { name: "Att göra de närmaste 30 dagarna" });
+  await expect(upcoming.getByRole("listitem")).toHaveCount(2);
+  await expect(upcoming.getByRole("listitem").first()).toContainText("Försenat");
+  await expect(upcoming.getByRole("listitem").first()).toContainText("Kalibrering: Inkubator (BA 003)");
+  await expect(upcoming.getByRole("listitem").last()).toContainText("Om 10 dagar");
+  await expect(upcoming.getByRole("listitem").last()).toContainText("Mellanliggande kontroll: Inkubator (BA 003)");
+
+  // Ändringsloggen säger vad som laddades upp.
+  await page.goto("/log");
+  await expect(page.getByText(/^Laddade upp filen Kalibreringsrapport-inkubator\.pdf till Inkubator \(BA 003\): Mellanliggande kontroll/).first()).toBeVisible();
+});
+
+test("historiken läses in från Excel: utrustningen läggs upp, varje tillfälle sparas, och samma fil kan läsas in igen", async ({ page }) => {
+  await newCompany(page, { company: unique(page, "Historikföretaget"), admin: "Hedvig Historik" });
+  const main = page.getByRole("main");
+  await page.goto("/settings/modules");
+  await page.getByRole("switch", { name: "Slå på Utrustning och kalibrering" }).click();
+  await expect(page.getByRole("switch", { name: "Stäng av Utrustning och kalibrering" })).toBeVisible();
+  await page.goto("/equipment");
+  await page.getByRole("link", { name: "Läs in historik från Excel" }).click();
+  await expect(page.getByRole("heading", { name: "Läs in historik från Excel", level: 1 })).toBeVisible();
+
+  // Mallen har rubrikerna som känns igen.
+  const [template] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Hämta en tom mall" }).click()]);
+  expect(template.suggestedFilename()).toBe("utrustning-historik-mall.xlsx");
+  const { readFile } = await import("node:fs/promises");
+  const head = (await readFirstSheet(await readFile(await template.path())))[0]!.map(String);
+  expect(head).toEqual(["Utrustning", "Märkning", "Tillverkare", "Modell", "Serienummer", "Vad", "Hur ofta", "Dag", "Resultat", "Nästa gång", "Utförd av", "Anteckning", "Protokoll"]);
+
+  // En fil som den kunde se ut från ett annat system: engelska rubriker, och en rad med fel.
+  const sheet = (rows: Cell[][]) => Buffer.from(writeSheet("Historik", ["Equipment", "Gage ID", "Manufacturer", "Activity", "Calibration Date", "Result", "Next Due", "Technician", "Internt nr"].map((title) => ({ title })), rows));
+  const rows: Cell[][] = [
+    ["Våg", "BA 061", "SAUTER", "Mellanliggande kontroll", "14/Jul/2026", "Pass", "14/Oct/2026", "julia@labbet.test", "x"],
+    ["Våg", "BA 061", "SAUTER", "Mellanliggande kontroll", "14/Oct/2026", "Pass", "14/Jan/2027", "julia@labbet.test", "x"],
+    ["Flödescytometer", "BA 026", "", "Underhåll", "10/Dec/2026", "Pass", "10/Feb/2027", "", "x"],
+    ["Frys 2", "", "", "", "03/04/2026", "Pass", "", "", "x"],
+  ];
+  const file = page.getByLabel("Excel-fil (.xlsx)");
+  await file.setInputFiles({ name: "historik.xlsx", mimeType: XLSX_MIME, buffer: sheet(rows) });
+  await page.getByRole("button", { name: "Visa vad som kommer in" }).click();
+  const preview = page.getByRole("region", { name: "Det här kommer in" });
+  await expect(preview).toContainText("Tillfällen som läses in: 3.");
+  await expect(preview).toContainText("Utrustning som läggs upp (2): Våg (BA 061), Flödescytometer (BA 026)");
+  await expect(preview).toContainText("Görs regelbundet och läggs upp (2): Våg (BA 061): Mellanliggande kontroll, Flödescytometer (BA 026): Underhåll");
+  await expect(preview).toContainText("Kolumner som hoppas över: Internt nr");
+  await expect(preview).toContainText("Rader med fel som inte läses in: 1.");
+  await expect(preview).toContainText("Rad 5 (Frys 2): Dagen går inte att läsa. Skriv den som 2026-10-14.");
+  // Inget är sparat än.
+  await preview.getByRole("button", { name: "Läs in", exact: true }).click();
+  await expect(main.getByRole("status")).toHaveText("Inlästa tillfällen: 3. Ny utrustning: 2.");
+  await main.getByRole("link", { name: "Öppna registret" }).click();
+
+  // Vågen har hela sin historik, med vem som gjorde det, och nästa gång är i januari.
+  await main.getByRole("region", { name: "Utrustning", exact: true }).getByRole("link", { name: "Våg (BA 061)", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Uppgifter" })).toContainText("Tillverkare: SAUTER");
+  const row = page.getByRole("region", { name: "Kalibrering, service och besiktning" }).getByRole("listitem").filter({ hasText: "Var 3:e månad." }).first();
+  await expect(row).toContainText("Mellanliggande kontroll");
+  await expect(row).toContainText("14 jan 2027");
+  await row.getByText("Gjort tidigare (2)").click();
+  await expect(row).toContainText("Registrerad av julia@labbet.test.");
+
+  // Samma fil en gång till, med en ny rad: bara den nya kommer in.
+  await page.goto("/equipment/import");
+  await page.getByLabel("Excel-fil (.xlsx)").setInputFiles({ name: "historik.xlsx", mimeType: XLSX_MIME, buffer: sheet([...rows.slice(0, 3), ["Flödescytometer", "BA 026", "", "Underhåll", "10/Oct/2026", "Fail", "", "", "x"]]) });
+  await page.getByRole("button", { name: "Visa vad som kommer in" }).click();
+  await expect(preview).toContainText("Tillfällen som läses in: 1.");
+  await expect(preview).toContainText("Tillfällen som redan finns och hoppas över: 3.");
+  await preview.getByRole("button", { name: "Läs in", exact: true }).click();
+  await expect(main.getByRole("status")).toHaveText("Inlästa tillfällen: 1. Ny utrustning: 0. Fanns redan och hoppades över: 3.");
+
+  // En fil som inte är Excel stoppas.
+  await page.goto("/equipment/import");
+  await page.getByLabel("Excel-fil (.xlsx)").setInputFiles({ name: "historik.csv", mimeType: "text/csv", buffer: Buffer.from("a;b") });
+  await page.getByRole("button", { name: "Visa vad som kommer in" }).click();
+  await expect(main.getByRole("alert")).toContainText("Filen ska vara en Excel-fil (.xlsx).");
 });

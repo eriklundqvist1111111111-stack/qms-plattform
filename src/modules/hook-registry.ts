@@ -4,7 +4,7 @@
  */
 import "server-only";
 import { audited, SYSTEM, type Db } from "@/core/audit";
-import { removeFile } from "@/core/files";
+import { releaseFiles } from "@/core/stored-file-rows";
 import { purgeBefore, withTrash } from "@/core/trash";
 import { purgeActions, restoreAction, trashedActions } from "@/core/trash-store";
 import { canSee, roleIn } from "@/core/access";
@@ -148,18 +148,18 @@ export async function restoreFromTrash(db: Db, company: { isDemo: boolean; modul
 }
 
 /**
- * Rensar det som har legat i papperskorgen i 30 dagar, i alla moduler (också de som är avstängda), och tar
- * bort filerna ur fillagringen. Körs inom enheten, av morgonens körning.
+ * Rensar det som har legat i papperskorgen i 30 dagar, i alla moduler (också de som är avstängda), och märker
+ * filerna som raderade. Körs inom enheten, av morgonens körning.
  */
 export async function purgeTrash(now = new Date()): Promise<void> {
   const before = purgeBefore(now);
-  const files = await withTrash(() =>
+  await withTrash(() =>
     audited(SYSTEM, async (db) => {
       const paths: string[] = [];
       for (const h of Object.values(HOOKS)) if (h.trash) paths.push(...(await h.trash.purge(db, before)));
       await purgeActions(db, before);
-      return paths;
+      // Filerna märks som raderade i registret. De tas bort ur lagret av rensningen där (docs/fillagring.md).
+      await releaseFiles(db, paths, SYSTEM.name, now);
     }),
   );
-  await Promise.all(files.map((p) => removeFile(p)));
 }

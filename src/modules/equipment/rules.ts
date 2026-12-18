@@ -3,7 +3,7 @@
  * regelbundet, och spärren. Datumens läge kommer från byggklossen Register med datum (src/core/expiry.ts).
  */
 import { z } from "zod";
-import { addMonths, isIsoDate } from "@/core/dates";
+import { addMonths, daysBetween, fromIso, isIsoDate, toIso } from "@/core/dates";
 import { expiryStatus } from "@/core/expiry";
 import type { EquipmentMessages } from "./messages";
 
@@ -24,7 +24,19 @@ export const RESULTS = ["ok", "failed"] as const;
 export type Result = (typeof RESULTS)[number];
 
 const text = (max: number) => z.string().trim().max(max).default("");
-const months = z.string().trim().default("").refine((v) => /^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) <= 120, "errMonths").transform(Number);
+const months = z.string().trim().default("").refine((v) => /^\d{1,3}$/.test(v) && Number(v) >= 1, "errMonths").transform(Number);
+
+/** Intervallet räknas i dagar, veckor eller månader. En mellanliggande kontroll kan göras var tionde dag. */
+export const EVERY = ["day", "week", "month"] as const;
+export type Every = (typeof EVERY)[number];
+/** Det längsta intervallet i varje sort: ett år i dagar, två år i veckor, tio år i månader. */
+export const EVERY_MAX: Record<Every, number> = { day: 365, week: 104, month: 120 };
+const every = z.enum(EVERY).default("month");
+export const everyOf = (v: string): Every => ((EVERY as readonly string[]).includes(v) ? (v as Every) : "month");
+
+function intervalOk(v: { months: number; every: Every }, ctx: z.RefinementCtx) {
+  if (v.months > EVERY_MAX[v.every]) ctx.addIssue({ code: "custom", message: "errMonths", path: ["months"] });
+}
 const flag = z.string().optional().transform((v) => v === "1");
 
 export const equipmentSchema = z.object({
@@ -32,6 +44,9 @@ export const equipmentSchema = z.object({
   tag: text(40),
   placeId: z.string().max(40).default(""),
   note: text(1000),
+  maker: text(80),
+  model: text(80),
+  serial: text(80),
   ownerId: z.string().max(40).default(""),
 });
 export type EquipmentInput = z.infer<typeof equipmentSchema>;
@@ -41,13 +56,14 @@ export function checkSchema(today: string) {
   return z.object({
     name: z.string().trim().min(2, "errCheckName").max(80, "errCheckName"),
     months,
+    every,
     blocks: flag,
     lastAt: z.string().trim().default("").refine((v) => v === "" || (isIsoDate(v) && v <= today), "errLastAt"),
-  });
+  }).superRefine(intervalOk);
 }
 export type CheckInput = z.infer<ReturnType<typeof checkSchema>>;
 
-export const checkEditSchema = z.object({ name: z.string().trim().min(2, "errCheckName").max(80, "errCheckName"), months, blocks: flag });
+export const checkEditSchema = z.object({ name: z.string().trim().min(2, "errCheckName").max(80, "errCheckName"), months, every, blocks: flag }).superRefine(intervalOk);
 export type CheckEdit = z.infer<typeof checkEditSchema>;
 
 /**
@@ -72,8 +88,54 @@ export function recordSchema(today: string) {
 export type RecordInput = z.infer<ReturnType<typeof recordSchema>>;
 
 /** Nästa gång: det valda datumet, annars dagen plus intervallet. Efter ett underkännande finns ingen nästa gång. */
-export function nextFor(doneIso: string, everyMonths: number, result: Result, chosen = ""): string | null {
-  return result === "failed" ? null : chosen || addMonths(doneIso, everyMonths);
+export function nextFor(doneIso: string, count: number, result: Result, chosen = "", unit: Every = "month"): string | null {
+  return result === "failed" ? null : chosen || addInterval(doneIso, count, unit);
+}
+
+/** Dagen plus intervallet. */
+export function addInterval(iso: string, count: number, unit: Every): string {
+  if (unit === "month") return addMonths(iso, count);
+  return toIso(new Date(fromIso(iso).getTime() + count * (unit === "week" ? 7 : 1) * 86_400_000));
+}
+
+/**
+ * Hur många dagar i förväg något räknas som Snart dags: enhetens varningstid, men högst halva intervallet. En
+ * kontroll som görs var tionde dag skulle annars alltid stå som Snart dags.
+ */
+export function warnFor(warnDays: number, count: number, unit: string): number {
+  const days = count * { day: 1, week: 7, month: 30 }[everyOf(unit)];
+  return Math.max(1, Math.min(warnDays, Math.floor(days / 2)));
+}
+
+/** Intervallet i ord: "Var 10:e dag", "Varje månad". */
+export function everyText(count: number, unit: string, m: EquipmentMessages): string {
+  const u = everyOf(unit);
+  const one = { day: m.everyDayOne, week: m.everyWeekOne, month: m.everyOne }[u];
+  const many = { day: m.everyDay, week: m.everyWeek, month: m.every }[u];
+  return count === 1 ? one : many.replace("{n}", String(count));
+}
+
+/**
+ * Översikten överst i registret: hur mycket som har gått ut, ska göras i dag, i morgon, inom sju dagar och inom
+ * trettio dagar. Varje sak räknas en gång, i den första ruta den passar i, så att rutorna går att lägga ihop.
+ * `failed` och det som aldrig är gjort men spärrar räknas som försenat.
+ */
+export type DueCounts = { late: number; today: number; tomorrow: number; week: number; month: number; ok: number };
+export function dueCounts(list: { kind: CheckKind; next: string | null; late: boolean }[], today: string): DueCounts {
+  const out: DueCounts = { late: 0, today: 0, tomorrow: 0, week: 0, month: 0, ok: 0 };
+  for (const s of list) {
+    if (s.late) out.late++;
+    else if (!s.next) out.ok += s.kind === "valid" ? 1 : 0;
+    else {
+      const days = daysBetween(today, s.next);
+      if (days <= 0) out.today++;
+      else if (days === 1) out.tomorrow++;
+      else if (days <= 7) out.week++;
+      else if (days <= 30) out.month++;
+      else out.ok++;
+    }
+  }
+  return out;
 }
 
 /**

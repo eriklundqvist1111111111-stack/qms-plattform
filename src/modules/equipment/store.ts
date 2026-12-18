@@ -6,7 +6,7 @@ import "server-only";
 import { toIso, todayIso } from "@/core/dates";
 import { prisma } from "@/core/db";
 import { byName } from "@/core/sort";
-import { checkState, isBlocking, isLate, label, SOURCE } from "./rules";
+import { checkState, isBlocking, isLate, label, SOURCE, warnFor } from "./rules";
 
 export { warnDaysFor } from "@/core/unit-store";
 
@@ -16,12 +16,12 @@ const iso = (d: Date | null) => (d ? toIso(d) : null);
 export async function loadEquipment(warnDays: number, today = todayIso(), where: { placeId?: string; active?: boolean } = {}) {
   const rows = await prisma.equipment.findMany({
     where,
-    include: { owner: { select: { name: true } }, place: { select: { name: true } }, checks: { include: { records: { orderBy: [{ doneAt: "desc" }, { createdAt: "desc" }] } } } },
+    include: { owner: { select: { name: true } }, place: { select: { name: true } }, checks: { include: { records: { orderBy: [{ doneAt: "desc" }, { createdAt: "desc" }], include: { file: { select: { id: true, name: true, size: true } } } } } } },
   });
   const list = byName(rows).map((e) => {
     const all = byName(e.checks).map((c) => {
       const latest = c.records[0];
-      const state = checkState(latest ? { result: latest.result, nextAt: iso(latest.nextAt) } : null, today, warnDays);
+      const state = checkState(latest ? { result: latest.result, nextAt: iso(latest.nextAt) } : null, today, warnFor(warnDays, c.months, c.every));
       return { ...c, latest: latest ?? null, state, late: isLate(state.kind, c.blocks) };
     });
     const checks = all.filter((c) => c.active);

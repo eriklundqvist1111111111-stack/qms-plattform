@@ -1,3 +1,5 @@
+import { backupConfigured, storageKind } from "@/core/storage";
+import { fileStats, purgeAfterDays } from "@/core/stored-files";
 import { getProvider } from "@/core/provider";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -22,7 +24,7 @@ import { ownerCodesLeft, ownerTwoStepSince, pendingOwnerSecret } from "@/core/ow
 import { BACKUP_CODES, grouped, otpauthUrl } from "@/core/totp";
 import { twoStepAvailable } from "@/core/two-step";
 import { packOf, PACKS } from "@/packs/registry";
-import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, OwnerCodeForm, OwnerTwoStepPanel, ProviderForm } from "./forms";
+import { AddForm, CompanyForm, KeyForm, LockButton, RequestActions, ResolveAlarmButton, ResolveAllAlarmsButton, TestAlarmButton, VerifyFilesButton, OwnerCodeForm, OwnerTwoStepPanel, ProviderForm } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
@@ -54,6 +56,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
   const erased = open ? await erasedCompanies() : [];
   const a = m.alarms;
   const alarms = open ? await openErrors() : [];
+  const files = open && tab === "ops" ? await fileStats() : { files: 0, deleted: 0 };
   const provider = await getProvider();
   const run = open ? await jobRun(DAILY_JOB) : null;
   const job = jobState(run, now);
@@ -329,6 +332,20 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
                   <TestAlarmButton a={a} />
                 </div>
               </details>
+            </section>
+            )}
+            {tab === "ops" && (
+            <section aria-labelledby="owner-files" className="card lg:col-span-2 flex flex-col gap-3 p-6">
+              <h2 id="owner-files" className="h2">{m.storage.title}</h2>
+              <p className="max-w-[65ch] text-muted">{m.storage.lead}</p>
+              <ul className="flex flex-col gap-1 text-sm">
+                <li>{m.storage[`store_${storageKind() ?? "none"}`]}</li>
+                <li>{fmt(m.storage.counts, { n: files.files, deleted: files.deleted })}</li>
+                <li>{backupConfigured() ? m.storage.backupOn : m.storage.backupOff}</li>
+                <li>{purgeAfterDays() ? fmt(m.storage.purgeDays, { n: purgeAfterDays()! }) : m.storage.purgeOff}</li>
+              </ul>
+              <p className="text-sm text-muted">{m.storage.verifyLead}</p>
+              <VerifyFilesButton label={m.storage.verify} />
             </section>
             )}
             {tab === "settings" && (

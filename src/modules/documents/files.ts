@@ -6,7 +6,8 @@ import "server-only";
 import type { Db } from "@/core/audit";
 import { prisma } from "@/core/db";
 import { contentMatches, FILE_MAX_BYTES, fileTypeOf } from "@/core/file-rules";
-import { fileHead, fileInfo, prefixFor, removeFile } from "@/core/files";
+import { fileChecksum, fileHead, prefixFor, removeFile } from "@/core/files";
+import { registerFile, releaseFiles } from "@/core/stored-file-rows";
 
 /** Det filen hör till, i platsen i lagringen. */
 export const ownerOf = (versionId: string) => `dokument/${versionId}`;
@@ -47,7 +48,8 @@ export async function attachFile(db: Db, unitId: string, by: { id: string; name:
   const v = await db.documentVersion.findFirst({ where: { id: versionId }, select: { id: true, version: true, document: { select: { code: true } }, file: { select: { id: true } } } });
   if (!v) return "gone";
   if (v.file) return "has-file";
-  const info = await fileInfo(pathname);
+  // Storleken och kontrollsumman räknas på det som ligger i lagret, inte på det webbläsaren säger.
+  const info = await fileChecksum(pathname);
   if (!info) return "missing";
   if (info.size > FILE_MAX_BYTES) return "bad";
   // Innehållet ska stämma med sorten: en fil som bara heter .pdf tas inte emot, och tas bort ur lagringen.
@@ -57,15 +59,19 @@ export async function attachFile(db: Db, unitId: string, by: { id: string; name:
     return "bad";
   }
   await db.documentFile.create({ data: { versionId, label: `${v.document.code} v${v.version}`, name, type, size: info.size, pathname, uploadedById: by.id, uploadedByName: by.name } });
+  await registerFile(db, { key: pathname, kind: "dokument", name, type, size: info.size, sha256: info.sha256, by });
   return "ok";
 }
 
-/** Tar bort filen från en version: raden först, sedan filen i lagringen. */
-export async function detachFile(db: Db, fileId: string): Promise<boolean> {
+/**
+ * Tar bort filen från en version. Filen tas inte bort ur lagret: den märks som raderad i registret och visas
+ * inte längre (docs/fillagring.md).
+ */
+export async function detachFile(db: Db, fileId: string, byName = ""): Promise<boolean> {
   const file = await db.documentFile.findFirst({ where: { id: fileId }, select: { id: true, pathname: true } });
   if (!file) return false;
   await db.documentFile.delete({ where: { id: file.id } });
-  await removeFile(file.pathname);
+  await releaseFiles(db, [file.pathname], byName);
   return true;
 }
 
