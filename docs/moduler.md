@@ -71,6 +71,8 @@ visar sina kopplade rader med `linked`, som för leverantörerna. Kopplingen fin
 En modul kan ha två nivåer, som företaget väljer på modulens kort under *Inställningar → Moduler*.
 
 - **Enkel** är förvalet och det som alltid har funnits. Den ska förbli enkel.
+- Nivån Utökad går bara att välja när den **ingår i kundens avtal** (docs/kunder.md, *Avtalet*). Annars visas vad
+  den ger, märkt *Ingår inte*, med en knapp för att fråga om den.
 - **Utökad** lägger till mer, för den som behöver det.
 - **Uppgifterna är desamma.** Ett företag som byter nivå behåller allt, åt båda håll. Det som fylldes i med
   Utökad ligger kvar och visas, också om företaget går tillbaka till Enkel.

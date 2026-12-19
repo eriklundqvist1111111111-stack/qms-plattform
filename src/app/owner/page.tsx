@@ -1,3 +1,6 @@
+import { MODULES } from "@/modules/registry";
+import { listModuleRequests } from "@/core/module-requests";
+import { photosInDatabase } from "@/modules/reports/photo-store";
 import { backupConfigured, storageKind } from "@/core/storage";
 import { fileStats, purgeAfterDays } from "@/core/stored-files";
 import { getProvider } from "@/core/provider";
@@ -52,11 +55,13 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
   const stepLeft = stepSince ? await ownerCodesLeft() : 0;
   const now = new Date();
   const requests = open ? await listDemoRequests() : [];
+  const asks = open ? await listModuleRequests() : [];
   const companies = open ? await listCompanies() : [];
   const erased = open ? await erasedCompanies() : [];
   const a = m.alarms;
   const alarms = open ? await openErrors() : [];
   const files = open && tab === "ops" ? await fileStats() : { files: 0, deleted: 0 };
+  const photosLeft = open && tab === "ops" ? await photosInDatabase() : 0;
   const provider = await getProvider();
   const run = open ? await jobRun(DAILY_JOB) : null;
   const job = jobState(run, now);
@@ -139,6 +144,23 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
                         <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
                           <span className="font-semibold">{c.name}</span>
                           <Chip tone={standingOf(c, now) === "paused" ? "warn" : "brand"}>{standingOf(c, now) === "paused" ? o.status_PAUSED : fmt(o.nowEnds, { day: toIso(c.activeUntil!) })}</Chip>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+                <section aria-labelledby="owner-asks-now" className="card flex flex-col gap-3 p-6">
+                  <h2 id="owner-asks-now" className="h2">{o.nowAsks}</h2>
+                  {asks.length === 0 ? (
+                    <p className="text-sm text-muted">{o.nowAsksNone}</p>
+                  ) : (
+                    <ul className="flex flex-col divide-y divide-line">
+                      {asks.slice(0, 8).map((r) => (
+                        <li key={r.id} className="flex flex-col py-2.5">
+                          <Link href={`/owner/c/${r.companyId}`} className="font-semibold text-brand-text underline">
+                            {fmt(o.nowAskLine, { company: r.company.name, name: `${MODULES.find((mod) => mod.key === r.moduleKey)?.name[lang] ?? r.moduleKey}${r.extended ? ` (${m.modules.levelExtended})` : ""}` })}
+                          </Link>
+                          <span className="text-[13px] text-muted">{fmt(o.requested, { date: formatDay(r.createdAt, now, lang) })}</span>
                         </li>
                       ))}
                     </ul>
@@ -344,6 +366,8 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
                 <li>{backupConfigured() ? m.storage.backupOn : m.storage.backupOff}</li>
                 <li>{purgeAfterDays() ? fmt(m.storage.purgeDays, { n: purgeAfterDays()! }) : m.storage.purgeOff}</li>
               </ul>
+              <p className="text-sm">{photosLeft ? fmt(m.storage.photosLeft, { n: photosLeft }) : m.storage.photosNone}</p>
+              {photosLeft > 0 && storageKind() && <VerifyFilesButton label={m.storage.movePhotos} move />}
               <p className="text-sm text-muted">{m.storage.verifyLead}</p>
               <VerifyFilesButton label={m.storage.verify} />
             </section>

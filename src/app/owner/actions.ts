@@ -7,7 +7,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { resolveAllErrors, resolveError } from "@/core/alarms";
 import { STATUSES } from "@/core/company-status";
-import { eraseCompany, setCompanyStatus } from "@/core/company-store";
+import { eraseCompany, setCompanyPlan, setCompanyStatus } from "@/core/company-store";
+import { removeModuleRequest } from "@/core/module-requests";
+import { planFrom } from "@/core/plan";
+import { MODULES } from "@/modules/registry";
 import { fromIso } from "@/core/dates";
 import { audited } from "@/core/audit";
 import { baseUrl } from "@/core/base-url";
@@ -18,6 +21,7 @@ import { unscoped, withUnit } from "@/core/scope";
 import { turnOff } from "@/core/two-step";
 import { addDemoRequest, createDemoLink, deleteDemoRequest } from "@/core/demo-request-store";
 import { demoRequestSchema } from "@/core/demo-requests";
+import { moveAllPhotos, photosInDatabase } from "@/modules/reports/photo-store";
 import { recordError } from "@/core/alarms";
 import { verifyFiles } from "@/core/stored-files";
 import { fmt } from "@/core/i18n";
@@ -64,6 +68,39 @@ export async function verifyStoredFiles(): Promise<VerifyState> {
   if (bad) await recordError({ kind: "action", place: "/owner", message: fmt(m.storage.alarm, { missing: r.missing.length, changed: r.changed.length }) });
   revalidatePath("/owner");
   return { bad, text: bad ? fmt(m.storage.resultBad, { n: r.checked, missing: r.missing.length, changed: r.changed.length }) : fmt(r.added ? m.storage.resultAdded : m.storage.resultOk, { n: r.checked, added: r.added }) };
+}
+
+/** Flyttar bilder till ärenden från databasen till fillagringen (docs/fillagring.md), några hundra åt gången. */
+export async function movePhotosByOwner(): Promise<VerifyState> {
+  await requireOwner();
+  const { m } = await getT();
+  const moved = await moveAllPhotos();
+  revalidatePath("/owner");
+  return { bad: false, text: fmt(m.storage.photosMoved, { n: moved, left: await photosInDatabase() }) };
+}
+
+export type PlanState = { error?: string; done?: number };
+
+/**
+ * Vad som ingår i kundens avtal (src/core/plan.ts, docs/kunder.md): allt, eller de valda modulerna, och var
+ * nivån Utökad ingår. Det som inte längre ingår stängs av hos kunden.
+ */
+export async function saveCompanyPlan(_prev: PlanState, form: FormData): Promise<PlanState> {
+  await requireOwner();
+  const { m } = await getT();
+  const companyId = String(form.get("companyId") ?? "").slice(0, 60);
+  const list = (name: string) => form.getAll(name).map((v) => String(v).slice(0, 40));
+  const plan = planFrom({ all: form.get("all") === "1", modules: list("module"), extended: list("extended") }, MODULES.filter((mod) => !mod.demoOnly));
+  if (!(await setCompanyPlan({ id: null, name: m.twoStep.ownerActor, email: null }, companyId, plan))) return { error: m.owner.planError };
+  revalidatePath("/", "layout");
+  return { done: Date.now() };
+}
+
+/** Ägaren har tagit hand om en fråga om en modul. */
+export async function doneModuleRequest(id: string): Promise<void> {
+  await requireOwner();
+  await removeModuleRequest(String(id).slice(0, 60));
+  revalidatePath("/owner", "layout");
 }
 
 const StatusInput = z.object({

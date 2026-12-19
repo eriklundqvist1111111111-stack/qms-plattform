@@ -2,6 +2,20 @@
 
 Nyaste överst.
 
+## December 2026 – avtalet: vilka moduler som ingår
+
+- **Två nivåer** (användarens val): ägaren bestämmer vad som ingår i kundens avtal, och kundens ansvariga slår av
+  och på bland de modulerna (docs/kunder.md).
+- **I arbetet syns bara det som är påslaget. Under Inställningar → Moduler syns allt,** också det som inte
+  ingår, märkt *Ingår inte* (användarens val). Det ändrar den gamla regeln att avstängt aldrig syns: den som
+  sköter modulerna ska se vad som finns, och det hjälper försäljningen.
+- **Frågan om en modul sparas och mejlas till ägaren.** Den sparas för att ägaren ska se den även när e-posten
+  inte är uppsatt.
+- **Nivån Utökad tilldelas för sig,** så att den kan säljas som tillägg.
+- **Allt ingår är förvalet,** så att inget ändras för kunder som redan finns, och så att en kund som har köpt
+  hela systemet får nya moduler utan att ägaren gör något.
+- **Väntar:** färdiga paket för försäljning.
+
 ## December 2026 – fillagringen, steg 1
 
 Efter byggspecen från användaren (docs/fillagring.md).
@@ -15,7 +29,9 @@ Efter byggspecen från användaren (docs/fillagring.md).
 - **Appen tar inte bort sparade filer ur lagret,** med ett undantag: när ägaren raderar ett avslutat företag.
   Avsteg från byggspecens "aldrig", eftersom kunden har rätt att bli raderad.
 - **Nycklarnas mönster byts inte nu.** De börjar redan med kundens enhet. Ett byte kräver att filerna flyttas.
-- **Bilderna på ärenden flyttas inte i det här steget.** De är små och ligger i databasen, som säkerhetskopieras.
+- **Bilderna till ärenden ligger i lagret** (tillagt efter steg 1). Äldre bilder flyttas av morgonens körning,
+  några åt gången, och tas ur databasen först när de har lästs tillbaka ur lagret. Demons bilder och logotypen
+  ligger kvar i databasen: demon återställs vid varje bygge, och logotypen är en liten inställning.
 
 ## December 2026 – utrustningen efter önskemål från ett labb
 

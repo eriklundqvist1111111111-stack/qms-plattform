@@ -13,7 +13,8 @@ import { getT } from "@/core/i18n/server";
 import { isOwner } from "@/core/owner";
 import { MODULES } from "@/modules/registry";
 import { packOf } from "@/packs/registry";
-import { CompanyStatusForm, EraseCompanyForm, LockButton, UserHelp } from "../../forms";
+import { planOf } from "@/core/plan";
+import { AskDoneButton, CompanyStatusForm, EraseCompanyForm, LockButton, PlanForm, UserHelp } from "../../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).m.owner.title, robots: { index: false } };
@@ -36,8 +37,13 @@ export default async function OwnerCompanyPage({ params }: { params: Promise<{ i
   const label = standing === "paused" ? o.status_PAUSED : words[`status_${company.status}`]!;
   const people = company.units.flatMap((u) => u.users);
   const on = MODULES.filter((mod) => company.modules.includes(mod.key)).map((mod) => mod.menu.label[lang]);
+  // Avtalet (src/core/plan.ts): vad som ingår. Demons moduler går inte att tilldela.
+  const plan = planOf(company.included);
+  const offered = MODULES.filter((mod) => !mod.demoOnly);
+  const nameOf = (key: string) => MODULES.find((mod) => mod.key === key)?.name[lang] ?? key;
   const facts: [string, string][] = [
     [o.factPack, packOf(company.pack).name[lang]],
+    [o.factPlan, plan ? fmt(o.factPlanSome, { n: plan.modules.length }) : o.factPlanAll],
     [o.factLanguage, langOf(company.language) === "en" ? m.settings.langEn : m.settings.langSv],
     [o.factCreated, formatDay(company.createdAt, now, lang)],
     [o.factUntil, until || o.factNoUntil],
@@ -84,6 +90,38 @@ export default async function OwnerCompanyPage({ params }: { params: Promise<{ i
               </div>
             </dl>
             <div><a href={`/owner/export?company=${company.id}`} className="btn-secondary">{m.exportAll.ownerLink}</a></div>
+          </section>
+
+          <section aria-labelledby="c-plan" className="card flex flex-col gap-3 p-6">
+            <h2 id="c-plan" className="h2">{o.planTitle}</h2>
+            <p className="max-w-[65ch] text-sm text-muted">{o.planLead}</p>
+            <PlanForm
+              o={o}
+              id={company.id}
+              all={!plan}
+              included={plan ? plan.modules : offered.map((mod) => mod.key)}
+              extended={plan ? plan.extended : offered.filter((mod) => mod.extended).map((mod) => mod.key)}
+              modules={offered.map((mod) => ({ key: mod.key, name: mod.name[lang], hasExtended: !!mod.extended, on: company.modules.includes(mod.key) }))}
+            />
+          </section>
+
+          <section aria-labelledby="c-asks" className="card flex flex-col gap-3 p-6">
+            <h2 id="c-asks" className="h2">{o.asksTitle}</h2>
+            {company.moduleRequests.length === 0 ? (
+              <p className="text-sm text-muted">{o.asksNone}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {company.moduleRequests.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0">
+                    <div className="flex min-w-0 flex-col">
+                      <span className="font-semibold">{fmt(r.extended ? o.askLineExtended : o.askLine, { name: nameOf(r.moduleKey), day: formatDay(r.createdAt, now, lang), by: r.byName })}</span>
+                      <a href={`mailto:${r.byEmail}`} className="id break-all text-sm text-brand-text underline">{r.byEmail}</a>
+                    </div>
+                    <AskDoneButton id={r.id} label={o.askDone} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <section aria-labelledby="c-people" className="card flex flex-col gap-3 p-6 lg:col-span-2">

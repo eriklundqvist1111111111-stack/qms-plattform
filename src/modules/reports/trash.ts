@@ -30,8 +30,10 @@ export async function restoreReport(db: Db, id: string): Promise<boolean> {
 export async function purgeReports(db: Db, before: Date): Promise<string[]> {
   const ids = (await db.report.findMany({ where: { deletedAt: { lt: before } }, select: { id: true } })).map((r) => r.id);
   if (!ids.length) return [];
+  // Bilderna i fillagringen märks som raderade i registret av den som anropar (docs/fillagring.md).
+  const keys = (await db.reportPhoto.findMany({ where: { reportId: { in: ids }, key: { not: null } }, select: { key: true } })).map((p) => p.key!);
   await db.reportPhoto.deleteMany({ where: { reportId: { in: ids } } });
   await db.report.deleteMany({ where: { id: { in: ids } } });
   await db.action.deleteMany({ where: { source: "reports", sourceKey: { in: ids } } });
-  return [];
+  return keys;
 }

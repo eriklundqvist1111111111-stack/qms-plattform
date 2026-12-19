@@ -10,7 +10,7 @@ S3-kompatibelt lager (Cloudflare R2 eller AWS S3) skapas.
 | --- | --- |
 | Vilket lager? | **Vercel Blob**, privat, i Frankfurt. Lokalt och i testerna: en mapp på datorn. |
 | Är lagret privat? | Ja. Ingenting går att läsa utan att gå genom appen, som först kontrollerar vem som frågar. |
-| Ligger filernas innehåll i databasen? | Nej, inte dokumentens filer eller protokollen i utrustningsregistret. **Bilder på ärenden och logotypen ligger fortfarande i databasen** (se *Inte gjort*). |
+| Ligger filernas innehåll i databasen? | Nej: dokumentens filer, protokollen i utrustningsregistret och bilderna till ärenden ligger i lagret. Undantagen står under *Bilderna till ärenden*: logotypen, demons bilder och äldre bilder som inte har flyttats än. |
 | Finns registret i databasen? | Ja: tabellen `StoredFile`, en rad per fil. |
 
 ## 1. Innehållet för sig, uppgifterna för sig
@@ -106,6 +106,27 @@ Allt kommer från miljövariabler (`.env.example`). Inget är hårdkodat.
 
 Väljs `s3` innan det är byggt säger appen ifrån med ett tydligt fel, i stället för att filer hamnar på fel ställe.
 
+## Bilderna till ärenden
+
+Bilder som följer med en rapport (via QR-koden, i appen eller från en kontroll) sparas i lagret, under
+`<enhet>/bilder/<ärendets id>/…`, och får en rad i registret med kontrollsumma (`src/modules/reports/photo-store.ts`).
+Bilden är redan förminskad i mobilen och kontrollerad på servern (sorten läses ur bildens första byte, högst
+1,5 MB och tre bilder), så den går genom appen och inte direkt från webbläsaren.
+
+- Bilden visas genom appen, som först kontrollerar att den hör till den inloggades enhet, eller till ärendet
+  bakom en engångslänk. Sorten läses ur bilden en gång till innan den skickas.
+- **Äldre bilder flyttas av sig själva.** Morgonens körning flyttar högst 50 bilder per enhet och dag från
+  databasen till lagret. Bilden sparas i lagret och läses tillbaka därifrån innan den tas ur databasen: går
+  något fel ligger den kvar där den var. På ägarsidan (Drift, Filerna) står hur många som är kvar, och knappen
+  *Flytta bilderna nu* flyttar upp till 300 åt gången.
+- **Demons bilder ligger kvar i databasen.** Demoföretagen återställs vid varje bygge, och då skulle bilderna
+  bli över i lagret.
+- **Utan fillagring** (lokalt utan mapp) sparas bilden i databasen som förut, så att appen fungerar ändå.
+- **Logotypen ligger kvar i databasen.** Den är en inställning på högst 300 kB, en per företag, och kommer med i
+  databasens säkerhetskopior.
+- När ett ärende rensas ur papperskorgen märks bilderna som raderade i registret, som andra filer.
+- I exporten av allt kommer bilderna med som filer, som förut. Var en fil ligger i lagret står inte i exporten.
+
 ## Filkontrollen
 
 `verifyFiles` (`src/core/stored-files.ts`) läser varje fil som inte är raderad och jämför med kontrollsumman i
@@ -131,9 +152,6 @@ Görs när användaren har skapat ett lager hos Cloudflare R2 eller AWS S3 och l
 
 ## Inte gjort
 
-- **Bilder på ärenden och logotypen ligger kvar i databasen.** De är små (bilder högst 1,5 MB, logotypen
-  300 kB) och kommer med i databasens säkerhetskopior. Att flytta bilderna är ett eget steg: de laddas upp utan
-  inloggning via QR-koden och utan täckning, och demon har egna bilder.
 - Det S3-kompatibla lagret, signerade adresser och backup-kedjan (steg 2).
 - Filkontrollen körs för hand från ägarsidan, inte av sig själv varje månad.
 
@@ -141,4 +159,6 @@ Görs när användaren har skapat ett lager hos Cloudflare R2 eller AWS S3 och l
 
 `src/core/__tests__/storage.test.ts` (sömmen, valet av lager och kopian), `stored-files.db.test.ts` (registret,
 kontrollsumman, mjuk radering, filkontrollen, rensningen och ett raderat företag), `document-files.db.test.ts`,
-`equipment.db.test.ts` och `e2e/files.spec.ts`.
+`equipment.db.test.ts`, `photo-store.db.test.ts` (bilderna: nya i lagret, flytten ur databasen, demon och
+papperskorgen) och `e2e/files.spec.ts`. Bilderna prövas också hela vägen i `e2e/reports.spec.ts` och
+`e2e/checks.spec.ts`.

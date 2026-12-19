@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setModule, setModuleLevel } from "./actions";
+import { askModule, setModule, setModuleLevel } from "./actions";
 
 /** Av/på-knappen för en modul. Lime när den är på; ordet säger läget. */
 export function ModuleToggle({ moduleKey, on, label, words }: { moduleKey: string; on: boolean; label: string; words: { on: string; off: string; failed: string } }) {
@@ -53,6 +53,22 @@ export function LevelPicker({ moduleKey, level, name, words }: { moduleKey: stri
         </button>
       ))}
       {error && <p role="alert" className="basis-full text-sm font-semibold text-danger">{error}</p>}
+    </div>
+  );
+}
+
+/** Frågar ägaren om en modul, eller nivån Utökad, som inte ingår i avtalet. Svaret står under knappen. */
+export function AskButton({ moduleKey, extended = false, label, failed }: { moduleKey: string; extended?: boolean; label: string; failed: string }) {
+  const [pending, start] = useTransition();
+  const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
+  return (
+    <div className="flex flex-col items-start gap-2">
+      {!result?.ok && (
+        <button type="button" aria-busy={pending} disabled={pending} onClick={() => start(async () => setResult(await askModule(moduleKey, extended).catch(() => ({ text: failed, ok: false }))))} className="btn-secondary">
+          {label}
+        </button>
+      )}
+      {result && <p role={result.ok ? "status" : "alert"} className={`text-sm font-semibold ${result.ok ? "text-ok" : "text-danger"}`}>{result.text}</p>}
     </div>
   );
 }

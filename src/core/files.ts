@@ -113,6 +113,23 @@ export async function removeFile(pathname: string): Promise<void> {
   }
 }
 
+/**
+ * Sparar en fil som servern själv har tagit emot och kontrollerat (en bild till ett ärende). Stora filer laddas
+ * i stället upp direkt från webbläsaren. Svarar med om det gick: utan fillagring sparas inget.
+ */
+export async function saveFile(pathname: string, bytes: Uint8Array, type: string): Promise<boolean> {
+  const store = storage();
+  if (!store) return false;
+  await store.put(pathname, bytes, type);
+  return true;
+}
+
+/** Hela filens innehåll, för små filer som bilder. Null om den inte finns. */
+export async function readFile(pathname: string): Promise<Uint8Array | null> {
+  const stream = await openFile(pathname);
+  return stream ? new Uint8Array(await new Response(stream).arrayBuffer()) : null;
+}
+
 /** Sparar en fil i mappen, lokalt och i testerna. I drift laddar webbläsaren upp direkt till lagringen. */
 export async function saveLocalFile(pathname: string, bytes: Uint8Array): Promise<boolean> {
   const store = storage();

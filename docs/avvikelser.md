@@ -12,6 +12,7 @@ Modulen `reports` (steg 3 i planen). Hämtad från förskoleappen (QR-sidan, bil
 - En mening om vad som har hänt (minst tre tecken). Det är det enda som krävs.
 - Upp till tre bilder. På mobilen öppnas kameran. Bilden förminskas i mobilen (längsta sidan 1200
   punkter, JPEG) innan den skickas, så att det går fort även med dålig täckning.
+- Bilderna sparas i fillagringen, inte i databasen, och visas alltid genom appen (docs/fillagring.md).
 - Namn, om man vill. Det finns kvar i mobilen till nästa gång.
 - Efteråt visas ärendets nummer.
 

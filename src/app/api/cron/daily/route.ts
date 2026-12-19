@@ -2,6 +2,7 @@ import { DAILY_JOB, jobFailed, jobOk } from "@/core/alarms";
 import { runDaily } from "@/core/reminder-job";
 import { purgeReleased } from "@/core/stored-files";
 import { dueItems, purgeTrash } from "@/modules/hook-registry";
+import { movePhotos } from "@/modules/reports/photo-store";
 import { syncUnitGuide } from "@/packs/guide-for";
 
 /**
@@ -26,6 +27,8 @@ export async function GET(request: Request) {
       await purgeTrash(now);
       // Raderade filer tas bort ur lagret när de har legat kvar så länge som är bestämt (docs/fillagring.md).
       await purgeReleased(now);
+      // Bilder från tiden innan de låg i fillagringen flyttas dit, några åt gången.
+      await movePhotos();
     });
     await jobOk(DAILY_JOB);
     return Response.json(result);
