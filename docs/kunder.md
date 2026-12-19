@@ -52,6 +52,64 @@ bara på ägarsidan.
 Byte av läge står i kundens ändringslogg, i namnet *Ägaren av tjänsten*: *Företagets konto pausades*, med
 läget före och efter. Anteckningen ligger i en egen tabell (`OwnerNote`) just för att inte hamna där.
 
+## Avtalet: vilka moduler som ingår
+
+Appen säljs i moduler. **Ägaren bestämmer vad som ingår** för varje kund, och **kundens ansvariga slår av och på**
+bland de modulerna. (Bestämt av användaren den 19 december 2026.)
+
+### På ägarsidan
+
+På kundens sida finns rutan **Ingår i avtalet**:
+
+- **Allt ingår** är förvalet, och gäller alla kunder som fanns innan avtalet fanns. Då ingår också moduler som
+  byggs senare, och nivån Utökad.
+- Annars kryssas modulerna i en och en. *Markera alla* och *Avmarkera alla* gör det snabbt. Vid varje modul står
+  om den är påslagen hos kunden just nu.
+- **Nivån Utökad** (docs/moduler.md) tilldelas för sig, för de moduler som har den: den kan säljas som tillägg.
+- **Tas en modul bort ur avtalet stängs den av hos kunden**, i samma ändring. Nivån Utökad går tillbaka till
+  Enkel där den inte längre ingår. Det som är sparat ligger kvar och kommer tillbaka om modulen läggs till igen.
+- Läggs en modul till slås den inte på av sig själv: det gör kunden.
+- Ändringen står i kundens ändringslogg, i ägarens namn: *Ägaren ändrade vad som ingår i avtalet*.
+- Demoföretagen har alltid allt, och går inte att ändra. Priser står inte i appen.
+
+### Hos kunden
+
+- **I arbetet syns bara det som är påslaget:** menyn, översikten och allt annat är som förut.
+- **Inställningar → Moduler** (bara ansvariga) visar två delar när inte allt ingår:
+  - **Era moduler:** det som ingår, med reglaget för av och på.
+  - **Fler moduler:** det som inte ingår, med en kort beskrivning och märkningen *Ingår inte*. Inget reglage.
+    Knappen *Fråga om …* skickar en fråga till ägaren.
+- En modul som ingår men saknar nivån Utökad visar vad Utökad ger, märkt *Ingår inte*, med samma slags knapp.
+- Ingår allt ser sidan ut som förut, utan uppdelning.
+
+### Frågan om en modul
+
+När den ansvariga trycker på *Fråga om …*:
+
+- Frågan sparas (`ModuleRequest`) och syns för ägaren på två ställen: **Översikt → Frågor om fler moduler**, och
+  på kundens sida under **Kunden har frågat efter**, med vem som frågade och när.
+- Ägaren får också ett mejl, om e-posten är uppsatt och leverantörens adress är ifylld (se nedan). Mejlet säger
+  bara vilket företag, vilken modul och vem som frågade.
+- En fråga per modul och kund. Knappen försvinner när frågan är ställd.
+- Frågan tas bort när modulen läggs till i avtalet, eller när ägaren trycker på *Klar*.
+- I demon går det inte att fråga: där ingår allt.
+
+### Så hålls det
+
+- Avtalet sparas på företaget (`Company.included`): tomt betyder att allt ingår. Reglerna är rena funktioner i
+  `src/core/plan.ts`.
+- `availableModules` (`src/core/modules.ts`) ger bara det som ingår, och `toggled`, `enabledModules` och
+  `isModuleOn` bygger på den. En modul som inte ingår går därför inte att slå på, och räknas inte som på, även
+  om någon skickar nyckeln själv. Servern kontrollerar också nivån Utökad.
+- När avtalet sparas rensas listan över påslagna moduler och nivåer (`setCompanyPlan`), så att det som är sparat
+  alltid stämmer med avtalet, också för sidor utan inloggning.
+
+### Inte gjort
+
+- **Färdiga paket för försäljning** (till exempel *Bas* med fem moduler) som går att välja när en kund läggs upp.
+  I dag kryssas modulerna i per kund.
+- Priser och betalning i appen.
+
 ## Hämta ut allt
 
 En zip-fil med allt ett företag har i appen, för en egen kopia eller en flytt till ett annat system. Det är

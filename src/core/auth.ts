@@ -10,6 +10,7 @@ import { cache } from "react";
 import { accessOf, type AccessMap } from "./access";
 import { noticeOf, standingOf } from "./company-status";
 import { levelsOf, type LevelMap } from "./levels";
+import { planOf, type Plan } from "./plan";
 import { prisma } from "./db";
 import { langOf, type Lang } from "./i18n";
 import { canWrite, isAdmin } from "./roles";
@@ -37,6 +38,8 @@ export type SessionUser = Pick<User, "id" | "name" | "role" | "unitId" | "accoun
   pack: string;
   /** Nivån per modul (src/core/levels.ts): bara det som är Utökad. Tomt = Enkel överallt. */
   levels: LevelMap;
+  /** Avtalet (src/core/plan.ts): vilka moduler som ingår. Null = allt ingår. */
+  plan: Plan | null;
   /** Behörighet per roll och modul (src/core/access.ts). Tomt = som från början. */
   access: AccessMap;
   /** Företaget laddar upp dokumentens filer till appen (docs/dokument.md). Avstängt från början. */
@@ -130,7 +133,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const notice = noticeOf(company, now);
   return {
     id, name, role, unitId, accountId, email: account.email, unitName: unit.name, companyId: company.id, companyName: company.name,
-    isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, pack: company.pack, access: accessOf(company.access), levels: levelsOf(company.levels), fileUpload: company.fileUpload, theme: themeOf(company.theme), logoAt: company.logoAt?.getTime() ?? null,
+    isDemo: company.isDemo, lang: langOf(company.language), modules: company.modules, pack: company.pack, access: accessOf(company.access), levels: levelsOf(company.levels), plan: planOf(company.included), fileUpload: company.fileUpload, theme: themeOf(company.theme), logoAt: company.logoAt?.getTime() ?? null,
     readLinkUntil: link ? link.expiresAt.getTime() : null,
     paused, pausedAdmin: paused && isAdmin(realRole) && !link,
     notice: notice && notice.kind !== "paused" && isAdmin(realRole) && !link ? { kind: notice.kind, until: notice.until?.getTime() ?? null } : null,

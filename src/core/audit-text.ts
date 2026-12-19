@@ -47,7 +47,7 @@ export type ModuleAudit = {
 };
 
 /** Fält som inte visas: id:n och tekniska tidsstämplar. Ansvarig visas med namn (från context). */
-const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey", "questionKey", "answeredById", "deletedAt", "deletedByName"]);
+const HIDDEN = new Set(["id", "companyId", "unitId", "accountId", "userId", "createdAt", "isDemo", "responsibleId", "doneById", "sourceKey", "questionKey", "answeredById", "deletedAt", "deletedByName", "included"]);
 
 /** Ordningen fälten visas i. Övriga kommer sist. */
 const ORDER = ["name", "title", "why", "email", "role", "active", "password", "language", "warnDays", "modules", "access", "themeBrand", "themeFrom", "themeTo", "themeAccent", "themeFont", "logoAt", "notifyReminders", "notifyWeekly", "notifyReports", "responsible", "dueDate", "doneAt", "doneComment", "source", "priority", "expiresAt"];
@@ -160,6 +160,8 @@ export function title(entry: AuditEntry, w: AuditWords): string {
   const m = w.m;
   switch (entry.tableName) {
     case "Company":
+      // Avtalet (src/core/plan.ts): ägaren ändrade vad som ingår. Modulerna som stängdes av står bland ändringarna.
+      if (op === "UPDATE" && JSON.stringify(o.included ?? null) !== JSON.stringify(n.included ?? null)) return m.companyPlan;
       if (op === "UPDATE" && o.status !== n.status && typeof n.status === "string") return (m as Record<string, string>)[`companyStatus_${n.status}`] ?? m.companyChanged;
       return op === "INSERT" ? fmt(m.companyCreated, { name: s(r.name) }) : op === "DELETE" ? fmt(m.companyRemoved, { name: s(r.name) }) : m.companyChanged;
     case "Unit":

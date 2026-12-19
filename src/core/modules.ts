@@ -7,6 +7,7 @@
  * - En avstängd modul syns inte i menyn och dess sidor finns inte. Det som är sparat ligger kvar.
  * - En koppling mellan två moduler gäller bara när båda är på.
  */
+import { isIncluded, type Plan } from "./plan";
 import type { Lang } from "./i18n";
 
 /** En text på appens båda språk. */
@@ -57,14 +58,19 @@ export type ModuleDef = {
   extended?: Text;
 };
 
-type CompanyModules = { isDemo: boolean; modules: string[] };
+type CompanyModules = { isDemo: boolean; modules: string[]; plan?: Plan | null };
 
 /** Adresser som grunden använder. En modul får inte ha en sådan nyckel. */
 export const RESERVED_KEYS = new Set(["overview", "plan", "settings", "log", "login", "logout", "demo", "invite", "lang", "api", "manual", "owner", "logo", "p", "r", "fix", "k", "guide", "core", "units", "help", "terms", "privacy"]);
 
-/** Modulerna företaget kan slå på. */
-export function availableModules(all: ModuleDef[], company: { isDemo: boolean }): ModuleDef[] {
+/** Modulerna som finns för företaget, också de som inte ingår i avtalet: de visas under Inställningar → Moduler. */
+export function offeredModules(all: ModuleDef[], company: { isDemo: boolean }): ModuleDef[] {
   return all.filter((m) => !m.demoOnly || company.isDemo);
+}
+
+/** Modulerna företaget kan slå på: de som ingår i avtalet (src/core/plan.ts). */
+export function availableModules(all: ModuleDef[], company: { isDemo: boolean; plan?: Plan | null }): ModuleDef[] {
+  return offeredModules(all, company).filter((m) => isIncluded(company, m.key));
 }
 
 /** Modulerna som är på, i registrets ordning. */

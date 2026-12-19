@@ -7,7 +7,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { resolveAllErrors, resolveError } from "@/core/alarms";
 import { STATUSES } from "@/core/company-status";
-import { eraseCompany, setCompanyStatus } from "@/core/company-store";
+import { eraseCompany, setCompanyPlan, setCompanyStatus } from "@/core/company-store";
+import { removeModuleRequest } from "@/core/module-requests";
+import { planFrom } from "@/core/plan";
+import { MODULES } from "@/modules/registry";
 import { fromIso } from "@/core/dates";
 import { audited } from "@/core/audit";
 import { baseUrl } from "@/core/base-url";
@@ -74,6 +77,30 @@ export async function movePhotosByOwner(): Promise<VerifyState> {
   const moved = await moveAllPhotos();
   revalidatePath("/owner");
   return { bad: false, text: fmt(m.storage.photosMoved, { n: moved, left: await photosInDatabase() }) };
+}
+
+export type PlanState = { error?: string; done?: number };
+
+/**
+ * Vad som ingår i kundens avtal (src/core/plan.ts, docs/kunder.md): allt, eller de valda modulerna, och var
+ * nivån Utökad ingår. Det som inte längre ingår stängs av hos kunden.
+ */
+export async function saveCompanyPlan(_prev: PlanState, form: FormData): Promise<PlanState> {
+  await requireOwner();
+  const { m } = await getT();
+  const companyId = String(form.get("companyId") ?? "").slice(0, 60);
+  const list = (name: string) => form.getAll(name).map((v) => String(v).slice(0, 40));
+  const plan = planFrom({ all: form.get("all") === "1", modules: list("module"), extended: list("extended") }, MODULES.filter((mod) => !mod.demoOnly));
+  if (!(await setCompanyPlan({ id: null, name: m.twoStep.ownerActor, email: null }, companyId, plan))) return { error: m.owner.planError };
+  revalidatePath("/", "layout");
+  return { done: Date.now() };
+}
+
+/** Ägaren har tagit hand om en fråga om en modul. */
+export async function doneModuleRequest(id: string): Promise<void> {
+  await requireOwner();
+  await removeModuleRequest(String(id).slice(0, 60));
+  revalidatePath("/owner", "layout");
 }
 
 const StatusInput = z.object({

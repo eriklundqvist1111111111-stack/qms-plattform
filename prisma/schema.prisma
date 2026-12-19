@@ -43,6 +43,9 @@ model Company {
   /// Nivån per modul (docs/moduler.md): { "reports": "extended" }. Bara det som inte är Enkel sparas.
   /// Tomt = Enkel överallt.
   levels      Json?
+  /// Avtalet (src/core/plan.ts): vilka moduler som ingår, och var nivån Utökad ingår:
+  /// { "modules": ["documents"], "extended": [] }. Sätts av ägaren på ägarsidan. Tomt = allt ingår.
+  included    Json?
   /// Kundens läge (docs/kunder.md). Sätts av ägaren på ägarsidan.
   status      CompanyStatus @default(ACTIVE)
   /// Prov: provperiodens sista dag. Aktiv: dagen företaget pausas om inget ändras (en varning). Efter dagen
@@ -57,6 +60,24 @@ model Company {
   accounts Account[]
   audit    AuditLog[]
   logo     CompanyLogo?
+  moduleRequests ModuleRequest[]
+}
+
+/// En kund har frågat efter en modul, eller nivån Utökad, som inte ingår i avtalet (docs/kunder.md). Ägaren ser
+/// den på ägarsidan. Raden tas bort när modulen läggs till i avtalet, eller när ägaren har tagit hand om den.
+model ModuleRequest {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  moduleKey String
+  /// Frågan gäller nivån Utökad för en modul som redan ingår.
+  extended  Boolean  @default(false)
+  byName    String
+  byEmail   String
+  createdAt DateTime @default(now())
+
+  @@unique([companyId, moduleKey, extended])
+  @@index([createdAt])
 }
 
 /// Företagets logotyp (docs/utseende.md). Bilden ligger för sig och loggas inte, så att den inte hamnar

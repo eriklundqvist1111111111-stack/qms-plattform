@@ -4,7 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState, useTransi
 import { keepOnError } from "@/components/app/keep-on-error";
 import { DEMO_LINK_DAYS } from "@/core/demo-requests";
 import { fmt, type Messages } from "@/core/i18n";
-import { saveProviderByOwner, addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, eraseCompanyByOwner, movePhotosByOwner, verifyStoredFiles, type VerifyState, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
+import { saveProviderByOwner, addByOwner, createCompanyByOwner, lockOwner, makeDemoLink, openOwner, removeDemoRequest, resetTwoStepByOwner, eraseCompanyByOwner, doneModuleRequest, movePhotosByOwner, saveCompanyPlan, verifyStoredFiles, type VerifyState, passwordLinkByOwner, saveCompanyStatus, resolveAlarm, resolveAllAlarms, testAlarm, cancelOwnerTwoStep, confirmOwnerTwoStep, openOwnerCode, renewOwnerTwoStepCodes, startOwnerTwoStep, turnOffOwnerStep } from "./actions";
 
 type O = Messages["owner"];
 
@@ -191,6 +191,73 @@ export function ResolveAlarmButton({ a, id }: { a: A; id: string }) {
 export function ResolveAllAlarmsButton({ a }: { a: A }) {
   const [pending, start] = useTransition();
   return <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => resolveAllAlarms())} className="btn-secondary">{a.resolveAll}</button>;
+}
+
+export type PlanModule = { key: string; name: string; hasExtended: boolean; on: boolean };
+
+/**
+ * Avtalet för en kund (src/core/plan.ts): allt ingår, eller de moduler som är ikryssade, och var nivån Utökad
+ * ingår. Kunden slår sedan själv av och på bland dem.
+ */
+export function PlanForm({ o, id, all, included, extended, modules }: { o: O; id: string; all: boolean; included: string[]; extended: string[]; modules: PlanModule[] }) {
+  const [state, action, pending] = useActionState(saveCompanyPlan, {});
+  const [everything, setEverything] = useState(all);
+  const [picked, setPicked] = useState(() => new Set(included));
+  const [ext, setExt] = useState(() => new Set(extended));
+  const flip = (set: Set<string>, key: string, on: boolean) => {
+    const next = new Set(set);
+    if (on) next.add(key);
+    else next.delete(key);
+    return next;
+  };
+  const box = "size-5 shrink-0 accent-[var(--color-brand)]";
+  return (
+    <form onSubmit={keepOnError(action)} aria-busy={pending} className="flex flex-col gap-3">
+      <input type="hidden" name="companyId" value={id} />
+      <div>
+        <label className="flex min-h-12 items-center gap-3 font-semibold">
+          <input type="checkbox" name="all" value="1" checked={everything} onChange={(e) => setEverything(e.target.checked)} className={box} />
+          {o.planAll}
+        </label>
+        <p className="text-sm text-muted">{o.planAllHelp}</p>
+      </div>
+      {!everything && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setPicked(new Set(modules.map((mod) => mod.key)))} className="btn-secondary">{o.planPickAll}</button>
+          <button type="button" onClick={() => setPicked(new Set())} className="btn-secondary">{o.planPickNone}</button>
+        </div>
+      )}
+      {!everything && (
+        <ul className="flex flex-col divide-y divide-line">
+          {modules.map((mod) => (
+            <li key={mod.key} className="flex flex-col py-1">
+              <label className="flex min-h-12 items-center gap-3">
+                <input type="checkbox" name="module" value={mod.key} aria-label={mod.name} checked={picked.has(mod.key)} onChange={(e) => setPicked(flip(picked, mod.key, e.target.checked))} className={box} />
+                <span className="min-w-0 flex-1">{mod.name}</span>
+                {mod.on && <span className="text-[13px] text-muted">{o.planNow}</span>}
+              </label>
+              {mod.hasExtended && picked.has(mod.key) && (
+                <label className="ml-8 flex min-h-12 items-center gap-3 text-sm">
+                  <input type="checkbox" name="extended" value={mod.key} aria-label={`${o.planExtended}: ${mod.name}`} checked={ext.has(mod.key)} onChange={(e) => setExt(flip(ext, mod.key, e.target.checked))} className={box} />
+                  {o.planExtended}
+                </label>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="max-w-[65ch] text-sm text-muted">{o.planOff}</p>
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
+      {state.done && !pending && <p role="status" className="font-semibold text-ok">{o.planSaved}</p>}
+      <button type="submit" disabled={pending} className="btn-primary self-start">{o.planSave}</button>
+    </form>
+  );
+}
+
+/** Ägaren har tagit hand om en fråga om en modul. */
+export function AskDoneButton({ id, label }: { id: string; label: string }) {
+  const [pending, start] = useTransition();
+  return <button type="button" disabled={pending} aria-busy={pending} onClick={() => start(() => doneModuleRequest(id))} className="btn-secondary">{label}</button>;
 }
 
 /** Filkontrollen: läser varje fil och jämför med kontrollsumman. Svaret står under knappen. */

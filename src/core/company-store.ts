@@ -2,6 +2,9 @@
  * Företagen, för ägarsidan (docs/demo.md). Företag är en gemensam tabell: bara ägarsidan läser alla.
  * Demoföretagen visas inte.
  */
+import { Prisma } from "@prisma/client";
+import { levelsOf } from "./levels";
+import { prunedLevels, prunedModules, type Plan } from "./plan";
 import { audited, type Actor } from "./audit";
 import type { Status } from "./company-status";
 import { prisma } from "./db";
@@ -25,7 +28,8 @@ export async function companyForOwner(id: string) {
     prisma.company.findFirst({
       where: { id, isDemo: false },
       select: {
-        id: true, name: true, pack: true, language: true, createdAt: true, status: true, activeUntil: true, isDemo: true, modules: true, requireTwoStep: true, fileUpload: true,
+        id: true, name: true, pack: true, language: true, createdAt: true, status: true, activeUntil: true, isDemo: true, modules: true, requireTwoStep: true, fileUpload: true, included: true,
+        moduleRequests: { orderBy: { createdAt: "asc" } },
         ownerNote: { select: { note: true } },
         units: { orderBy: { createdAt: "asc" }, select: { id: true, name: true, users: { where: { readLink: null }, orderBy: [{ active: "desc" }, { name: "asc" }], select: { id: true, name: true, role: true, active: true, account: { select: { email: true, passwordHash: true, twoStepAt: true } } } } } },
       },
@@ -49,6 +53,26 @@ export async function setCompanyStatus(actor: Actor, companyId: string, input: {
   if (note) await prisma.ownerNote.upsert({ where: { companyId }, create: { companyId, note }, update: { note } });
   else await prisma.ownerNote.deleteMany({ where: { companyId } });
   if (input.status === "CLOSED") await unscoped(() => prisma.session.deleteMany({ where: { user: { unit: { companyId } } } }));
+  return true;
+}
+
+/**
+ * Ägaren bestämmer vad som ingår i kundens avtal (src/core/plan.ts, docs/kunder.md). Null = allt ingår. Det som
+ * är påslaget men inte längre ingår stängs av i samma ändring, och nivån Utökad går tillbaka till Enkel där den
+ * inte ingår: det som är sparat ligger kvar. Frågor om moduler som nu ingår tas bort. Loggas i kundens
+ * ändringslogg, i ägarens namn. Svarar false om företaget inte finns, eller är ett demoföretag.
+ */
+export async function setCompanyPlan(actor: Actor, companyId: string, plan: Plan | null): Promise<boolean> {
+  const company = await unscoped(() => prisma.company.findFirst({ where: { id: companyId, isDemo: false }, select: { id: true, modules: true, levels: true, units: { select: { id: true }, orderBy: { createdAt: "asc" }, take: 1 } } }));
+  const unitId = company?.units[0]?.id;
+  if (!company || !unitId) return false;
+  const levels = prunedLevels(levelsOf(company.levels), plan);
+  await withUnit(unitId, () =>
+    audited(actor, (db) => db.company.update({ where: { id: company.id }, data: { included: plan ?? Prisma.DbNull, modules: prunedModules(company.modules, plan), levels: levels ?? Prisma.DbNull } })),
+  );
+  await prisma.moduleRequest.deleteMany({
+    where: plan ? { companyId, OR: [{ extended: false, moduleKey: { in: plan.modules } }, { extended: true, moduleKey: { in: plan.extended } }] } : { companyId },
+  });
   return true;
 }
 

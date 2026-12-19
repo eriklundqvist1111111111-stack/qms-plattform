@@ -41,8 +41,10 @@ Skissen: https://claude.ai/artifact/DnQYbG7QbQvXhBonvGHgom
 - **Appen säger vad som ska göras.** Översikten visar högst tre saker att göra först. Allt som saknas
   eller är försenat hamnar i handlingsplanen.
 - **En handlingsplan.** Alla moduler lägger sina åtgärder i samma lista, med varifrån de kom.
-- **Avstängt syns inte.** En modul som inte är påslagen finns inte i menyn, inte som grå knapp och inte
-  som lås. Det som redan är sparat ligger kvar och kommer tillbaka om modulen slås på igen.
+- **Avstängt syns inte i arbetet.** En modul som inte är påslagen finns inte i menyn, på översikten eller som
+  lås. Det som redan är sparat ligger kvar och kommer tillbaka om modulen slås på igen. **Ett undantag:** under
+  Inställningar → Moduler ser den ansvariga allt, också det som inte ingår i avtalet, märkt *Ingår inte*
+  (docs/kunder.md, *Avtalet*).
 - **Inställning före modul, innehåll före kod.** Ett nytt önskemål prövas först mot byggklossarna
   (docs/moduler.md). Går det att lösa med en inställning eller nytt innehåll i ett paket blir det så.
 - **Spårbarheten kommer av sig själv.** Varje ändring loggas av databasen, och loggen går inte att
@@ -93,6 +95,9 @@ Filer kopieras hit och anpassas. Repona länkas inte ihop, och inget ändras i k
   företagets data får triggern `audit` och läggs i `AUDITED_MODELS`.
 - **Ärenden, dokument och åtgärder tas inte bort direkt** (docs/papperskorg.md): de läggs i papperskorgen
   (`deletedAt`), och spärren döljer dem av sig själv. Läs aldrig förbi den med `withTrash` utanför papperskorgen.
+- **Ägaren bestämmer vad som ingår i en kunds avtal** (`src/core/plan.ts`, docs/kunder.md): kunden slår av och
+  på bland de modulerna. Fråga `availableModules` efter vad kunden kan slå på, aldrig registret direkt. En ny
+  modul ingår av sig själv bara hos kunder där allt ingår.
 - **Rollen kontrolleras på servern** i varje åtgärd: `requireUser({ write: true })` för allt som ändrar
   något, `requireUser({ admin: true })` för användare, moduler och inställningar (docs/grunden.md).
 - **En modul ligger i sin egen mapp** (`src/modules/<modul>`) och beskriver sig själv i `module.ts`:
